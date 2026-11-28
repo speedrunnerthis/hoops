@@ -11,7 +11,7 @@ const wr=a=>{a%=Math.PI*2;return a>Math.PI?a-Math.PI*2:a<-Math.PI?a+Math.PI*2:a}
 const H={x:0,z:-6.2},RIM=3.05,R3=6.75,WIN=11,DUR=.5,SR=2;
 let R,S,CAM,P=[],ball,keys={},cy=0,cp=.25,running=false,paused=false,last=0,loose=null,flight=null,score=[0,0],t=0,ready=false,raf=0,togSpr=false,lastUnlock=0,mt;
 let NET=null,JN=null,pairing=false,OPP='BOT';
-let GT=0;const ADM={frz:0,fly:false,dis:{shots:0,steals:0,blocks:0}};// admin effects on the local player
+let GT=0,ending=false;const ADM={frz:0,fly:false,dis:{shots:0,steals:0,blocks:0}};// admin effects on the local player
 
 // ===== UI added by this script (settings, Esc menu, queue list) =====
 document.body.insertAdjacentHTML('beforeend',`
@@ -76,7 +76,7 @@ $('inv').onchange=()=>{set.invert=$('inv').checked;save()};$('togs').onchange=()
 updHelp();
 
 // ===== SHOP: celebrations, goal effects, basketball skins, coins, bot difficulty =====
-const CELS={flex:['Flex',0],spin:['360 Spin',150],guitar:['Air Guitar',300],fall:['Faint',400]},EFFS={none:['None',0],sparks:['Sparks',200],confetti:['Confetti',350],fire:['Fire',500],lightning:['Lightning',700],holy:['Holy Lightning',1500,'First to unlock gets limited edition ball skin']},
+const CELS={flex:['Flex',0],spin:['360 Spin',150],guitar:['Air Guitar',300],fall:['Faint',400]},EFFS={none:['None',0],sparks:['Sparks',200],confetti:['Confetti',350],fire:['Fire',500],lightning:['Lightning',700],holy:['Holy Lightning',5000,'First to unlock gets limited edition ball skin']},
 SKNS={classic:['Classic',0,'#d9611a','#111'],street:['Street',150,'#555a63','#111'],ocean:['Ocean',250,'#1f78d1','#fff'],neon:['Neon',400,'#1a1a1a','#39ff14'],gold:['Gold',700,'#d4af37','#5a3d00']},CATS={cel:CELS,eff:EFFS,ball:SKNS},COIN={made:5,perfects:5,blocks:8,ankles:10,win:50};
 let ECO={coins:0,own:['flex','none','classic'],eq:{cel:'flex',eff:'none',ball:'classic'}},ecoT=0,itab='cel';
 const ek=()=>'hoops.eco.'+(prof&&uid?uid:'g');
@@ -256,7 +256,7 @@ function beginNet(){const N=NET=JN,B=N.base;
   startGame();
   rtdb.ref(B+'/score/'+uid).set({n:0,t:TS()}).catch(()=>{});
   L('state/'+N.opp,s=>{const v=s.val(),q=P[1];if(!v||!q)return;if(q.stale&&performance.now()<q.stale.until&&v.e===q.stale.e)return;q.tgt=v});
-  [[uid,0],[N.opp,1]].forEach(([k,i])=>L('score/'+k,s=>{const n=(s.val()||{}).n||0;$('s'+i).textContent=n;if(!i)N.my=Math.max(N.my,n);if(n>=WIN)endGame(!i)}));
+  [[uid,0],[N.opp,1]].forEach(([k,i])=>L('score/'+k,s=>{const n=(s.val()||{}).n||0;$('s'+i).textContent=n;if(!i)N.my=Math.max(N.my,n);if(n>=WIN)endLater(!i)}));
   L('ev/'+N.opp,s=>{const v=s.val();if(!v||v.n<=N.onn)return;N.onn=v.n;const q=P[1];q.ball=false;q.ch=0;
     startFlight(q,{x:v.x,y:2.1+q.y,z:v.z},v.ox,v.oz,!!v.k);netBlock(v)});
   L('players',s=>{if(!s.exists())gone()});
@@ -266,7 +266,7 @@ function netTick(p,dt){const N=NET;N.acc+=dt;if(N.acc<.06)return;N.acc=0;N.sent=
 function netShot(f){rtdb.ref(NET.base+'/ev/'+uid).set({n:++NET.n,k:f.make?1:0,x:rd(f.a.x),z:rd(f.a.z),ox:rd(f.lx),oz:rd(f.lz),t:TS()}).catch(()=>{})}
 function netEnd(f){const N=NET,mine=f.by===P[0];
   if(f.make){say(f.pts+' POINTS');if(mine){stat('made');rtdb.ref(N.base+'/score/'+uid).set({n:N.my+f.pts,t:TS()}).catch(()=>{})}}
-  setTimeout(()=>{if(NET===N&&running)reset(mine?1:0)},900)}
+  setTimeout(()=>{if(NET===N&&running&&!ending)reset(mine?1:0)},900)}
 function netClose(){const n=NET;NET=null;JN=null;if(!n)return;clearTimeout(n.timer);n.refs.forEach(r=>r.off());
   try{const b=rtdb.ref(n.base);b.onDisconnect().cancel();b.remove().catch(()=>{})}catch(e){}}
 // online steals / ankle breaks / blocks: whoever acts decides from the synced positions and sends an "act" event
@@ -310,7 +310,7 @@ let escAt=0;
 const isLocked=()=>document.pointerLockElement===$('c');
 function lockHint(){$('lockhint').classList.toggle('hide',!running||paused||isLocked())}
 function lock(){try{const r=$('c').requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}setTimeout(lockHint,60)}
-function act(a,down){if(!running||paused)return;const p=P[0];if(!p)return;
+function act(a,down){if(!running||paused||ending)return;const p=P[0];if(!p)return;
   if(down){
     if(a==='jump'){if(ADM.frz===0)jump(p)}else if(a==='dribble')dribble(p);else if(a==='steal')steal(p,P[1]);else if(a==='cancel')cancelShot(p);else if(a==='cam'){set.cam=(set.cam+1)%4;save();say(CAMS[set.cam].n+' camera')}
     else if(a==='shoot'){if(ADM.dis.shots){say('Shots are disabled for you');return}if(p.ball&&!p.fall&&!p.ch&&!p.air&&!flight){p.ch=1;p.m=0;$('meter').style.display='block'}}
@@ -446,7 +446,7 @@ function reset(who){
   if(NET){const q=P[1];q.stale={e:q.tgt?q.tgt.e:q.re,until:performance.now()+700};q.tgt=null;q.re=-2;q.rd=undefined;
     NET.e++;NET.hold=performance.now()+250;NET.rt=performance.now()}}
 function startGame(){const was=running;show(null);$('pause').classList.add('hide');paused=false;$('hud').classList.remove('hide');if(!ready)init();applySkin();OPP=NET?NET.on:'BOT';
-  const me=myName(),[c0,c1]=cols(me,OPP);P.forEach(q=>S.remove(q.g));P=[mk(c0,me),mk(c1,OPP)];P[1].rem=!!NET;score=[0,0];GT=0;flight=null;loose=null;togSpr=false;keys={};cy=0;
+  const me=myName(),[c0,c1]=cols(me,OPP);P.forEach(q=>S.remove(q.g));P=[mk(c0,me),mk(c1,OPP)];P[1].rem=!!NET;score=[0,0];GT=0;ending=false;flight=null;loose=null;togSpr=false;keys={};cy=0;
   $('score').innerHTML='<div class="sbt h"><em>HOME</em><small id="n0"></small><b id="s0">0</b></div><div class="sbc"><strong id="clk">0:00</strong><small>FIRST TO '+WIN+'</small></div><div class="sbt a"><em>AWAY</em><small id="n1"></small><b id="s1">0</b></div>';
   [[me,c0],[OPP,c1]].forEach(([n,c],i)=>{const e=$('n'+i);e.textContent=n;e.style.color=hexc(c)});
   reset(NET&&!NET.host?1:0);$('xh').style.display='block';running=true;last=performance.now();
@@ -499,7 +499,7 @@ function move(p,dx,dz,dt,sp){if(p.air){p.x+=p.jx*dt;p.z+=p.jz*dt;p.mv=0}else{con
 // ----- bot: difficulty table, telegraphed steals (turns red), drives to the rim -----
 const BD=[{spd:2.2,gap:2.8,st:.02,rt:7,jp:.004,mm:[.6,.9],pf:.05,osp:2.6,dr:.008,sh:2.2,err:.5},{spd:2.7,gap:2.1,st:.02,rt:5,jp:.015,mm:[.78,.98],pf:.2,osp:3.4,dr:.012,sh:1.6,err:.24},{spd:3.4,gap:1.7,st:.02,rt:4,jp:.03,mm:[.85,1],pf:.4,osp:3.9,dr:.02,sh:1.2,err:.14},{spd:4.2,gap:1.4,st:.02,rt:3,jp:.05,mm:[.9,1],pf:.6,osp:4.4,dr:.03,sh:.9,err:.07}];
 function tint(q,on){q.g.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive){o.material.emissive.setHex(on?0xff0000:0);o.material.emissiveIntensity=on?.55+.45*Math.sin(t*22):0}})}
-function bot(b,h,dt){if(b.fall>0||b.cel||b.rel){if(b.warn>0){b.warn=0;tint(b,0)}return}const D=BD[set.diff],hd=Math.hypot(b.x-h.x,b.z-h.z);b.ai=(b.ai||0)+dt;
+function bot(b,h,dt){if(b.fall>0||b.cel||b.rel||ending){if(b.warn>0){b.warn=0;tint(b,0)}return}const D=BD[set.diff],hd=Math.hypot(b.x-h.x,b.z-h.z);b.ai=(b.ai||0)+dt;
   if(b.warn>0&&(!h.ball||b.ball)){b.warn=0;tint(b,0)}if(!b.ball)b.drv=undefined;
   if(b.ball){if(b.drv===undefined)b.drv=Math.random()<[.15,.3,.4,.5][set.diff];const d=Math.hypot(b.x-H.x,b.z-H.z),goal=b.drv?2.9:R3-.6;
     if(!b.ch){if(d>goal)move(b,H.x-b.x+Math.sin(t)*(b.drv?0:2),H.z-b.z,dt,D.osp);else{move(b,0,0,dt,0);if(b.ai>D.sh&&!b.air&&Math.random()<.03){b.ch=1;b.m=0}}if(b.dl>0&&Math.random()<D.dr)dribble(b)}
@@ -534,7 +534,7 @@ function loop(n){if(!running)return;raf=requestAnimationFrame(loop);const dt=Mat
  if(!frozen){t+=dt;GT+=dt;if(Math.floor(GT)!==Math.floor(GT-dt)){const ck=$('clk');if(ck)ck.textContent=Math.floor(GT/60)+':'+String(Math.floor(GT%60)).padStart(2,'0')}
   let dx=0,dz=0;const s=Math.sin(cy),c=Math.cos(cy),live=!paused;
   if(live){if(anyDown('fwd')){dx-=s;dz-=c}if(anyDown('back')){dx+=s;dz+=c}if(anyDown('right')){dx+=c;dz-=s}if(anyDown('left')){dx-=c;dz+=s}}
-  if(ADM.frz>0)ADM.frz=Math.max(0,ADM.frz-dt);const hold=NET&&performance.now()<NET.hold,still=p.ch||hold||p.fall||p.cel||ADM.frz!==0||(p.mvk&&p.mvk.id==='stepback'),want=live&&(set.toggleSprint?togSpr:anyDown('sprint'));
+  if(ADM.frz>0)ADM.frz=Math.max(0,ADM.frz-dt);const hold=NET&&performance.now()<NET.hold,still=p.ch||hold||p.fall||p.cel||ADM.frz!==0||ending||(p.mvk&&p.mvk.id==='stepback'),want=live&&(set.toggleSprint?togSpr:anyDown('sprint'));
   if(set.toggleSprint&&!((dx||dz)&&!still))togSpr=false;
   p.sp=!!(want&&(dx||dz)&&!still&&!p.air);
   move(p,still?0:dx,still?0:dz,dt,p.sp?(p.ball?(p.dt>0?4.6:5.6):6.3):(p.ball&&p.dt>0?3.4:4.4));
@@ -560,7 +560,7 @@ function loop(n){if(!running)return;raf=requestAnimationFrame(loop);const dt=Mat
       else loose={x:f.tx,y:.12,z:f.tz,vx:(f.tx-a.x)*.3,vy:1.6,vz:(f.tz-a.z)*.3};
       if(NET)netEnd(f);
       else if(f.make){const i=f.by===p?0:1;score[i]+=f.pts;$('s'+i).textContent=score[i];pop($('s'+i));if(i===0)stat('made');say(f.pts+' POINTS');
-        if(score[i]>=WIN)return endGame(i===0);setTimeout(()=>{if(running&&!NET)reset(1-i)},1900)}}}
+        if(score[i]>=WIN)endLater(i===0);else setTimeout(()=>{if(running&&!NET)reset(1-i)},1900)}}}
   else if(loose){const l=loose;l.vy-=14*dt;l.x+=l.vx*dt;l.y+=l.vy*dt;l.z+=l.vz*dt;
     if(l.y<.12){l.y=.12;l.vy=Math.abs(l.vy)*.6;l.vx*=.9;l.vz*=.9}
     if(l.x<-7.5||l.x>7.5){l.x=cl(l.x,-7.5,7.5);l.vx*=-.5}if(l.z<-6||l.z>8){l.z=cl(l.z,-6,8);l.vz*=-.5}
@@ -616,15 +616,23 @@ button.ghost,.tabs button,.seg button{box-shadow:none}#who{font-family:'Bebas Ne
 
 // ===== HOLY LIGHTNING: golden arcs + zigzag bands + glowing orb at the rim =====
 let HB=null;
-function holyBuild(){const g=HB.g;for(let i=g.children.length-1;i>=0;i--){const c=g.children[i];if(c.userData.bolt){g.remove(c);c.geometry.dispose()}}
-  const add=(dir,len,seg,jit)=>{const pts=[];for(let i=0;i<=seg;i++){const k=i/seg;pts.push(new THREE.Vector3(dir.x*len*k+(Math.random()-.5)*jit,dir.y*len*k+(Math.random()-.5)*jit,dir.z*len*k+(Math.random()-.5)*jit))}
-    const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:Math.random()<.5?0xffd23a:0xfff4b0,transparent:true,opacity:HB.op,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));l.userData.bolt=1;g.add(l)};
-  for(let i=0;i<34;i++){const a=Math.random()*6.283,b=(Math.random()-.5)*2;add(new THREE.Vector3(Math.cos(a),b,Math.sin(a)).normalize(),.7+Math.random()*1.7,9,.4)}
-  for(let k=0;k<3;k++){add(new THREE.Vector3(1,0,0),3.8,16,.7);add(new THREE.Vector3(-1,0,0),3.8,16,.7)}}
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+function jag(a,b,seg,jit){const p=[],d=b.clone().sub(a);for(let i=0;i<=seg;i++){const q=a.clone().addScaledVector(d,i/seg);if(i>0&&i<seg){q.x+=(Math.random()-.5)*jit;q.y+=(Math.random()-.5)*jit;q.z+=(Math.random()-.5)*jit}p.push(q)}return p}
+function holyTube(g,pts,r,col,op){const cp=new THREE.CurvePath();for(let i=0;i<pts.length-1;i++)cp.add(new THREE.LineCurve3(pts[i],pts[i+1]));
+  const m=new THREE.Mesh(new THREE.TubeGeometry(cp,pts.length*2,r,5,false),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op*HB.op,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));m.userData={bolt:1,op};g.add(m)}
+function holyBuild(){const g=HB.g;for(let i=g.children.length-1;i>=0;i--){const c=g.children[i];if(c.userData.bolt){g.remove(c);c.geometry.dispose();c.material.dispose()}}
+  const o=V3(0,0,0),bolt=(pts,r)=>{holyTube(g,pts,r*2.8,0xff8c00,.35);holyTube(g,pts,r*1.6,0xffd23a,.75);holyTube(g,pts,r*.7,0xfff8d0,1)};
+  bolt(jag(V3((Math.random()-.5)*.8,8,(Math.random()-.5)*.8),o,12,.9),.055);// Zeus bolt from the sky
+  for(let i=0;i<14;i++){const a=Math.random()*6.283,b=(Math.random()-.5)*1.6;bolt(jag(o,V3(Math.cos(a),b,Math.sin(a)).normalize().multiplyScalar(.9+Math.random()*1.6),7,.45),.024)}
+  for(const s of[-1,1])for(let k=0;k<2;k++){const p=[];for(let i=0;i<=14;i++)p.push(V3(s*i*.27,(i%2?1:-1)*(.15+Math.random()*.35)+k*.25-.1,(Math.random()-.5)*.3));bolt(p,.05)}// thick zigzag bands
+  for(let k=0;k<5;k++){const ax=V3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize(),u=ax.clone().cross(V3(0,1,.3)).normalize(),w=ax.clone().cross(u),p=[];
+    for(let i=0;i<=22;i++){const a=i/22*6.283,r=.8+(Math.random()-.5)*.25;p.push(u.clone().multiplyScalar(Math.cos(a)*r).addScaledVector(w,Math.sin(a)*r))}bolt(p,.02)}}// loops forming the orb
 function holyFx(){if(!ready)return;if(HB)S.remove(HB.g);const g=new THREE.Group();g.position.set(H.x,RIM,H.z);
-  const orb=new THREE.Mesh(new THREE.SphereGeometry(.9,16,12),new THREE.MeshBasicMaterial({color:0xffc83a,transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})),L=new THREE.PointLight(0xffd23a,8,12);g.add(orb,L);S.add(g);
-  HB={g,orb,L,t:0,acc:1,op:1};holyBuild()}
-function holyTick(dt){if(!HB)return;HB.t+=dt;HB.acc+=dt;const k=HB.t/1.3;if(k>=1){S.remove(HB.g);HB=null;return}
-  HB.op=1-k*k;if(HB.acc>.05){HB.acc=0;holyBuild()}HB.g.children.forEach(c=>{if(c.userData.bolt)c.material.opacity=HB.op});
-  HB.orb.scale.setScalar(.6+k*1.6);HB.orb.material.opacity=.4*(1-k);HB.L.intensity=8*(1-k)}
+  const orb=new THREE.Mesh(new THREE.SphereGeometry(.9,16,12),new THREE.MeshBasicMaterial({color:0xffd23a,transparent:true,opacity:.4,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})),L=new THREE.PointLight(0xffc83a,9,12);g.add(orb,L);S.add(g);
+  HB={g,orb,L,t:0,acc:1,op:1,dur:1.7};holyBuild()}
+function holyTick(dt){if(!HB)return;HB.t+=dt;HB.acc+=dt;const k=HB.t/HB.dur;if(k>=1){S.remove(HB.g);HB=null;return}
+  HB.op=1-k*k;if(HB.acc>.07){HB.acc=0;holyBuild()}HB.g.children.forEach(c=>{if(c.userData.bolt)c.material.opacity=c.userData.op*HB.op});
+  HB.orb.scale.setScalar(.6+k*1.5);HB.orb.material.opacity=.45*(1-k);HB.L.intensity=9*(1-k)}
+// after the winning shot, effects and celebrations keep playing for 3 seconds before the result screen
+function endLater(w,msg){if(ending)return;ending=true;setTimeout(()=>{if(ending)endGame(w,msg)},3000)}
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'.item small{color:#ffd23a;font-size:11px;text-align:center;line-height:1.3}'}));

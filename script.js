@@ -11,7 +11,7 @@ const wr=a=>{a%=Math.PI*2;return a>Math.PI?a-Math.PI*2:a<-Math.PI?a+Math.PI*2:a}
 const H={x:0,z:-6.2},RIM=3.05,R3=6.75,WIN=11,DUR=.5,SR=2;
 let R,S,CAM,P=[],ball,keys={},cy=0,cp=.25,running=false,paused=false,last=0,loose=null,flight=null,score=[0,0],t=0,ready=false,raf=0,togSpr=false,lastUnlock=0,mt;
 let NET=null,JN=null,pairing=false,OPP='BOT';
-let GT=0,ending=false;const ADM={frz:0,fly:false,dis:{shots:0,steals:0,blocks:0}};// admin effects on the local player
+let GT=0,ending=false;const ADM={frzUntil:0,fly:false,acc:-1,first:0,dis:{shots:0,jump:0,steals:0,blocks:0,dribble:0}};// admin effects on the local player
 
 // ===== UI added by this script (settings, Esc menu, queue list) =====
 document.body.insertAdjacentHTML('beforeend',`
@@ -112,40 +112,70 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 #meter::after{height:14%}`}));
 SCR.push('invs');ecoLoad();
 // ===== ADMIN (account #1 only) + BANS =====
-const isAdmin=()=>!!prof&&prof.id===1;let conOpen=false,cmdRef=null,lastCmd=0;
+// The game only SHOWS the console to account #1, but the real lock is in the database rules: only the uid stored at
+// /admin (Realtime Database) and the Firestore user whose id is 1 can write commands, bans or effects.
+// Effects (freeze, disabled actions, accuracy, fly) live in fx/<uid>; the rules also enforce freeze/shots/jump/steals/blocks.
+const isAdmin=()=>!!prof&&prof.id===1;let conOpen=false,cmdRef=null,fxRef=null,lastCmd=0;
+const isFrozen=()=>ADM.frzUntil===-1||nowS()<ADM.frzUntil;
 const nameBanned=async n=>{try{return(await db.doc('bans/'+em(n)).get()).exists}catch(e){return false}};
-function banScreen(){try{localStorage.setItem('hoops.banned','1')}catch(e){}
-  if(!$('banned'))document.body.insertAdjacentHTML('beforeend','<div id="banned" style="position:fixed;inset:0;z-index:99999;background:#120000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;font-family:system-ui,sans-serif;padding:24px"><div style="font-size:64px">🚫</div><h1 style="color:#ff4a4a;font-size:44px;margin:0">You are banned</h1><p style="color:#c99;max-width:420px">Your account was removed and this device can no longer play 54’s Hoops.</p></div>');
-  try{if(running)stopLoop();if(NET)netClose()}catch(e){}}
-async function selfBan(){banScreen();try{if(db&&uid){await db.doc('leaderboard/'+uid).delete().catch(()=>{});await db.doc('users/'+uid).delete()}}catch(e){}try{auth.currentUser&&await auth.currentUser.delete()}catch(e){try{await auth.signOut()}catch(e2){}}}
-try{if(localStorage.getItem('hoops.banned'))banScreen()}catch(e){}
+function banScreen(){try{if(running)stopLoop();if(NET)netClose();inQ=false;cancelJoin();unwatchStats();unqueue();stopAdm()}catch(e){}
+  try{if(rtdb&&uid)rtdb.ref('presence/'+uid).remove().catch(()=>{})}catch(e){}
+  $('pause').classList.add('hide');
+  if(!$('banned'))document.body.insertAdjacentHTML('beforeend','<div id="banned" style="position:fixed;inset:0;z-index:99999;background:#120000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;font-family:system-ui,sans-serif;padding:24px"><div style="font-size:64px">🚫</div><h1 style="color:#ff4a4a;font-size:44px;margin:0">You are banned</h1><p style="color:#c99;max-width:420px">An admin banned this account from 54’s Hoops.</p><button id="bout" class="ghost">Log out</button></div>');
+  $('banned').classList.remove('hide');$('bout').onclick=()=>{$('banned').classList.add('hide');$('out').click()}}
 document.body.insertAdjacentHTML('beforeend','<div id="con" class="hide"><div id="conlog"></div><input id="conin" placeholder="/help" autocomplete="off" spellcheck="false"></div>');
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'#con{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#000d;border-top:2px solid #ff7a2a;padding:10px;font:13px ui-monospace,monospace}#conlog{max-height:30vh;overflow:auto;color:#9f9;white-space:pre-wrap;margin-bottom:6px}#conlog .bad{color:#ff7b7b}#conin{width:100%;background:#000;color:#fff;border:1px solid #ffffff30;font:inherit;padding:8px;border-radius:6px}'}));
 function conLog(m,bad){const d=document.createElement('div');if(bad)d.className='bad';d.textContent=m;$('conlog').appendChild(d);$('conlog').scrollTop=1e9}
 function toggleCon(on){if(on&&!isAdmin())return;conOpen=on;$('con').classList.toggle('hide',!on);if(on){keys={};try{document.exitPointerLock()}catch(e){}setTimeout(()=>$('conin').focus(),30);if(!$('conlog').childNodes.length)conLog('Admin console. Type /help')}else $('conin').blur()}
 $('conin').onkeydown=e=>{e.stopPropagation();if(e.code==='Enter'){const v=$('conin').value;$('conin').value='';if(v.trim()){conLog('> '+v);runCmd(v).catch(err=>conLog('Error: '+err.message,1))}}else if(e.code==='Escape'||e.code==='Backquote'){e.preventDefault();toggleCon(false)}};
-function adminInit(){$('conb').classList.toggle('hide',!isAdmin());$('conb').onclick=()=>toggleCon(true);if(!isAdmin())toggleCon(false)}
+function adminInit(){$('conb').classList.toggle('hide',!isAdmin());$('conb').onclick=()=>toggleCon(true);if(!isAdmin())toggleCon(false);
+  if(isAdmin()&&rtdb&&uid)rtdb.ref('admin').once('value').then(s=>{if(s.val()!==uid)conLog('SETUP NEEDED: in Firebase > Realtime Database add a node  admin  with the value  '+uid+'  . Until then the database refuses admin commands. (/whoami shows this again)',1)}).catch(()=>{})}
+// find an account by name: exact name first, then any capitalisation
 async function findUid(n){if(!n)throw new Error('Missing username');if(n.toLowerCase()==='me'||(prof&&n.toLowerCase()===String(prof.name).toLowerCase()))return uid;
-  const q=await db.collection('users').where('name','==',n).limit(1).get();if(q.empty)throw new Error('No account named '+n+' (exact capitalization)');return q.docs[0].id}
-function sendCmd(t,c,a){if(t===uid){applyCmd({c,a});return Promise.resolve()}return rtdb.ref('cmds/'+t).set({c,a:a||0,t:TS()})}
+  let q=await db.collection('users').where('name','==',n).limit(1).get();if(!q.empty)return q.docs[0].id;
+  q=await db.collection('users').get();let hit=null;q.forEach(d=>{if(!hit&&em(String(d.data().name||''))===em(n))hit=d.id});
+  if(!hit)throw new Error('No account named '+n);return hit}
+// the online match a player is in (admins may read every match)
+async function matchOf(t){const s=await rtdb.ref('matches').once('value');let r=null;
+  s.forEach(c=>{const p=(c.val()||{}).players||{};if(p.host===t||p.guest===t)r={id:c.key,host:p.host,guest:p.guest}});return r}
+const FXK={shot:'shots',shots:'shots',jump:'jump',jumps:'jump',steal:'steals',steals:'steals',block:'blocks',blocks:'blocks',dribble:'dribble',dribbles:'dribble'};
+const ALLK=['shots','jump','steals','blocks','dribble'];
+const setFx=(t,patch)=>rtdb.ref('fx/'+t).update(Object.assign({t:TS()},patch));
+const fxOf=async t=>(await rtdb.ref('fx/'+t).once('value')).val()||{};
+const HELP=['/freeze <user> [secs]   /unfreeze <user>','/ban <user>   /unban <user>','/win [user]   /cancelgame [user]   (ends that user\'s online match, or your bot game)','/accuracy <user> <0-100|off>   (their shots go in that % of the time)','/disable <shots|jump|steals|blocks|dribble|all> <user>   /enable <same> <user>','/fly <user>   /status <user>   /clear <user>   /whoami'];
 async function runCmd(line){if(!isAdmin())return;const w=line.trim().replace(/^\//,'').split(/\s+/),c=(w.shift()||'').toLowerCase();
-  if(c==='help')return conLog('/freeze user [secs] · /unfreeze user · /ban user · /disable shots|steals|blocks for user · /enable shots|steals|blocks for user · /fly user · /win game');
-  if(c==='win'){if(!running)throw new Error('No game is running');if(NET){rtdb.ref('cmds/'+NET.opp).set({c:'lose',t:TS()});setTimeout(()=>endGame(true,'Admin victory'),700)}else endGame(true,'Admin victory');return conLog('Game won')}
-  if(c==='disable'||c==='enable'){const what=(w[0]||'').toLowerCase().replace(/s?$/,'s'),n=w.slice(1).filter(x=>x.toLowerCase()!=='for')[0];if(!['shots','steals','blocks'].includes(what))throw new Error('Use shots, steals or blocks');
-    await sendCmd(await findUid(n),c,what);return conLog(c+'d '+what+' for '+n)}
-  if(['freeze','unfreeze','ban','fly'].includes(c)){const n=w[0],t=await findUid(n);
-    if(c==='ban'){if(t===uid)throw new Error("You can't ban yourself");const d={name:n,t:Date.now()};await db.doc('bans/'+t).set(d);await db.doc('bans/'+em(n)).set(d);await sendCmd(t,'ban');await db.doc('leaderboard/'+t).delete().catch(()=>{});await db.doc('users/'+t).delete();return conLog(n+' banned and wiped')}
-    await sendCmd(t,c,c==='freeze'?(+w[1]||0):0);return conLog(c+' sent to '+n)}
+  const name=a=>a.filter(x=>!['for','on','to'].includes(x.toLowerCase()))[0];
+  if(c==='help')return HELP.forEach(h=>conLog(h));
+  if(c==='whoami')return conLog('uid '+uid+'  ·  account #'+prof.id+'  ·  '+prof.name);
+  if(c==='win'||c==='cancelgame'||c==='cancel'){const n=w[0],t=n?await findUid(n):uid,m=await matchOf(t),win=c==='win';
+    if(m){await rtdb.ref('matches/'+m.id+'/end').set({w:win?t:'',t:TS()});return conLog(win?(n||'You')+' won the match':'Match cancelled')}
+    if(t===uid&&running&&!NET){endGame(win,win?'Admin victory':'The game was cancelled by an admin',!win);return conLog(win?'Game won':'Game cancelled')}
+    throw new Error(n?n+' is not in an online match':'You are not in a match')}
+  if(c==='ban'||c==='unban'){const n=w[0],t=await findUid(n);if(t===uid)throw new Error("You can't ban yourself");
+    if(c==='ban'){const d={name:n,t:Date.now()};await db.doc('bans/'+t).set(d);await db.doc('bans/'+em(n)).set(d);await rtdb.ref('bans/'+t).set({t:TS(),n:String(n).slice(0,20)});
+      const m=await matchOf(t);if(m)await rtdb.ref('matches/'+m.id+'/end').set({w:m.host===t?m.guest:m.host,t:TS()}).catch(()=>{});
+      await rtdb.ref('cmds/'+t).set({c:'ban',t:TS()});rtdb.ref('queue/'+t).remove().catch(()=>{});rtdb.ref('presence/'+t).remove().catch(()=>{});
+      return conLog(n+' is banned (use /unban '+n+' to undo)')}
+    await db.doc('bans/'+t).delete();await db.doc('bans/'+em(n)).delete();await rtdb.ref('bans/'+t).remove();return conLog(n+' is unbanned')}
+  if(c==='freeze'||c==='unfreeze'){const n=w[0],t=await findUid(n),s=+w[1]||0;
+    await setFx(t,{frz:c==='unfreeze'?0:(s>0?nowS()+Math.round(s*1000):-1)});return conLog(c==='freeze'?n+' frozen'+(s>0?' for '+s+'s':''):n+' unfrozen')}
+  if(c==='disable'||c==='enable'){const k=(w[0]||'').toLowerCase(),keys=k==='all'?ALLK:FXK[k]?[FXK[k]]:null;if(!keys)throw new Error('Use shots, jump, steals, blocks, dribble or all');
+    const n=name(w.slice(1)),t=await findUid(n),p={};keys.forEach(x=>p[x]=c==='disable'?1:0);await setFx(t,p);return conLog(c+'d '+keys.join(', ')+' for '+n)}
+  if(c==='accuracy'||c==='acc'){const num=w.find(x=>/^\d+(\.\d+)?%?$/.test(x)||x.toLowerCase()==='off'),n=name(w.filter(x=>x!==num));if(num===undefined)throw new Error('Usage: /accuracy <user> <0-100|off>');
+    const t=await findUid(n),v=num.toLowerCase()==='off'?-1:parseFloat(num);if(v>100)throw new Error('Accuracy is 0 to 100');await setFx(t,{acc:v});return conLog(v<0?n+' accuracy back to normal':n+' shoots '+v+'%')}
+  if(c==='fly'){const n=w[0],t=await findUid(n),f=await fxOf(t);await setFx(t,{fly:f.fly===1?0:1});return conLog('fly toggled for '+n)}
+  if(c==='clear'){const n=w[0],t=await findUid(n);await rtdb.ref('fx/'+t).remove();return conLog('all effects cleared for '+n)}
+  if(c==='status'){const n=w[0],t=await findUid(n),f=await fxOf(t),on=ALLK.filter(k=>f[k]===1);
+    return conLog(n+': '+(f.frz===-1||f.frz>nowS()?'FROZEN · ':'')+(on.length?'disabled '+on.join(', ')+' · ':'')+(f.acc>=0?'accuracy '+f.acc+'% · ':'')+(f.fly===1?'flying · ':'')+(f.t?'':'no effects'))}
   throw new Error('Unknown command. Type /help')}
-function applyCmd(v){const c=v.c;
-  if(c==='freeze'){ADM.frz=v.a>0?+v.a:-1;say('You were frozen by an admin')}
-  else if(c==='unfreeze'){ADM.frz=0;say('You were unfrozen')}
-  else if(c==='fly'){ADM.fly=!ADM.fly;say(ADM.fly?'Fly on · jump = up · sprint = down':'Fly off')}
-  else if(c==='disable'||c==='enable'){ADM.dis[v.a]=c==='disable'?1:0;say(v.a+(c==='disable'?' disabled':' enabled')+' by an admin')}
-  else if(c==='ban')selfBan();
-  else if(c==='lose')endGame(false,'Game ended by an admin')}
-function listenCmds(){if(!rtdb||!uid)return;ADM.frz=0;ADM.fly=false;Object.assign(ADM.dis,{shots:0,steals:0,blocks:0});if(cmdRef)cmdRef.off();cmdRef=rtdb.ref('cmds/'+uid);
-  cmdRef.on('value',x=>{const v=x.val();if(!v||!v.t||nowS()-v.t>20000||v.t<=lastCmd)return;lastCmd=v.t;applyCmd(v)},()=>{})}
+function applyCmd(v){if(v.c==='ban')banScreen()}
+function applyFx(v){v=v||{};const before=JSON.stringify([ADM.frzUntil,ADM.dis,ADM.acc,ADM.fly]);
+  ADM.frzUntil=typeof v.frz==='number'?v.frz:0;ALLK.forEach(k=>ADM.dis[k]=v[k]===1?1:0);ADM.acc=typeof v.acc==='number'?v.acc:-1;ADM.fly=v.fly===1;
+  if(!ADM.first&&JSON.stringify([ADM.frzUntil,ADM.dis,ADM.acc,ADM.fly])!==before)say('An admin changed your effects');ADM.first=0}
+function stopAdm(){try{cmdRef&&cmdRef.off();fxRef&&fxRef.off()}catch(e){}cmdRef=fxRef=null;ADM.frzUntil=0;ADM.fly=false;ADM.acc=-1;ALLK.forEach(k=>ADM.dis[k]=0)}
+function listenCmds(){if(!rtdb||!uid)return;stopAdm();ADM.first=1;
+  cmdRef=rtdb.ref('cmds/'+uid);cmdRef.on('value',x=>{const v=x.val();if(!v||!v.t||nowS()-v.t>20000||v.t<=lastCmd)return;lastCmd=v.t;applyCmd(v)},()=>{});
+  fxRef=rtdb.ref('fx/'+uid);fxRef.on('value',x=>applyFx(x.val()),()=>{})}
 
 // ===== LOGIN / MENU =====
 const em=n=>n.toLowerCase().replace(/[^a-z0-9]/g,'')+'@54hoops.app';
@@ -166,9 +196,9 @@ async function register(n,p){
 $('reg').onclick=async()=>{try{if(await nameBanned($('u').value)){banScreen();return}await register($('u').value.trim(),$('p').value)}catch(e){console.error(e);$('err').textContent=msg(e)}};
 $('login').onclick=async()=>{try{if(await nameBanned($('u').value)){banScreen();return}await auth.signInWithEmailAndPassword(em($('u').value),$('p').value)}catch(e){console.error(e);$('err').textContent=msg(e)}};
 $('guest').onclick=async()=>{prof=null;try{if(!auth)throw 0;await auth.signInAnonymously()}catch(e){$('who').textContent='Guest (offline)';ecoLoad();show('menu')}};
-$('out').onclick=()=>{prof=null;adminInit();inQ=false;cancelJoin();unwatchStats();stopHB();if(rtdb&&uid){rtdb.ref('presence/'+uid).remove().catch(()=>{});rtdb.ref('queue/'+uid).remove().catch(()=>{})}uid=null;auth&&auth.signOut();show('auth')};
+$('out').onclick=()=>{prof=null;adminInit();stopAdm();inQ=false;cancelJoin();unwatchStats();stopHB();if(rtdb&&uid){rtdb.ref('presence/'+uid).remove().catch(()=>{});rtdb.ref('queue/'+uid).remove().catch(()=>{})}uid=null;auth&&auth.signOut();show('auth')};
 if(auth)auth.onAuthStateChanged(async u=>{if(!u)return;uid=u.uid;if(u.isAnonymous){prof=null;$('who').textContent='Guest';ecoLoad();show('menu');return}
-  try{const bn=await db.doc('bans/'+uid).get();if(bn.exists){selfBan();return}}catch(e){}
+  try{const bn=await db.doc('bans/'+uid).get();if(bn.exists){banScreen();return}}catch(e){}
   for(let i=0;i<8;i++){const s=await db.doc('users/'+uid).get();if(s.exists){prof=s.data();break}await new Promise(r=>setTimeout(r,500))}
   if(prof){$('who').textContent=`#${prof.id}  ${prof.name}`;ecoLoad();adminInit();listenCmds();syncLB();show('menu')}});
 function stat(k){coin(k);if(!prof)return;prof[k]++;const inc={[k]:firebase.firestore.FieldValue.increment(1)};db.doc('users/'+uid).update(inc).catch(()=>{});db.doc('leaderboard/'+uid).update(inc).catch(()=>{})}
@@ -250,33 +280,85 @@ function cancelJoin(){const J=JN;if(!J)return;clearTimeout(J.timer);J.refs.forEa
   try{const b=rtdb.ref(J.base);b.onDisconnect().cancel();b.remove().catch(()=>{})}catch(e){}}
 
 // ===== ONLINE 1v1 =====
+// Everything about who has the ball is ONE shared record, matches/<m>/ball. Every change to it is a write that the
+// database rules check (n must go up by exactly 1, so if both players act at once only one write wins).
+//   k:'h' held by o | 'f' shot in the air by o | 'l' loose ball (seed x,y,z,vx,vy,vz) | 'd' basket made by o
+//   w = why: s steal, p pickup, b block, m miss     rs:1 = check-up after a basket
 function beginNet(){const N=NET=JN,B=N.base;
+  N.bn=-1;N.rec=null;N.opt=null;N.live=false;N.pk=0;N.bwin=0;N.dk=0;N.rsy=0;
   const gone=()=>{if(NET===N)endGame(!N.dropped,N.dropped?`You lost connection, so ${OPP} gets the win.`:`${OPP} left the game.`)};
   const L=(p,fn)=>{if(NET!==N)return;const r=rtdb.ref(B+'/'+p);N.refs.push(r);r.on('value',s=>{if(NET===N)fn(s)},gone)};
   startGame();
-  rtdb.ref(B+'/score/'+uid).set({n:0,t:TS()}).catch(()=>{});
+  rtdb.ref(B+'/score/'+uid).set({n:0,b:0,t:TS()}).catch(()=>{});
+  if(N.host)rtdb.ref(B+'/ball').set({n:0,k:'h',o:uid,t:TS()}).catch(()=>{});
+  setTimeout(()=>{if(NET===N&&!N.live)say('Online ball sync is off: publish the new database rules')},4000);
   L('state/'+N.opp,s=>{const v=s.val(),q=P[1];if(!v||!q)return;if(q.stale&&performance.now()<q.stale.until&&v.e===q.stale.e)return;q.tgt=v});
   [[uid,0],[N.opp,1]].forEach(([k,i])=>L('score/'+k,s=>{const n=(s.val()||{}).n||0;$('s'+i).textContent=n;if(!i)N.my=Math.max(N.my,n);if(n>=WIN)endLater(!i)}));
-  L('ev/'+N.opp,s=>{const v=s.val();if(!v||v.n<=N.onn)return;N.onn=v.n;const q=P[1];q.ball=false;q.ch=0;
-    startFlight(q,{x:v.x,y:2.1+q.y,z:v.z},v.ox,v.oz,!!v.k);netBlock(v)});
-  L('players',s=>{if(!s.exists())gone()});
-  L('act/'+N.opp,s=>onAct(s.val(),N))}
+  L('ball',s=>{const R=s.val();if(R)onBall(R)});
+  L('act/'+N.opp,s=>onAct(s.val(),N));
+  L('end',s=>{const v=s.val();if(v)onEnd(v)});
+  L('players',s=>{if(!s.exists())gone()})}
 function netTick(p,dt){const N=NET;N.acc+=dt;if(N.acc<.06)return;N.acc=0;N.sent=N.e;
   rtdb.ref(N.base+'/state/'+uid).set({x:rd(p.x),z:rd(p.z),y:rd(Math.min(1.2,p.y)),yaw:rd(wr(p.yaw)),t:TS(),e:N.e,d:p.dc%100000,s:p.sp?1:0,c:p.ch?1:0}).catch(()=>{})}
-function netShot(f){rtdb.ref(NET.base+'/ev/'+uid).set({n:++NET.n,k:f.make?1:0,x:rd(f.a.x),z:rd(f.a.z),ox:rd(f.lx),oz:rd(f.lz),t:TS()}).catch(()=>{})}
-function netEnd(f){const N=NET,mine=f.by===P[0];
-  if(f.make){say(f.pts+' POINTS');if(mine){stat('made');rtdb.ref(N.base+'/score/'+uid).set({n:N.my+f.pts,t:TS()}).catch(()=>{})}}
-  setTimeout(()=>{if(NET===N&&running&&!ending)reset(mine?1:0)},900)}
-function netClose(){const n=NET;NET=null;JN=null;if(!n)return;clearTimeout(n.timer);n.refs.forEach(r=>r.off());
+// ---- the shared ball record ----
+// opt=1: I already did this locally (my own shot / my own landing), so my echo from the database is ignored.
+function bwrite(rec,opt){const N=NET;if(!N||!N.live)return;const n=N.bn+1;
+  if(opt){N.opt={n,k:rec.k,o:rec.o};N.bn=n}
+  rtdb.ref(N.base+'/ball').set(Object.assign({n,t:TS()},rec)).catch(()=>resync())}
+// a refused write means the game moved on without me: fetch the real state and snap to it
+function resync(){const N=NET;if(!N||N.rsy>performance.now())return;N.rsy=performance.now()+400;
+  rtdb.ref(N.base+'/ball').once('value').then(s=>{const R=s.val(),r=N.rec;if(NET!==N||!R)return;
+    if(r&&!N.opt&&R.n===r.n&&R.k===r.k&&R.o===r.o)return;applyBall(R)}).catch(()=>{})}
+function onBall(R){const N=NET;if(!N)return;const r=N.rec;
+  if(r&&R.n===r.n&&R.k===r.k&&R.o===r.o)return;
+  if(R.n<N.bn)return;
+  if(R.n===N.bn&&N.opt&&N.opt.k===R.k&&N.opt.o===R.o){N.rec=R;N.opt=null;N.live=true;return}
+  applyBall(R)}
+function applyBall(R){const N=NET,me=P[0],q=P[1];if(!N||!me||!q)return;
+  N.bn=R.n;N.rec=R;N.opt=null;N.live=true;
+  const mine=R.o===uid,who=mine?me:q;
+  if(R.k==='h'&&R.rs){clearTimeout(N.dk);if(!ending)reset(mine?0:1);return}
+  me.ball=false;q.ball=false;
+  if(R.k==='h'){who.ball=true;who.dl=4;who.dt=0;who.hand=0;who.ch=0;who.m=0;loose=null;flight=null;
+    if(!mine){me.ch=0;me.m=0;$('meter').style.display='none'}
+    if(R.w==='s')say(mine?'STEAL!':'Stolen!')}
+  else if(R.k==='f'){loose=null;who.ch=0;
+    if(!flight||flight.by!==who){const fl=startFlight(who,{x:R.x,y:R.y,z:R.z},R.lx,R.lz,!!R.mk);fl.dur=R.dur;fl.h=R.fh}
+    if(!mine){N.bwin=performance.now()+180;if(canBlock(flight))doBlock(flight)}}
+  else if(R.k==='l'){flight=null;loose={x:R.x,y:R.y,z:R.z,vx:R.vx,vy:R.vy,vz:R.vz};simLoose(loose,(nowS()-R.t)/1000);
+    if(R.w==='b'){if(mine){stat('blocks');say('BLOCKED!')}else say('Shot blocked')}}
+  else if(R.k==='d'){const f=flight;flight=null;loose={x:R.tx,y:RIM,z:R.tz,vx:0,vy:-1,vz:0,dead:1};
+    onMake(f||{by:who});say(R.pts+' POINTS');schedReset(R)}}
+// after a basket the player who did NOT score gets the ball at the top of the key (the scorer's side asks first)
+function schedReset(R){const N=NET,mine=R.o===uid;clearTimeout(N.dk);
+  N.dk=setTimeout(()=>{if(NET!==N||N.bn!==R.n||ending)return;bwrite({k:'h',o:mine?N.opp:uid,rs:1})},mine?900:1700)}
+// loose ball physics (same maths for the live ball and for catching up to a seed that arrived late)
+function stepLoose(l,dt){l.vy-=14*dt;l.x+=l.vx*dt;l.y+=l.vy*dt;l.z+=l.vz*dt;
+  if(l.y<.12){l.y=.12;l.vy=Math.abs(l.vy)*.6;l.vx*=.9;l.vz*=.9}
+  if(l.x<-7.5||l.x>7.5){l.x=cl(l.x,-7.5,7.5);l.vx*=-.5}if(l.z<-6||l.z>8){l.z=cl(l.z,-6,8);l.vz*=-.5}}
+function simLoose(l,secs){const n=Math.floor(cl(secs||0,0,3)*60);for(let i=0;i<n;i++)stepLoose(l,1/60)}
+// my shot left my hand (called right after startFlight, so dur and h are final)
+function netShot(f){bwrite({k:'f',o:uid,x:rd(f.a.x),y:rd(f.a.y),z:rd(f.a.z),lx:rd(f.lx),lz:rd(f.lz),mk:f.make?1:0,dur:rd(f.dur),fh:rd(f.h)},1)}
+// my shot reached the hoop (the loop already made the loose ball / the dead ball locally)
+function netEnd(f){const N=NET;if(f.by!==P[0])return;
+  if(f.make){bwrite({k:'d',o:uid,pts:f.pts,tx:rd(f.tx),tz:rd(f.tz)},1);const bn=N.bn;
+    rtdb.ref(N.base+'/score/'+uid).set({n:N.my+f.pts,b:bn,t:TS()}).then(()=>{if(NET===N){say(f.pts+' POINTS');stat('made')}}).catch(()=>{});
+    schedReset({n:bn,o:uid})}
+  else if(loose)bwrite({k:'l',o:uid,w:'m',x:rd(loose.x),y:rd(loose.y),z:rd(loose.z),vx:rd(loose.vx),vy:rd(loose.vy),vz:rd(loose.vz)},1)}
+function claimBall(){const N=NET,now=performance.now();if(!N.live||now<N.pk)return;N.pk=now+280;bwrite({k:'h',o:uid,w:'p'})}
+function canBlock(f){const me=P[0];return!!f&&f.by!==me&&!ADM.dis.blocks&&!isFrozen()&&me.fall<=0&&me.y>.4&&Math.hypot(me.x-f.a.x,me.z-f.a.z)<2.4}
+function doBlock(f){const me=P[0];NET.bwin=0;
+  bwrite({k:'l',o:uid,w:'b',x:rd(f.a.x),y:2.4,z:rd(f.a.z),vx:rd(cl(me.x-f.a.x,-6,6)),vy:2,vz:rd(cl(me.z-f.a.z,-6,6))})}
+function netClose(){const n=NET;NET=null;JN=null;if(!n)return;clearTimeout(n.timer);clearTimeout(n.dk);n.refs.forEach(r=>r.off());
   try{const b=rtdb.ref(n.base);b.onDisconnect().cancel();b.remove().catch(()=>{})}catch(e){}}
-// online steals / ankle breaks / blocks: whoever acts decides from the synced positions and sends an "act" event
+// ankle breaks: only a cosmetic event (the defender falls, the ball handler gets the stat); ball changes go through the ball record
 function netAct(k){if(!NET)return;NET.an=(NET.an||0)+1;rtdb.ref(NET.base+'/act/'+uid).set({n:NET.an,k,t:TS()}).catch(()=>{})}
-function onAct(v,N){if(!v||NET!==N||v.n<=(N.aon||0))return;N.aon=v.n;const me=P[0],q=P[1];
-  if(v.k==='s'){me.ball=false;me.ch=0;me.m=0;$('meter').style.display='none';q.ball=true;q.dl=4;q.dt=0;say('Stolen!')}
-  else if(v.k==='a'){q.fall=1.5;q.ch=0;stat('ankles');say('ANKLES BROKEN!')}
-  else if(v.k==='b'&&flight&&flight.by===me){flight=null;loose={x:me.x,y:2.4,z:me.z,vx:q.x-me.x,vy:2,vz:q.z-me.z};say('Shot blocked')}}
-function netBlock(v){const me=P[0];if(!flight||ADM.dis.blocks||me.fall>0||me.y<=.4||Math.hypot(me.x-v.x,me.z-v.z)>2.4)return;
-  stat('blocks');say('BLOCKED!');netAct('b');flight=null;loose={x:v.x,y:2.4,z:v.z,vx:me.x-v.x,vy:2,vz:me.z-v.z}}
+function onAct(v,N){if(!v||NET!==N||v.n<=(N.aon||0))return;N.aon=v.n;const q=P[1];
+  if(v.k==='a'){q.fall=1.5;q.ch=0;stat('ankles');say('ANKLES BROKEN!')}}
+// an admin ended this match (/win or /cancelgame or a ban)
+function onEnd(v){if(!running)return;const w=v.w;
+  if(!w)endGame(false,'The game was cancelled by an admin',1);
+  else endGame(w===uid,w===uid?'Admin victory':'The game was ended by an admin')}
 
 // ===== WORLD =====
 const PAL=[0xe03030,0x2a55d0,0x20a050,0xe0a020,0x9040d0,0x20b0c0,0xe06020,0xd040a0],hexc=c=>'#'+c.toString(16).padStart(6,'0');
@@ -312,8 +394,8 @@ function lockHint(){$('lockhint').classList.toggle('hide',!running||paused||isLo
 function lock(){try{const r=$('c').requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}setTimeout(lockHint,60)}
 function act(a,down){if(!running||paused||ending)return;const p=P[0];if(!p)return;
   if(down){
-    if(a==='jump'){if(ADM.frz===0)jump(p)}else if(a==='dribble')dribble(p);else if(a==='steal')steal(p,P[1]);else if(a==='cancel')cancelShot(p);else if(a==='cam'){set.cam=(set.cam+1)%4;save();say(CAMS[set.cam].n+' camera')}
-    else if(a==='shoot'){if(ADM.dis.shots){say('Shots are disabled for you');return}if(p.ball&&!p.fall&&!p.ch&&!p.air&&!flight){p.ch=1;p.m=0;$('meter').style.display='block'}}
+    if(a==='jump'){if(!isFrozen()&&!ADM.dis.jump)jump(p)}else if(a==='dribble'){if(!isFrozen()&&!ADM.dis.dribble)dribble(p)}else if(a==='steal'){if(!isFrozen())steal(p,P[1])}else if(a==='cancel')cancelShot(p);else if(a==='cam'){set.cam=(set.cam+1)%4;save();say(CAMS[set.cam].n+' camera')}
+    else if(a==='shoot'){if(ADM.dis.shots||isFrozen()){say(ADM.dis.shots?'Shots are disabled for you':'You are frozen');return}if(p.ball&&!p.fall&&!p.ch&&!p.air&&!flight){p.ch=1;p.m=0;$('meter').style.display='block'}}
     else if(a==='sprint'&&set.toggleSprint)togSpr=!togSpr}
   else if(a==='shoot'&&p.ch)release(p)}
 function bindInput(){
@@ -351,8 +433,8 @@ function stopLoop(){running=false;paused=false;cancelAnimationFrame(raf);try{doc
 function leaveGame(){stopLoop();if(NET)netClose();inQ=false;cancelJoin();unwatchStats();unqueue();$('pause').classList.add('hide');show('menu')}
 $('rok').onclick=()=>setPause(false);
 $('rmenu').onclick=()=>{if(running)leaveGame();else{$('pause').classList.add('hide');show(inQ?'queue':'menu')}};
-function endGame(w,msg){if(!running)return;if(w&&!msg)coin('win');ecoSave(1);const o=OPP;stopLoop();if(NET)netClose();
-  $('ptitle').textContent=w?'You win!':'You lose';$('psub').textContent=(msg||(w?'':`${o} wins`))+` (${$('s0').textContent} : ${$('s1').textContent})`;
+function endGame(w,msg,neutral){if(!running)return;if(w&&!msg)coin('win');ecoSave(1);const o=OPP;stopLoop();if(NET)netClose();
+  $('ptitle').textContent=neutral?'Game cancelled':w?'You win!':'You lose';$('psub').textContent=(msg||(w?'':`${o} wins`))+` (${$('s0').textContent} : ${$('s1').textContent})`;
   $('rok').classList.add('hide');$('phelp').classList.add('hide');$('rmenu').textContent='Main Menu';$('pause').classList.remove('hide')}
 
 // ===== CHARACTER: jointed rig + poses =====
@@ -454,10 +536,11 @@ function startGame(){const was=running;show(null);$('pause').classList.add('hide
   lock();lockHint();if(!was)raf=requestAnimationFrame(loop)}
 function jump(p){if(p.y<=.01&&!p.fall&&!p.ch&&!p.fin){p.vy=5;p.air=true;p.jx=(p.dxn||0)*4.2;p.jz=(p.dzn||0)*4.2}}
 function dribble(p){if(p.ball&&p.dl>0&&p.dt<=0&&!p.fall&&!p.ch&&!p.air){p.dl--;p.dt=DUR;p.dh0=p.hand;p.hand=1-p.hand;p.dc++}}
-function steal(d,h){if(!h||d.cd>0||d.fall>0||d.ball||(d===P[0]&&ADM.dis.steals))return;d.stl=.3;
+function steal(d,h){if(!h||d.cd>0||d.fall>0||d.ball||(d===P[0]&&(ADM.dis.steals||isFrozen())))return;d.stl=.3;
   if(Math.hypot(d.x-h.x,d.z-h.z)>1.6){d.cd=.25;return}d.cd=.7;if(!h.ball||h.rel)return;
   if(h.dt>0){d.fall=1.5;d.ch=0;if(h===P[0])stat('ankles');say(h===P[0]?'ANKLES BROKEN!':'You got crossed!');if(NET&&d===P[0])netAct('a')}
-  else{h.ball=false;h.ch=0;d.ball=true;d.dl=4;d.dt=0;d.hand=0;$('meter').style.display='none';say(d===P[0]?'STEAL!':'Stolen!');if(NET&&d===P[0])netAct('s')}}
+  else if(NET){if(d===P[0])bwrite({k:'h',o:uid,w:'s'})}
+  else{h.ball=false;h.ch=0;d.ball=true;d.dl=4;d.dt=0;d.hand=0;$('meter').style.display='none';say(d===P[0]?'STEAL!':'Stolen!')}}
 function say(s){const m=$('msg');m.textContent=s;m.classList.remove('in');void m.offsetWidth;m.classList.add('in')}
 const CAMS=[{n:'Shoulder',d:3.6,so:.7,h:1.7},{n:'Follow',d:4.3,so:0,h:1.9,fol:1},{n:'Wide',d:8.5,so:0,h:3.4},{n:'First person',fp:1}];
 function crossYaw(p){const so=(CAMS[set.cam]||CAMS[0]).so||0,d=Math.hypot(p.x-H.x,p.z-H.z);return Math.atan2(Math.cos(cy)*so-Math.sin(cy)*d,-Math.sin(cy)*so-Math.cos(cy)*d)}
@@ -473,7 +556,7 @@ function releaseJump(p){p.ch=0;const me=p===P[0];if(me)$('meter').style.display=
   p.dxn=p.dzn=0;p.m=0;p.fol=.7;p.rel=1;jump(p);// ball stays overhead while you rise, then leaves your hand
   const base=Math.atan2(H.x-p.x,H.z-p.z),yaw=me?p.yaw+cl(wr(crossYaw(p)-p.yaw),-.3,.3):base+(Math.random()-.5)*BD[set.diff].err,da=wr(yaw-base),lat=Math.abs(da)*d,perfect=m>=.82&&m<=1,cont=Math.hypot(o.x-p.x,o.z-p.z)<1.8&&!perfect;
   let acc=perfect?1:(m>=.68&&m<=1.1)?.72:m>=.5?.4:.1;if(d>R3)acc-=.12;if(cont)acc-=.2;if(!perfect){if(lat>.6)acc=0;else acc*=1-lat/1.2}
-  const make=Math.random()<acc,ux=(H.x-p.x)/(d||1),uz=(H.z-p.z)/(d||1),lg=m>1?1:m>=.68?(Math.random()<.5?1:-1):-1,mg=m<.5?1.8+Math.random():.35+Math.random()*.5,sdn=da>=0?1:-1,
+  const make=(me&&ADM.acc>=0)?Math.random()*100<ADM.acc:Math.random()<acc,ux=(H.x-p.x)/(d||1),uz=(H.z-p.z)/(d||1),lg=m>1?1:m>=.68?(Math.random()<.5?1:-1):-1,mg=m<.5?1.8+Math.random():.35+Math.random()*.5,sdn=da>=0?1:-1,
     sl=make?0:lg*mg,la=make?0:sdn*(.15+lat+Math.random()*.2),lx=ux*sl-uz*la,lz=uz*sl+ux*la;
   setTimeout(()=>{if(!running||!p.rel)return;p.rel=0;p.ball=false;
     if(!NET&&!(o===P[0]&&ADM.dis.blocks)&&o.y>.4&&Math.hypot(o.x-p.x,o.z-p.z)<2.4){if(o===P[0])stat('blocks');say(o===P[0]?'BLOCKED!':'Shot blocked');loose={x:p.x,y:2.4,z:p.z,vx:o.x-p.x,vy:2,vz:o.z-p.z};return}
@@ -481,7 +564,7 @@ function releaseJump(p){p.ch=0;const me=p===P[0];if(me)$('meter').style.display=
     if(me&&perfect&&make){stat('perfects');const e=$('perfect');e.classList.remove('go');void e.offsetWidth;e.classList.add('go')}
     if(perfect&&make&&(me?set.fall:true)){p.cel={id:'fall',t:0,D:NET?1.2:1.8};p.pre=1}// you know it's good: fall to the floor before it lands
     if(NET&&me)netShot(flight)},170)}
-function startFin(p,dd,me){const dunk=dd<2.2,m=p.m,perfect=m>=.82&&m<=1,make=dunk||perfect||Math.random()<cl(.55+m*.35,.55,.9),u=dd||1,tr=Math.max(0,dd-(dunk?.5:1.1));
+function startFin(p,dd,me){const dunk=dd<2.2,m=p.m,perfect=m>=.82&&m<=1,make=(me&&ADM.acc>=0)?Math.random()*100<ADM.acc:(dunk||perfect||Math.random()<cl(.55+m*.35,.55,.9)),u=dd||1,tr=Math.max(0,dd-(dunk?.5:1.1));
   p.ch=0;p.m=0;if(me)$('meter').style.display='none';
   p.fin={k:dunk?'dunk':'layup',t:0,D:dunk?.62:.72,sx:p.x,sz:p.z,ex:p.x+(H.x-p.x)/u*tr,ez:p.z+(H.z-p.z)/u*tr,make,perfect};p.cel={id:'fin',t:0,D:9};p.air=true;p.jx=p.jz=0;p.ty=Math.atan2(H.x-p.x,H.z-p.z)}
 function finTick(dt){if(!running||(paused&&!NET))return;for(const q of P){const f=q.fin;if(!f)continue;const me=q===P[0],dk=f.k==='dunk';f.t+=dt;const u=Math.min(1,f.t/f.D),e=sm(u);
@@ -534,7 +617,7 @@ function loop(n){if(!running)return;raf=requestAnimationFrame(loop);const dt=Mat
  if(!frozen){t+=dt;GT+=dt;if(Math.floor(GT)!==Math.floor(GT-dt)){const ck=$('clk');if(ck)ck.textContent=Math.floor(GT/60)+':'+String(Math.floor(GT%60)).padStart(2,'0')}
   let dx=0,dz=0;const s=Math.sin(cy),c=Math.cos(cy),live=!paused;
   if(live){if(anyDown('fwd')){dx-=s;dz-=c}if(anyDown('back')){dx+=s;dz+=c}if(anyDown('right')){dx+=c;dz-=s}if(anyDown('left')){dx-=c;dz+=s}}
-  if(ADM.frz>0)ADM.frz=Math.max(0,ADM.frz-dt);const hold=NET&&performance.now()<NET.hold,still=p.ch||hold||p.fall||p.cel||ADM.frz!==0||ending||(p.mvk&&p.mvk.id==='stepback'),want=live&&(set.toggleSprint?togSpr:anyDown('sprint'));
+  const hold=NET&&performance.now()<NET.hold,still=p.ch||hold||p.fall||p.cel||isFrozen()||ending||(p.mvk&&p.mvk.id==='stepback'),want=live&&(set.toggleSprint?togSpr:anyDown('sprint'));
   if(set.toggleSprint&&!((dx||dz)&&!still))togSpr=false;
   p.sp=!!(want&&(dx||dz)&&!still&&!p.air);
   move(p,still?0:dx,still?0:dz,dt,p.sp?(p.ball?(p.dt>0?4.6:5.6):6.3):(p.ball&&p.dt>0?3.4:4.4));
@@ -550,22 +633,21 @@ function loop(n){if(!running)return;raf=requestAnimationFrame(loop);const dt=Mat
     if(q.ch){q.m+=(q===p||q.rem?dt*SR:0);if(q===p&&q.m>1.12)release(q)}
     q.yaw+=wr(q.ty-q.yaw)*Math.min(1,dt*14)});
   P.forEach((q,i)=>{poseBody(q,dt,P[1-i]);poseArms(q,dt)});
+  if(NET&&NET.bwin&&flight&&performance.now()<NET.bwin&&canBlock(flight))doBlock(flight);
   const o=P.find(q=>q.ball);
   if(o){ball.position.set(o.bw[0],o.bw[1],o.bw[2])}
   else if(flight){const f=flight,a=f.a;f.t+=dt/f.dur;const k=Math.min(1,f.t);
     ball.position.set(a.x+(f.tx-a.x)*k,a.y+(f.ty-a.y)*k+4*f.h*k*(1-k),a.z+(f.tz-a.z)*k);
-    if(f.t>=1){flight=null;
+    if(f.t>=1&&NET&&f.by!==p)f.t=1;else if(f.t>=1){flight=null;
       if(f.make){loose={x:f.tx,y:RIM,z:f.tz,vx:0,vy:-1,vz:0,dead:1};onMake(f)}
       else if(f.kind==='rim'){const e=Math.hypot(f.lx,f.lz)||1,sp=1.4+Math.random()*1.2;loose={x:f.tx,y:RIM,z:f.tz,vx:f.lx/e*sp+(Math.random()-.5),vy:2.4+Math.random()*1.2,vz:f.lz/e*sp+(Math.random()-.5)}}
       else loose={x:f.tx,y:.12,z:f.tz,vx:(f.tx-a.x)*.3,vy:1.6,vz:(f.tz-a.z)*.3};
       if(NET)netEnd(f);
       else if(f.make){const i=f.by===p?0:1;score[i]+=f.pts;$('s'+i).textContent=score[i];pop($('s'+i));if(i===0)stat('made');say(f.pts+' POINTS');
         if(score[i]>=WIN)endLater(i===0);else setTimeout(()=>{if(running&&!NET)reset(1-i)},1900)}}}
-  else if(loose){const l=loose;l.vy-=14*dt;l.x+=l.vx*dt;l.y+=l.vy*dt;l.z+=l.vz*dt;
-    if(l.y<.12){l.y=.12;l.vy=Math.abs(l.vy)*.6;l.vx*=.9;l.vz*=.9}
-    if(l.x<-7.5||l.x>7.5){l.x=cl(l.x,-7.5,7.5);l.vx*=-.5}if(l.z<-6||l.z>8){l.z=cl(l.z,-6,8);l.vz*=-.5}
+  else if(loose){const l=loose;stepLoose(l,dt);
     ball.position.set(l.x,l.y,l.z);
-    if(!l.dead)for(const q of P)if(!q.fall&&Math.hypot(q.x-l.x,q.z-l.z)<.9&&l.y<1.8){q.ball=true;q.dl=4;q.dt=0;q.hand=0;loose=null;break}}
+    if(!l.dead)for(const q of P)if(!q.fall&&Math.hypot(q.x-l.x,q.z-l.z)<.9&&l.y<1.8){if(NET){if(q===p)claimBall();continue}q.ball=true;q.dl=4;q.dt=0;q.hand=0;loose=null;break}}
  }
   fxTick(dt);
   const tf=65+(set.fovFx?9*p.spw:0);if(Math.abs(CAM.fov-tf)>.05){CAM.fov+=(tf-CAM.fov)*Math.min(1,dt*6);CAM.updateProjectionMatrix()}

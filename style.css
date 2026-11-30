@@ -90,9 +90,3 @@ button.ghost:hover{background:#ffffff10}
 #lockhint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:6;padding:8px 16px;border-radius:999px;background:#000b;font-size:14px;pointer-events:none}
 #score small{font-size:14px;letter-spacing:0;font-weight:700;vertical-align:middle}
 
-/* ---------- ADDITIONS: paste at the bottom of style.css ---------- */
-#vig{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 52%,rgba(110,170,255,.38) 100%)}
-.xpop{position:fixed;z-index:6;pointer-events:none;transform:translate(-50%,-50%);font:400 64px 'Bebas Neue',sans-serif;letter-spacing:4px;color:#4dff88;text-shadow:0 0 18px #4dff88,0 4px 0 #0a4a22;animation:xp 1.2s cubic-bezier(.2,1.4,.4,1) both}.xpop.o{color:#ff6a6a;text-shadow:0 0 18px #ff4a4a,0 4px 0 #4a0a0a}
-@keyframes xp{0%{opacity:0;transform:translate(-50%,0) scale(.3)}25%{opacity:1;transform:translate(-50%,-30px) scale(1.2)}100%{opacity:0;transform:translate(-50%,-120px) scale(1)}}
-#xstk{position:absolute;left:22px;top:70px;font:400 26px 'Bebas Neue',sans-serif;letter-spacing:3px;color:#ffd23a;background:#000a;padding:4px 14px;border-radius:999px;display:none}#xstk.fire{color:#fff;background:linear-gradient(90deg,#ff3a00,#ff9a00);box-shadow:0 0 18px #ff6a00;animation:xf .5s infinite alternate}@keyframes xf{to{transform:scale(1.07)}}
-#xrad{position:absolute;right:16px;bottom:16px;width:132px;height:132px;border-radius:10px;opacity:.92}

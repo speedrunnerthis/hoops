@@ -111,7 +111,7 @@ async function ecoPull(){if(!prof||!db||!uid)return;try{const s=await db.doc('in
     if(r.adm&&r.adm>(ECO.adm||0)&&typeof r.coins==='number'){ECO.coins=r.coins;ECO.adm=r.adm}
     if(r.st2){ECO.st2=ECO.st2||{};for(const k in r.st2)ECO.st2[k]=Math.max(ECO.st2[k]||0,r.st2[k]||0)}
     if(r.st2set&&(r.st2ts||0)>(ECO.st2ts||0)){ECO.st2=ECO.st2||{};for(const k in r.st2set)ECO.st2[k]=r.st2set[k];ECO.st2ts=r.st2ts}
-    if(Array.isArray(r.gifts)){ECO.gs=ECO.gs||[];r.gifts.forEach(g=>{if(g&&g.i&&!ECO.gs.includes(g.i)){ECO.gs.push(g.i);ECO.coins+=(+g.a)||0;if(ECO.gs.length>300)ECO.gs.shift()}})}}
+    if(Array.isArray(r.gifts)){ECO.gs=ECO.gs||[];r.gifts.forEach(g=>{if(g&&g.i&&!ECO.gs.includes(g.i)){ECO.gs.push(g.i);ECO.coins+=(+g.a)||0;if(g.s&&ST2K.includes(g.s)){ECO.st2=ECO.st2||{};ECO.st2[g.s]=Math.max(0,Math.floor(+g.v)||0)}if(ECO.gs.length>300)ECO.gs.shift()}})}}
   if(prof.id===1){ECO.coins=99999999999;ECO.own=[].concat(...Object.values(CATS).map(c=>Object.keys(c)))}
   autoUnlock();ecoSave(1);$('cn').textContent=ECO.coins;applySkin()}catch(e){console.warn('inventory load failed',e)}}
 function coin(k){const n=(COIN[k]||0)*(DBL?2:1);if(!n)return;ECO.coins+=n;if(prof&&prof.id===1)ECO.coins=99999999999;$('cn').textContent=ECO.coins;const e=document.createElement('span');e.className='cgain';e.textContent='+'+n;$('coins').appendChild(e);setTimeout(()=>e.remove(),1200);ecoSave()}
@@ -190,7 +190,7 @@ const FXK={shot:'shots',shots:'shots',jump:'jump',jumps:'jump',steal:'steals',st
 const ALLK=['shots','jump','steals','blocks','dribble'];
 const setFx=(t,patch)=>rtdb.ref('fx/'+t).update(Object.assign({t:TS()},patch));
 const fxOf=async t=>(await rtdb.ref('fx/'+t).once('value')).val()||{};
-const HELP=['/freeze <user> [secs]   /unfreeze <user>','/ban <user>   /unban <user>','/win [user]   /cancelgame [user]   (ends that user\'s online match, or your bot game)','/accuracy <user> <0-100|off>   (their shots go in that % of the time)','/disable <shots|jump|steals|blocks|dribble|all> <user>   /enable <same> <user>','/fly <user>   /unfly <user>   /status <user>   /clear <user>   /whoami','/announce <text|clear>   /doublecoins <on|off>','/give <user|all> <item id>   /setcoins <user|all> <n>   /addcoins <user|all> <n>   /items','/setstat <user> <stat> <n>   /white <user> [secs]   /unwhite <user>   /logout <user>   /setpw <user> <new>','/admin <user>   /unadmin <user>   (owner only)','/bind <key> </command>   /bind </command> (then press a key)   /unbind <key>   /binds   /mod <user>   /unmod <user>   /warn <user> <text>'];
+const HELP=['/freeze <user> [secs]   /unfreeze <user>','/ban <user>   /unban <user>','/win [user]   /cancelgame [user]   (ends that user\'s online match, or your bot game)','/accuracy <user> <0-100|off>   (their shots go in that % of the time)','/disable <shots|jump|steals|blocks|dribble|all> <user>   /enable <same> <user>','/fly <user>   /unfly <user>   /status <user>   /clear <user>   /whoami','/announce <text|clear>   /doublecoins <on|off>','/give <user|all> <item id>   /setcoins <user|all> <n>   /addcoins <user|all> <n>   /items','/setstat <user> <stat> <n>   /white <user> [secs]   /unwhite <user>   /logout <user>   /setpw <user> <new>','Stat names for /setstat: wins  losses  pts (points)  t3m (3PT made)  t3a (3PT attempts)  fgm (shots made)  att (shot attempts)  layups  dunks  steals  made  perfects  blocks  ankles','/admin <user>   /unadmin <user>   (owner only)','/bind <key> </command>   /bind </command> (then press a key)   /unbind <key>   /binds   /mod <user>   /unmod <user>   /warn <user> <text>'];
 async function runCmd(line){if(!isAdmin()){if(ISMOD)return modCmd(line);return}const w=line.trim().replace(/^\//,'').split(/\s+/),c=(w.shift()||'').toLowerCase();
   const name=a=>a.filter(x=>!['for','on','to'].includes(x.toLowerCase()))[0];
   if(await extraCmd(c,w))return;
@@ -1789,12 +1789,12 @@ async function extraCmd(c,w){
   if(c==='logout'){const n=w[0],t=await findUid(n);if(t===uid)throw new Error("Can't log yourself out");await sendC(t,{c:'logout'});conLog(n+' was logged out');return true}
   if(c==='warn'){const n=w[0],t=await findUid(n);await sendC(t,{c:'warn',m:w.slice(1).join(' ')||'Please follow the rules.'});conLog('Warned '+n);return true}
   if(c==='setpw'){const n=w[0],pw=w.slice(1).join(' ');if(!pw||pw.length<6)throw new Error('Usage: /setpw <user> <new password, 6+ chars>');const t=await findUid(n);if(t===uid)throw new Error('Change your own password in Settings');await rtdb.ref('pwq/'+t).set({pw,t:TS()});conLog('Password for '+n+' queued. It applies immediately if they are online, otherwise the next time they log in. Then /clear this line.');return true}
-  if(c==='setstat'){const n=w[0],k=(w[1]||'').toLowerCase(),v=Math.max(0,Math.floor(+w[2]));if(!n||!k||!isFinite(v))throw new Error('Usage: /setstat <user> <stat> <n>  (wins losses pts t3m t3a fgm att layups dunks steals made perfects blocks ankles)');
-    const t=await findUid(n),S2=['wins','losses','pts','t3m','t3a','fgm','att','layups','dunks','steals'],PR=['made','perfects','blocks','ankles'];
-    if(S2.includes(k))await db.doc('inventory/'+t).set({st2set:{[k]:v},st2ts:Date.now()},{merge:true});
-    else if(PR.includes(k)){await db.doc('users/'+t).update({[k]:v});await db.doc('leaderboard/'+t).update({[k]:v}).catch(()=>{})}
-    else throw new Error('Unknown stat '+k);
-    conLog(n+' '+k+' = '+v+' (they see it after reloading)');return true}
+  if(c==='setstat'){const n=w[0],k=(w[1]||'').toLowerCase(),v=Math.max(0,Math.floor(+w[2]));if(!n||!k||w[2]===undefined||!isFinite(v))throw new Error('Usage: /setstat <user> <stat> <n>. Stats: '+ST2K.concat(STPK).join(', '));
+    const t=await findUid(n);
+    if(ST2K.includes(k))await db.doc('inventory/'+t).set({gifts:firebase.firestore.FieldValue.arrayUnion({i:'st'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),a:0,s:k,v})},{merge:true});
+    else if(STPK.includes(k)){try{await db.doc('users/'+t).update({[k]:v});await db.doc('leaderboard/'+t).update({[k]:v}).catch(()=>{})}catch(e){if(e.code==='permission-denied')throw new Error('Firestore rules block editing '+k+': allow the owner to update users/{id} and leaderboard/{id}');throw e}}
+    else throw new Error('Unknown stat '+k+'. Stats: '+ST2K.concat(STPK).join(', '));
+    conLog(n+' '+k+' = '+v+' (they see it after reloading the game)');return true}
   if(c==='admin'||c==='unadmin'){if(!isOwner())throw new Error('Only the owner can do this');const n=w[0];if(!n)throw new Error('Usage: /'+c+' <user>');const t=await findUid(n);if(t===uid)throw new Error('You are already the owner');await rtdb.ref('admins/'+t).set(c==='admin'?true:null);conLog(c==='admin'?n+' is now an admin (console, freeze, ban, win, cancel, white, logout, warn, announce). Coins and items stay unchanged.':n+' is no longer an admin');return true}
   if(c==='mod'||c==='unmod'){const n=w[0],t=await findUid(n);if(t===uid)throw new Error("You're the owner");await rtdb.ref('mods/'+t).set(c==='mod'?true:null);conLog(c==='mod'?n+' is now a moderator':n+' is no longer a moderator');return true}
   return false}
@@ -2044,3 +2044,5 @@ function loveDream(C,dt){const t=C.t;
   if(C.em){if(t>=33&&!C.ec)C.ec=C.eMk(eyeBlink(C.ecv));C.em.material.map=(C.ec&&t>34.3&&t<34.5)?C.ec:C.eo}}
 function loveDreamEnd(C){['lvw','lvt'].forEach(i=>{const e=document.getElementById(i);if(e)e.remove()});if(!C.d0)return;[C.cI,C.cC].forEach(c=>{if(c&&c.g.parent)c.g.parent.remove(c.g)});P.forEach(q=>q.g.visible=true);SKY.visible=true;document.body.classList.remove('cine');const f=document.getElementById('fade');if(f)f.style.opacity=0;C.camFn=null;if(C.fog0){S.fog.color.setHex(C.fog0[0]);S.fog.near=C.fog0[1];S.fog.far=C.fog0[2]}}
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`#lvw{position:fixed;inset:0;background:#fff;z-index:9;opacity:0;pointer-events:none}#lvt{position:fixed;left:0;right:0;top:40%;z-index:10;text-align:center;font:italic 700 clamp(30px,7vw,80px) Georgia,serif;color:#c2185b;opacity:0;pointer-events:none;text-shadow:0 0 24px #ffb3cf;padding:0 16px}`}));
+
+const ST2K=['wins','losses','pts','t3m','t3a','fgm','att','layups','dunks','steals'],STPK=['made','perfects','blocks','ankles'];

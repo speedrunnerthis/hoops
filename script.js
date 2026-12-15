@@ -193,7 +193,7 @@ const FXK={shot:'shots',shots:'shots',jump:'jump',jumps:'jump',steal:'steals',st
 const ALLK=['shots','jump','steals','blocks','dribble'];
 const setFx=(t,patch)=>rtdb.ref('fx/'+t).update(Object.assign({t:TS()},patch));
 const fxOf=async t=>(await rtdb.ref('fx/'+t).once('value')).val()||{};
-const HELP=['/freeze <user> [secs]   /unfreeze <user>','/ban <user>   /unban <user>','/win [user]   /cancelgame [user]   (ends that user\'s online match, or your bot game)','/accuracy <user> <0-100|off>   (their shots go in that % of the time)','/disable <shots|jump|steals|blocks|dribble|all> <user>   /enable <same> <user>','/fly <user>   /unfly <user>   /status <user>   /clear <user>   /whoami','/announce <text|clear>   /doublecoins <on|off>','/give <user|all> <item id>   /setcoins <user|all> <n>   /addcoins <user|all> <n>   /items','/setstat <user> <stat> <n>   /white <user> [secs]   /unwhite <user>   /logout <user>   /setpw <user> <new>','Stat names for /setstat: wins  losses  pts (points)  t3m (3PT made)  t3a (3PT attempts)  fgm (shots made)  att (shot attempts)  layups  dunks  steals  made  perfects  blocks  ankles','/diag   (tests the database connection and shows exact errors)','/frost <user|all|#id> <n>   (give Frost, negative takes it away)','/resetwheel <user|all|#id|me>   (gives a fresh daily wheel spin)','/syncdir   (owner: copy every account into the fast player list, run once)','Tip: any <user> can also be a player number like #12','/admin <user>   /unadmin <user>   (owner only)','/setisla <user>   (owner only, links the \'owner + Isla\' content)','/bind <key> </command>   /bind </command> (then press a key)   /unbind <key>   /binds   /mod <user>   /unmod <user>   /warn <user> <text>'];
+const HELP=['/freeze <user> [secs]   /unfreeze <user>','/ban <user>   /unban <user>','/win [user]   /cancelgame [user]   (ends that user\'s online match, or your bot game)','/accuracy <user> <0-100|off>   (their shots go in that % of the time)','/disable <shots|jump|steals|blocks|dribble|all> <user>   /enable <same> <user>','/fly <user>   /unfly <user>   /status <user>   /clear <user>   /whoami','/announce <text|clear>   /doublecoins <on|off>','/give <user|all> <item id>   /setcoins <user|all> <n>   /addcoins <user|all> <n>   /items','/setstat <user> <stat> <n>   /white <user> [secs]   /unwhite <user>   /logout <user>   /setpw <user> <new>','Stat names for /setstat: wins  losses  pts (points)  t3m (3PT made)  t3a (3PT attempts)  fgm (shots made)  att (shot attempts)  layups  dunks  steals  made  perfects  blocks  ankles','/diag   (tests the database connection and shows exact errors)','/frost <user|all|#id> <n>   (give Frost, negative takes it away)','/take <user|all|#id> <item id|all>   (removes a cosmetic, or all of them)','/resetwheel <user|all|#id|me>   (gives a fresh daily wheel spin)','/syncdir   (owner: copy every account into the fast player list, run once)','Tip: any <user> can also be a player number like #12','/admin <user>   /unadmin <user>   (owner only)','/setisla <user>   (owner only, links the \'owner + Isla\' content)','/bind <key> </command>   /bind </command> (then press a key)   /unbind <key>   /binds   /mod <user>   /unmod <user>   /warn <user> <text>'];
 // Firebase never rejects a write it can't send (it keeps retrying), so a stuck request used to leave buttons on "Running..." forever.
 // Every admin command and profile load now gives up after a while with a readable reason.
 function withTO(p,ms,what){let tm;return Promise.race([Promise.resolve(p),new Promise((_,bad)=>{tm=setTimeout(()=>{const e=new Error((what||'Request')+' timed out: Firebase did not answer in '+Math.round(ms/1000)+'s. Usually the daily free Firestore quota is used up (Firebase console > Firestore > Usage) or this network blocks Firestore. It may still go through later.');e.name='TimeoutError';bad(e)},ms)})]).finally(()=>clearTimeout(tm))}
@@ -201,7 +201,7 @@ function runCmd(line){const c=String(line||'').trim().split(/\s+/)[0]||'command'
 async function runCmd0(line){if(!isAdmin()){if(ISMOD)return modCmd(line);return}const w=line.trim().replace(/^\//,'').split(/\s+/),c=(w.shift()||'').toLowerCase();
   const name=a=>a.filter(x=>!['for','on','to'].includes(x.toLowerCase()))[0];
   if(await extraCmd(c,w))return;
-  if(c==='addcoins'||c==='give'||c==='setcoins'||c==='frost'||c==='resetwheel')return giftOp(c,w);
+  if(c==='addcoins'||c==='give'||c==='setcoins'||c==='frost'||c==='resetwheel'||c==='take')return giftOp(c,w);
   if(c==='items'){for(const k in CATS)conLog(k+': '+Object.keys(CATS[k]).join(', '));return}
   if(c==='give'){const n=w[0],id=(w[1]||'').toLowerCase();if(!ITEM(id))throw new Error('Unknown item. /items lists the ids');const t=await findUid(n);
     if(t===uid){if(!ECO.own.includes(id))ECO.own.push(id);ecoSave(1);return conLog('given to you')}
@@ -256,7 +256,7 @@ $('rl').onclick=()=>location.reload();
 function showReload(){try{if(running)stopLoop();if(NET)netClose();inQ=false;cancelJoin();unwatchStats();unqueue()}catch(e){}$('reload').classList.remove('hide')}
 function startMeta(){if(!rtdb||startMeta.on)return;startMeta.on=1;
   rtdb.ref('meta').on('value',s=>{const m=s.val()||{};DBL=!!m.dbl;
-    if(m.announce&&m.announce.text){$('annt').textContent=m.announce.text;$('ann').classList.remove('hide')}else $('ann').classList.add('hide');
+    if(m.announce&&m.announce.text){$('annt').textContent=m.announce.text;$('ann').dataset.t=String(m.announce.t||'1');$('ann').classList.toggle('hide',typeof ANNX!=='undefined'&&ANNX===$('ann').dataset.t)}else $('ann').classList.add('hide');
     if((+m.ver||0)>VER)showReload();else if(isAdmin()&&(+m.ver||0)<VER)rtdb.ref('meta/ver').set(VER).catch(()=>{})},()=>{})}
 if(auth)auth.onAuthStateChanged(u=>{if(u)startMeta()});
 
@@ -1250,7 +1250,7 @@ document.body.insertAdjacentHTML('beforeend','<div id="side" class="closed" styl
 $('hud').insertAdjacentHTML('beforeend','<div id="eye" class="hide"></div>');
 let UL=[];
 async function loadUL(){if(!db)return;try{const c=JSON.parse(localStorage.getItem('hoops.ul')||'null');if(c&&Date.now()-c.t<120000){UL=c.l;renderSide();return}const q=await db.collection('profiles').limit(2000).get();UL=q.docs.map(d=>Object.assign({u:d.id},d.data()));renderSide();localStorage.setItem('hoops.ul',JSON.stringify({t:Date.now(),l:UL.map(p=>({u:p.u,name:p.name,id:p.id,bd:p.bd,ti:p.ti}))}))}catch(e){}}
-function startPresence(){if(!rtdb||startPresence.on)return;startPresence.on=1;$('side').style.display='flex';if(innerWidth>1250)$('side').classList.remove('closed');
+function startPresence(){if(!rtdb||startPresence.on)return;startPresence.on=1;$('side').style.display='flex';
   rtdb.ref('presence').on('value',x=>{setPraw(x);renderSide();if(QS)renderQueue()},()=>{})}
 const PMISS=new Set();
 function fetchMissing(){if(!db)return;const miss=Object.keys(PRES).filter(k=>!UL.some(p=>p.u===k)&&!PMISS.has(k)).slice(0,12);miss.forEach(k=>PMISS.add(k));miss.forEach(async k=>{try{const d=await db.doc('profiles/'+k).get();if(d.exists){UL.push(Object.assign({u:k},d.data()));renderSide()}}catch(e){}})}
@@ -1594,16 +1594,16 @@ TSTY.t_777=g=>{g.save();g.font='900 40px Impact,system-ui,sans-serif';g.shadowCo
 function adminPanel(adm,name){const w=document.createElement('details');w.className='adp';const sm0=document.createElement('summary');sm0.textContent='Admin tools';w.append(sm0);
   const row=document.createElement('div'),act=document.createElement('select'),arg=document.createElement('select'),num=document.createElement('input'),txt=document.createElement('input'),go=document.createElement('button');row.className='adr';num.type='number';
   const STATS=['wins','losses','pts','t3m','t3a','fgm','att','layups','dunks','steals','made','perfects','blocks','ankles'];
-  const A=[['Freeze','freeze'],['Unfreeze','unfreeze'],['Fly','fly'],['Unfly','unfly'],['Disable…','disable'],['Enable…','enable'],['Give item…','give'],['Set coins…','setcoins'],['Add coins…','addcoins'],['Give Frost…','frost'],['Reset daily wheel','resetwheel'],['Set stat…','setstat'],['White screen…','white'],['Remove white','unwhite'],['Log out','logout'],['Warn…','warn'],['Win match','win'],['Cancel match','cancelgame'],['Set password…','setpw'],['Make mod','mod'],['Remove mod','unmod']];
+  const A=[['Freeze','freeze'],['Unfreeze','unfreeze'],['Fly','fly'],['Unfly','unfly'],['Disable…','disable'],['Enable…','enable'],['Give item…','give'],['Take item…','take'],['Set coins…','setcoins'],['Add coins…','addcoins'],['Give Frost…','frost'],['Reset daily wheel','resetwheel'],['Set stat…','setstat'],['White screen…','white'],['Remove white','unwhite'],['Log out','logout'],['Warn…','warn'],['Win match','win'],['Cancel match','cancelgame'],['Set password…','setpw'],['Make mod','mod'],['Remove mod','unmod']];
   if(isOwner())A.push(['Make admin','admin'],['Remove admin','unadmin']);A.push(['Status','status'],['Clear effects','clear'],['Ban','ban'],['Unban','unban']);
   A.forEach(([t,c])=>{const o=document.createElement('option');o.value=c;o.textContent=t;act.append(o)});
-  const fill=()=>{arg.textContent='';const c=act.value;arg.style.display=(c==='disable'||c==='enable'||c==='give'||c==='setstat')?'':'none';num.style.display=(c==='setcoins'||c==='addcoins'||c==='frost'||c==='setstat'||c==='white')?'':'none';txt.style.display=(c==='warn'||c==='setpw')?'':'none';
+  const fill=()=>{arg.textContent='';const c=act.value;arg.style.display=(c==='disable'||c==='enable'||c==='give'||c==='take'||c==='setstat')?'':'none';num.style.display=(c==='setcoins'||c==='addcoins'||c==='frost'||c==='setstat'||c==='white')?'':'none';txt.style.display=(c==='warn'||c==='setpw')?'':'none';
     num.placeholder=c==='white'?'seconds':c==='setstat'?'value':c==='frost'?'frost':'coins';txt.placeholder=c==='setpw'?'new password':'message';
     if(c==='disable'||c==='enable')['shots','jump','steals','blocks','dribble','all'].forEach(x=>{const o=document.createElement('option');o.textContent=x;arg.append(o)});
     if(c==='setstat')STATS.forEach(x=>{const o=document.createElement('option');o.textContent=x;arg.append(o)});
-    if(c==='give')for(const k in CATS)for(const id in CATS[k]){const o=document.createElement('option');o.value=id;o.textContent=k+': '+CATS[k][id][0];arg.append(o)}};
+    if(c==='take'){const o=document.createElement('option');o.value='all';o.textContent='⚠ ALL cosmetics';arg.append(o)}if(c==='give'||c==='take')for(const k in CATS)for(const id in CATS[k]){const o=document.createElement('option');o.value=id;o.textContent=k+': '+CATS[k][id][0];arg.append(o)}};
   act.onchange=fill;fill();go.textContent='Run';
-  go.onclick=async()=>{const c=act.value;if(c==='ban'&&!confirm('Ban '+name+'?'))return;let cmd='/'+c+' ';if(c==='disable'||c==='enable')cmd+=arg.value+' '+name;else if(c==='give')cmd+=name+' '+arg.value;else if(c==='setcoins'||c==='addcoins'||c==='frost')cmd+=name+' '+num.value;else if(c==='setstat')cmd+=name+' '+arg.value+' '+num.value;else if(c==='white')cmd+=name+' '+(num.value||10);else if(c==='warn'||c==='setpw')cmd+=name+' '+txt.value;else cmd+=name;
+  go.onclick=async()=>{const c=act.value;if(c==='ban'&&!confirm('Ban '+name+'?'))return;let cmd='/'+c+' ';if(c==='disable'||c==='enable')cmd+=arg.value+' '+name;else if(c==='give'||c==='take')cmd+=name+' '+arg.value;else if(c==='setcoins'||c==='addcoins'||c==='frost')cmd+=name+' '+num.value;else if(c==='setstat')cmd+=name+' '+arg.value+' '+num.value;else if(c==='white')cmd+=name+' '+(num.value||10);else if(c==='warn'||c==='setpw')cmd+=name+' '+txt.value;else cmd+=name;
     go.disabled=true;go.textContent='Running...';out.textContent='Running '+cmd+' ...';out.className='adout';
     try{await runCmd(cmd);out.textContent='✓ '+(lastLog||'Done');out.className='adout ok';toast(lastLog||'Done')}
     catch(e){const m=e&&(e.code||e.message)||'Failed';out.textContent='✗ '+m;out.className='adout bad';toast(m)}
@@ -3207,3 +3207,111 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 #xcap{position:absolute;left:-2px;right:-2px;top:-14px;height:24px;pointer-events:none;z-index:2}#xcap svg{width:100%;height:100%;filter:drop-shadow(0 2px 3px #0005)}
 .xhat{display:inline-block;width:.9em;height:.8em;vertical-align:top;margin:-.42em -.42em 0 -.2em;transform:rotate(-18deg);position:relative;z-index:3}.xhat svg{width:100%;height:100%;overflow:visible}
 @media(max-width:900px){.xtree,.xsnowman{display:none}}`}));
+
+// ===== DEC 2026 UPDATE 3: showcase previews, take items, closable announcement, Players panel, new celebrations =====
+// ---------- closable announcement (comes back next time the game is opened, or when a new one is posted) ----------
+let ANNX=0;
+$('ann').insertAdjacentHTML('beforeend','<button id="annclose" title="Hide (it stays in the News tab)">✕</button>');
+$('annclose').onclick=e=>{e.stopPropagation();ANNX=$('ann').dataset.t||'1';$('ann').classList.add('hide')};
+// ---------- take items away (admin) ----------
+const _recvGift1=recvGift;
+recvGift=function(g){if(g&&typeof g==='object'&&g.rm){ECO.gs=ECO.gs||[];if(g.i&&ECO.gs.includes(g.i))return;if(g.i){ECO.gs.push(g.i);if(ECO.gs.length>300)ECO.gs.shift()}
+    const ids=g.rm==='*'?ECO.own.slice():[g.rm];let n=0;ids.forEach(id=>{const k=ECO.own.indexOf(id);if(k>=0){ECO.own.splice(k,1);n++}if(ECO.tmp&&ECO.tmp[id]){delete ECO.tmp[id];n++}
+      for(const c in CATS)if(CATS[c][id]&&ECO.eq[c]===id)ECO.eq[c]=defItem(c)});
+    if(n){toast(g.rm==='*'?'An admin removed your cosmetics':'An admin removed '+nameOf(g.rm));applySkin();ecoSave(1)}return}
+  _recvGift1(g)};
+function defItem(c){for(const id in CATS[c])if(!CATS[c][id][1]&&!(META[id]&&(META[id].lock||META[id].owner||META[id].only)))return id;return Object.keys(CATS[c])[0]}
+const _giftOp1=giftOp;
+giftOp=async function(c,w){if(c!=='take')return _giftOp1(c,w);const id=(w[1]||'').toLowerCase();if(!w[0]||!id)throw new Error('Usage: /take <user|all|#id> <item id|all>');if(id!=='all'&&!ITEM(id))throw new Error('Unknown item. /items lists the ids');
+  const live={i:Date.now().toString(36)+Math.random().toString(36).slice(2,6),rm:id==='all'?'*':id},pay={m:JSON.stringify(live),t:TS()},lab=id==='all'?'took every cosmetic':'took '+nameOf(id);
+  if(w[0].toLowerCase()==='all'){await withTO(rtdb.ref('giftall').push(pay),10000,'Sending');return conLog(lab+' from everyone')}
+  const t=await findUid(w[0]);if(t===uid){recvGift(live);return conLog(lab+' from you')}await withTO(rtdb.ref('gifts/'+t).push(pay),10000,'Sending');return conLog(lab+' from '+w[0]+' (instant if online, otherwise when they log in)')};
+// ---------- 👥 Players panel: a centred panel instead of a drawer on the side ----------
+$('side').classList.add('closed');$('side').addEventListener('click',e=>{if(e.target.id==='side')$('side').classList.add('closed')});
+$('sidet').innerHTML='👥 <span>Players</span>';
+{const _op=openProfile;openProfile=function(u){$('side').classList.add('closed');return _op(u)}}
+// ---------- ▶ SHOWCASE: preview any goal effect, ball skin or celebration ----------
+let SHOWC=null;
+function showcase(cat,id){if(running){toast('Finish your game first');return}if(!ready)init();
+  SHOWC={cat,id,eq:Object.assign({},ECO.eq),from:[...document.querySelectorAll('.screen')].find(s=>!s.classList.contains('hide')),ph:0};
+  ECO.eq[cat]=id;startGame();try{document.exitPointerLock()}catch(e){}INTRO=0;chk=null;$('hud').classList.add('hide');$('vs').style.display='none';$('lockhint').classList.add('hide');
+  const ov=document.createElement('div');ov.id='scov';ov.innerHTML='<div class="scb"><small>'+({eff:'GOAL EFFECT',ball:'BALL SKIN',cel:'CELEBRATION'}[cat])+' PREVIEW</small><b>'+esc(CATS[cat][id][0])+'</b><div><button id="screp">↻ Replay</button><button id="scx" class="ghost">✕ Close</button></div></div>';
+  document.body.append(ov);$('screp').onclick=scPlay;$('scx').onclick=scEnd;scPlay()}
+function scPlay(){const s=SHOWC;if(!s||!running)return;if(CUT)endCut();s.ph=0;s.at=performance.now();const p=P[0],o=P[1];flight=null;loose=null;
+  [p,o].forEach(q=>{q.ball=false;q.cel=null;q.fall=0;q.vy=0;q.y=0;q.ch=0;q.rel=0;q.fin=null;q.mvk=null});
+  if(s.cat==='cel'){p.cel={id:s.id,t:0,D:CEL2D[s.id]||2.2}}
+  if(s.cat==='eff'){try{crowdCheer(1.6)}catch(e){}burst(s.id)}}
+function scEnd(){const s=SHOWC;if(!s)return;if(CUT)endCut();SHOWC=null;$('scov')&&$('scov').remove();stopLoop();ECO.eq=s.eq;applySkin();$('vs').style.display='';ball.visible=true;
+  if(s.from&&s.from.id){show(s.from.id);if(s.from.id==='invs')renderInv()}else show('menu')}
+const _bot0=bot;bot=function(b,h,dt){if(SHOWC)return;return _bot0(b,h,dt)};
+const _camUpdate0=camUpdate;
+camUpdate=function(p,dt){const s=SHOWC;if(!s||(CUT&&CUT.camFn))return _camUpdate0(p,dt);
+  INTRO=0;chk=null;const o=P[1],t2=(performance.now()-s.at)/1000;$('xh').style.display='none';if(s.cat!=='ball')p.g.visible=o.g.visible=true;
+  if(s.cat==='cel'){p.x=-.8;p.z=H.z+4.6;p.yaw=0;p.ty=0;o.x=1.3;o.z=H.z+3.6;o.yaw=-.6;o.ty=-.6;ball.visible=false;
+    CAM.position.set(Math.sin(t2*.3)*1.2+.2,1.55,H.z+8.6);CAM.lookAt(.2,1.05,H.z+4.1);if(!p.cel&&t2>(CEL2D[s.id]||2.2)+.8)scPlay()}
+  else if(s.cat==='ball'){p.x=-2.4;p.z=H.z+2;o.x=2.4;o.z=H.z+2;ball.visible=true;p.g.visible=o.g.visible=false;s.br=(s.br||0)+dt*1.6;if(!R._scw){const r0=R.render.bind(R);R.render=(a,b)=>{const S2=SHOWC;if(S2&&S2.cat==='ball'){const t3=(performance.now()-S2.at)/1000;ball.position.set(0,1.55+Math.sin(t3*2)*.06,H.z+7);ball.rotation.set(Math.sin(t3*.7)*.5,S2.br||0,0)}r0(a,b)};R._scw=1}
+    CAM.position.set(0,1.62,H.z+7.62);CAM.lookAt(0,1.55,H.z+7)}
+  else{p.x=0;p.z=H.z+3;p.yaw=Math.PI;o.x=1.8;o.z=H.z+5;ball.visible=false;CAM.position.set(Math.sin(t2*.2)*1.5,3.4,H.z+11.5);CAM.lookAt(0,2.9,H.z);if(!CUT&&t2>4.5&&!CUTDUR[s.id])scPlay();else if(!CUT&&CUTDUR[s.id]&&t2>CUTDUR[s.id]+1.2)scPlay()}
+  if(CAM.fov!==60){CAM.fov=60;CAM.updateProjectionMatrix()}};
+// preview button on every goal effect, ball and celebration in the shop
+const _renderInv0=renderInv;
+renderInv=function(){_renderInv0();if(!['eff','ball','cel'].includes(itab))return;const keys=Object.keys(CATS[itab]).filter(id=>{const m=META[id]||{},adm=prof&&prof.id===1;return!((m.owner&&!adm)||(m.only&&!adm&&!(prof&&prof.id===m.only))||(m.twin&&!adm&&!(prof&&(prof.id===1||(ISLAID&&prof.id===ISLAID)))))});
+  [...$('items').children].forEach((d,i)=>{const id=keys[i];if(!id||!CATS[itab][id])return;const b=document.createElement('button');b.className='ghost pvb';b.textContent='▶ Preview';b.onclick=()=>showcase(itab,id);d.append(b)})};
+// ---------- 🎉 new celebrations (some use both players) ----------
+Object.assign(CELS,{shush:['Shush',350],toosmall:['Too Small (2P)',600],posterize:['Posterized (2P)',800],bow:['Take a Bow (2P)',500],danceoff:['Dance-Off (2P)',900],icecold:['Ice Cold (2P)',1000],griddy:['Griddy',450],heart:['Heart Hands',300],sleep:['Night Night',400],snowangel:['Snow Angel',650]});
+// partner pose played by the other player at the same time
+const C2P={toosmall:'_tiny',posterize:'fall',bow:'_clap',danceoff:'_dance',icecold:'_frozen',shush:'_sad'};
+const CEL2D={posterize:2.4,danceoff:2.6,icecold:2.6,bow:2.4,toosmall:2.4,snowangel:2.6,griddy:2.2};
+Object.assign(CELMOVE,{});
+const _celArm0=celArm;
+celArm=function(q,i,s){const id=q.cel.id,ph=t*10+i*Math.PI;
+  switch(id){
+    case 'shush':return i===0?[-.02,.98,.3]:[.28,.78,.62];
+    case 'toosmall':case '_tiny':return id==='_tiny'?[s*.2,.35,.2]:[s*.28,.42+.09*Math.sin(t*14+i*Math.PI),.38];
+    case 'posterize':return i===0?[-.42,1.05,.05]:[.18,.42,.62];
+    case 'bow':return i===0?[-.02,.7,.28]:[.5,.5,-.18];
+    case '_clap':return[s*(.03+.13*Math.max(0,Math.sin(t*15))),.82,.4];
+    case 'danceoff':case '_dance':case 'griddy':return[s*.3,.55+.17*Math.sin(ph),.32*Math.sin(ph)+.1];
+    case 'icecold':return i===0?[-.05,.92,.35]:[.32,.55,.3];
+    case '_frozen':return[s*.42,.92,.22];
+    case '_sad':return[s*.22,.28,.12];
+    case 'heart':return[s*.07,1.2,.14];
+    case 'sleep':return i===0?[-.1,.95,.15]:[-.03,.9,.2];
+    case 'snowangel':return[s*(.42+.28*Math.sin(t*7)),.62,.2+.25*Math.sin(t*7)];}
+  return _celArm0(q,i,s)};
+const _poseBody0=poseBody;
+poseBody=function(q,dt,o){_poseBody0(q,dt,o);const c=q.cel,id=c&&c.id,u=c?c.t/c.D:0,ease=c?sm(cl(u/.15,0,1))*(1-sm(cl((u-.85)/.15,0,1))):0;
+  // give the partner their pose once
+  if(c&&C2P[id]&&!c.pp){c.pp=1;const pt=P.find(x=>x&&x!==q);if(pt&&!pt.cel){pt.cel={id:C2P[id],t:0,D:c.D,o:q};c.o=pt}}
+  const face=c&&(c.o||P.find(x=>x&&x!==q));
+  if(c&&face&&/^(shush|toosmall|posterize|bow|danceoff|icecold|_clap|_dance|_sad|_frozen|_tiny)$/.test(id)){const want=Math.atan2(face.x-q.x,face.z-q.z);q._fy=q._fy==null?q.g.rotation.y:q._fy;let d=want-q._fy;d=Math.atan2(Math.sin(d),Math.cos(d));q._fy+=d*Math.min(1,dt*8);q.g.rotation.y=lp(q.g.rotation.y,q._fy,ease)}else q._fy=null;
+  if(id==='bow'){q.torso.rotation.x+=1.0*sm(cl(Math.sin(u*Math.PI)*1.6,0,1))}
+  if(id==='_sad'){q.torso.rotation.x+=.45*ease}
+  if(id==='sleep'){q.torso.rotation.z+=.35*ease}
+  if(id==='danceoff'||id==='_dance'||id==='griddy'){q.g.position.y+=Math.abs(Math.sin(t*10))*.1*ease;q.torso.rotation.z+=Math.sin(t*10)*.18*ease;q.legs.forEach((l,i)=>{l.hp.rotation.x-=Math.max(0,Math.sin(t*10+i*Math.PI))*.9*ease;l.kn.rotation.x+=Math.max(0,Math.sin(t*10+i*Math.PI))*1.2*ease})}
+  if(id==='snowangel'){const f=sm(cl(u/.2,0,1))*(1-sm(cl((u-.85)/.15,0,1)));q.body.rotation.x=-1.45*f;q.body.position.y=.16*f;q.legs.forEach((l,i)=>l.hp.rotation.z=(i?1:-1)*.4*Math.abs(Math.sin(t*7))*f)}
+  else if(q.legs&&q.legs[0].hp.rotation.z)q.legs.forEach(l=>l.hp.rotation.z=0);
+  if(id==='heart'&&!q._hrt){const h=new THREE.Mesh(heartGeo(.3),new THREE.MeshBasicMaterial({color:0xff3a7a,transparent:true}));h.position.set(0,2.35,0);h.scale.setScalar(.6);q.g.add(h);q._hrt=h}
+  if(q._hrt){if(id!=='heart'){q.g.remove(q._hrt);q._hrt.geometry.dispose();q._hrt.material.dispose();q._hrt=null}else{q._hrt.position.y=2.35+Math.sin(t*4)*.06;q._hrt.rotation.y=t*2;q._hrt.material.opacity=ease}}
+  if(id==='sleep'&&!q._zz){const z=document.createElement('canvas');z.width=128;z.height=64;const g=z.getContext('2d');g.font='900 48px Impact,sans-serif';g.fillStyle='#bfe8ff';g.fillText('Z z z',4,50);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(z),transparent:true}));sp.scale.set(.9,.45,1);sp.position.set(.35,2.3,0);q.g.add(sp);q._zz=sp}
+  if(q._zz){if(id!=='sleep'){q.g.remove(q._zz);q._zz.material.map.dispose();q._zz.material.dispose();q._zz=null}else{q._zz.position.y=2.25+(u*.5);q._zz.material.opacity=ease}}
+  if(id==='_tiny'){q._sc=lp(q._sc||1,.62,Math.min(1,dt*6))}else if(q._sc&&q._sc!==1){q._sc=lp(q._sc,1,Math.min(1,dt*6));if(Math.abs(q._sc-1)<.01)q._sc=1}
+  if(q._sc)q.g.scale.setScalar(q._sc);
+  if(id==='_frozen'&&!q._ice){const m=new THREE.Mesh(new THREE.BoxGeometry(1.1,2.3,1.1),new THREE.MeshStandardMaterial({color:0xaee6ff,transparent:true,opacity:.45,roughness:.05,metalness:.2,emissive:0x3a8aff,emissiveIntensity:.35}));m.position.y=1.15;q.g.add(m);q._ice=m;try{const A=mkAud();if(A){aNoise(A,0,.3,.25,3000,9000,'highpass');aTone(A,1800,0,.4,'sine',.05,600)}}catch(e){}}
+  if(q._ice){if(id!=='_frozen'){q.g.remove(q._ice);q._ice.geometry.dispose();q._ice.material.dispose();q._ice=null}else{const k=sm(cl(u/.12,0,1));q._ice.scale.set(1,k,1);q._ice.position.y=1.15*k;q._ice.material.opacity=.45*(1-sm(cl((u-.85)/.15,0,1)))}}};
+// ---------- admin panel: "Take item…" ----------
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
+#ann{padding-right:44px}#annclose{position:absolute;top:6px;right:8px;width:28px!important;height:28px;padding:0!important;border-radius:50%;background:#ffffff14!important;box-shadow:none!important;color:#cfe;font-size:13px!important;line-height:28px}#annclose:hover{background:#ffffff2a!important}
+#side{left:0!important;width:auto;pointer-events:none;transform:none!important;display:flex;align-items:center;justify-content:center;transition:background .25s}
+#side:not(.closed){pointer-events:auto;background:#000a;backdrop-filter:blur(3px)}
+#side #sidep{pointer-events:auto;width:min(92vw,460px);height:min(82vh,680px);border-radius:20px;border:1px solid #ffffff26;box-shadow:0 30px 80px #000c,0 0 0 1px #7a2bff33;transition:opacity .25s,transform .3s cubic-bezier(.22,1,.36,1)}
+#side.closed #sidep{opacity:0;transform:scale(.92) translateY(24px);pointer-events:none}
+#side #sidet{position:fixed;left:auto;right:14px;top:14px;width:auto;height:auto;padding:9px 16px!important;border-radius:999px;font-size:14px!important;pointer-events:auto;z-index:2}
+#side .su,#side #sideq,#side #sidep h3{opacity:1!important;transform:none!important}
+#conu{flex-direction:column!important;flex-wrap:nowrap!important;max-height:30vh!important}#conu div{border-radius:9px!important;padding:6px 10px!important;font-size:12px!important;display:flex;gap:8px;align-items:center}
+.pvb{margin-top:6px;font-size:12px!important;padding:7px 10px!important}
+#scov{position:fixed;left:0;right:0;bottom:0;z-index:9500;display:flex;justify-content:center;padding:18px;pointer-events:none;background:linear-gradient(#0000,#000a)}
+#scov .scb{pointer-events:auto;text-align:center;padding:14px 22px;border-radius:18px;background:#120d22ee;border:1px solid #ffffff26;box-shadow:0 20px 60px #000a;min-width:min(90vw,360px)}
+#scov small{letter-spacing:4px;color:#ff9a4a;font-size:11px}#scov b{display:block;font:900 30px Oswald,Impact,sans-serif;margin:2px 0 10px}#scov div{display:flex;gap:8px;justify-content:center}#scov button{width:auto!important;padding:9px 18px!important}`}));
+{const _sp=setPause;setPause=function(on){if(SHOWC&&on)return;return _sp(on)};const _lk=lock;lock=function(){if(SHOWC)return;return _lk()};
+  addEventListener('keydown',e=>{if(SHOWC&&e.key==='Escape'){e.preventDefault();scEnd()}},true)}

@@ -193,7 +193,7 @@ const FXK={shot:'shots',shots:'shots',jump:'jump',jumps:'jump',steal:'steals',st
 const ALLK=['shots','jump','steals','blocks','dribble'];
 const setFx=(t,patch)=>rtdb.ref('fx/'+t).update(Object.assign({t:TS()},patch));
 const fxOf=async t=>(await rtdb.ref('fx/'+t).once('value')).val()||{};
-const HELP=['/freeze <user> [secs]   /unfreeze <user>','/ban <user>   /unban <user>','/win [user]   /cancelgame [user]   (ends that user\'s online match, or your bot game)','/accuracy <user> <0-100|off>   (their shots go in that % of the time)','/disable <shots|jump|steals|blocks|dribble|all> <user>   /enable <same> <user>','/fly <user>   /unfly <user>   /status <user>   /clear <user>   /whoami','/announce <text|clear>   /doublecoins <on|off>','/give <user|all> <item id>   /setcoins <user|all> <n>   /addcoins <user|all> <n>   /items','/setstat <user> <stat> <n>   /white <user> [secs]   /unwhite <user>   /logout <user>   /setpw <user> <new>','Stat names for /setstat: wins  losses  pts (points)  t3m (3PT made)  t3a (3PT attempts)  fgm (shots made)  att (shot attempts)  layups  dunks  steals  made  perfects  blocks  ankles','/diag   (tests the database connection and shows exact errors)','/frost <user|all|#id> <n>   (give Frost, negative takes it away)','/take <user|all|#id> <item id|all>   (removes a cosmetic, or all of them)','/resetwheel <user|all|#id|me>   (gives a fresh daily wheel spin)','/syncdir   (owner: copy every account into the fast player list, run once)','Tip: any <user> can also be a player number like #12','/admin <user>   /unadmin <user>   (owner only)','/setisla <user>   (owner only, links the \'owner + Isla\' content)','/bind <key> </command>   /bind </command> (then press a key)   /unbind <key>   /binds   /mod <user>   /unmod <user>   /warn <user> <text>'];
+const HELP=['/freeze <user> [secs]   /unfreeze <user>','/ban <user>   /unban <user>','/win [user]   /cancelgame [user]   (ends that user\'s online match, or your bot game)','/accuracy <user> <0-100|off>   (their shots go in that % of the time)','/disable <shots|jump|steals|blocks|dribble|all> <user>   /enable <same> <user>','/fly <user>   /unfly <user>   /status <user>   /clear <user>   /whoami','/announce <text|clear>   /doublecoins <on|off>','/give <user|all> <item id>   /setcoins <user|all> <n>   /addcoins <user|all> <n>   /items','/setstat <user> <stat> <n>   /white <user> [secs]   /unwhite <user>   /logout <user>   /setpw <user> <new>','Stat names for /setstat: wins  losses  pts (points)  t3m (3PT made)  t3a (3PT attempts)  fgm (shots made)  att (shot attempts)  layups  dunks  steals  made  perfects  blocks  ankles','/diag   (tests the database connection and shows exact errors)','/frost <user|all|#id> <n>   (give Frost, negative takes it away)','/take <user|all|#id> <item id|all>   (removes a cosmetic, or all of them)','/commandlog [count]   (owner: every command anyone ran, with time, name and number)','/viewip <user|#id>   /viewiplogs   (owner only)','/resetwheel <user|all|#id|me>   (gives a fresh daily wheel spin)','/syncdir   (owner: copy every account into the fast player list, run once)','Tip: any <user> can also be a player number like #12','/admin <user>   /unadmin <user>   (owner only)','/setisla <user>   (owner only, links the \'owner + Isla\' content)','/bind <key> </command>   /bind </command> (then press a key)   /unbind <key>   /binds   /mod <user>   /unmod <user>   /warn <user> <text>'];
 // Firebase never rejects a write it can't send (it keeps retrying), so a stuck request used to leave buttons on "Running..." forever.
 // Every admin command and profile load now gives up after a while with a readable reason.
 function withTO(p,ms,what){let tm;return Promise.race([Promise.resolve(p),new Promise((_,bad)=>{tm=setTimeout(()=>{const e=new Error((what||'Request')+' timed out: Firebase did not answer in '+Math.round(ms/1000)+'s. Usually the daily free Firestore quota is used up (Firebase console > Firestore > Usage) or this network blocks Firestore. It may still go through later.');e.name='TimeoutError';bad(e)},ms)})]).finally(()=>clearTimeout(tm))}
@@ -1259,7 +1259,7 @@ function renderSide(){const box=$('sidel');if(!box)return;const q=($('sideq').va
   const sec=(title,arr,isOn)=>{const h=document.createElement('div');h.className='sh';h.textContent=title+' ('+arr.length+')';box.append(h);
     arr.sort((a,b)=>(a.id||1e9)-(b.id||1e9)).forEach(p=>{if(q&&!String(p.name||'').toLowerCase().includes(q))return;const r=document.createElement('div'),av=document.createElement('i'),n=document.createElement('span'),st=document.createElement('em');r.className='su'+(isOn?' on':'');
       if(okImg(p.pfp))av.style.backgroundImage='url('+p.pfp+')';n.textContent=(p.id?'#'+p.id+'  ':'')+(p.name||'Player')+(BDI[p.bd]?'  '+BDI[p.bd]:'');st.textContent=isOn?(PRES[p.u]==='bot'?'in game':PRES[p.u]==='queue'?'in queue':'online'):'offline';
-      r.append(av,n,st);r.onclick=()=>openProfile(p.u);box.append(r)})};
+      r.append(av,n,st);r._u=p.u;r.onclick=()=>openProfile(p.u);box.append(r)})};
   box.textContent='';sec('Online',on,true);sec('Offline',off,false)}
 $('sidet').onclick=()=>{$('side').classList.toggle('closed');if(!UL.length)loadUL()};$('sideq').oninput=renderSide;
 // ----- UI: scrollable, wider, less cramped (no fullscreen needed) -----
@@ -1613,7 +1613,7 @@ function adminPanel(adm,name){const w=document.createElement('details');w.classN
 const WPR=[{l:'50',t:'c',v:50,w:28,c:'#3a5a8a'},{l:'+1 SPIN',t:'s',v:1,w:8,c:'#8a4ad0'},{l:'100',t:'c',v:100,w:22,c:'#2f7ab8'},{l:'777 🎰',t:'t',v:'t_777',w:.8,c:'#c89a1a'},{l:'250',t:'c',v:250,w:16,c:'#2fa88a'},{l:'WEEKLY FX',t:'f',v:7,w:.7,c:'#2ab0c8'},{l:'500',t:'c',v:500,w:10,c:'#5aa84a'},{l:'1000',t:'c',v:1000,w:6,c:'#b8982a'},{l:'MONTHLY FX',t:'f',v:30,w:.3,c:'#d03aa8'},{l:'2500',t:'c',v:2500,w:3,c:'#e07a2a'},{l:'5000',t:'c',v:5000,w:1.2,c:'#e03a3a'}];
 document.body.insertAdjacentHTML('beforeend','<div id="whl" class="screen hide"><div class="card wide"><h1>🎰 Daily Wheel</h1><div id="wwrap"><canvas id="wc" width="520" height="520"></canvas></div><p class="sub" id="wt"></p><button id="wspin">SPIN</button><button id="wback" class="ghost">Back</button></div></div><div id="qst" class="screen hide"><div class="card wide"><h1>📜 Quests</h1><div id="qsum"></div><div id="ql"></div><button id="qback" class="ghost">Back</button></div></div>');
 SCR.push('whl','qst');let WR=0,wspinning=false;
-const wheelReady=()=>{const w=ECO.wh||{last:0,spins:0};return (w.spins||0)>0||nowS()-(w.last||0)>=864e5};
+const wheelReady=()=>{const w=ECO.wh||{last:0,spins:0};return isOwner()||(w.spins||0)>0||nowS()-(w.last||0)>=864e5};
 const WIC={c:'🪙',s:'🎟️',t:'🎰',f:'✨'};
 function shadeC(h,a){const n=parseInt(h.slice(1),16),c=v=>Math.max(0,Math.min(255,v));return'rgb('+c((n>>16)+a)+','+c(((n>>8)&255)+a)+','+c((n&255)+a)+')'}
 function drawWheel(rot){const cv=$('wc'),g=cv.getContext('2d'),W=cv.width,cx=W/2,R=cx-36,n=WPR.length,sg=Math.PI*2/n,tm=performance.now()/1000;g.clearRect(0,0,W,W);g.save();g.translate(cx,cx);
@@ -1787,14 +1787,14 @@ addEventListener('pagehide',()=>{try{ecoSave(1)}catch(e){}});
 #white{position:fixed;inset:0;background:#fff;z-index:99999}
 #warnb{position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;background:#000a}
 #warnb div{max-width:420px;background:#2a0f0f;border:2px solid #ff4a3a;border-radius:14px;padding:18px;color:#fff;text-align:center;font-family:system-ui}`;document.head.appendChild(st)})();
-const tosOk=()=>{try{return localStorage.getItem('hoops.tos')==='1'}catch(e){return true}};
-const TOSL=[['h','WHAT YOU GET'],['g','✅ Free to play, forever. No paywalls and no pay-to-win.'],['g','🪙 Earn coins from every make, block, ankle break and win.'],['g','🎰 A free Daily Wheel spin and daily and weekly quests with rewards.'],['g','🛒 Shop for celebrations, goal effects, ball skins, titles and badges.'],['g','🌐 Play online 1v1, with friends, or spectate live games. Bots too.'],['g','💾 Your stats, items and avatar are saved to your account.'],['h','THE RULES'],['r','🚫 No cheating, hacks, exploits, or bug abuse.'],['r','🤝 Keep usernames and announcements friendly. No hate or harassment.'],['r','💸 No trading or selling accounts or items for real money.'],['r','🛡️ Admins can warn, freeze, reset or ban accounts that break these rules.'],['h','THE FINE PRINT'],['r','📦 We store your username, stats, items and settings. Never reuse an important password.'],['r','🧪 The game is provided as is. Bugs happen and data may be reset or rebalanced.'],['r','📝 These terms can change. Playing on means you accept the update.']];
+const tosOk=()=>{try{return localStorage.getItem('hoops.tos')==='2'}catch(e){return true}};
+const TOSL=[['h','WHAT YOU GET'],['g','✅ Free to play, forever. No paywalls and no pay-to-win.'],['g','🪙 Earn coins from every make, block, ankle break and win.'],['g','🎰 A free Daily Wheel spin and daily and weekly quests with rewards.'],['g','🛒 Shop for celebrations, goal effects, ball skins, titles and badges.'],['g','🌐 Play online 1v1, with friends, or spectate live games. Bots too.'],['g','💾 Your stats, items and avatar are saved to your account.'],['h','THE RULES'],['r','🔞 You must be 13 or older to play.'],['r','🚫 No cheating, hacks, exploits, or bug abuse.'],['r','🤝 Keep usernames and announcements friendly. No hate or harassment.'],['r','💸 No trading or selling accounts or items for real money.'],['r','🛡️ Admins can warn, freeze, reset or ban accounts that break these rules.'],['h','THE FINE PRINT'],['r','📦 We store your username, stats, items and settings. Never reuse an important password.'],['r','🌐 We log the IP address you connect from to enforce bans and catch cheaters and alt accounts.'],['r','🧪 The game is provided as is. Bugs happen and data may be reset or rebalanced.'],['r','📝 These terms can change. Playing on means you accept the update.']];
 document.body.insertAdjacentHTML('beforeend','<div id="tos" class="hide"><div class="tosc"><h1>54\'s HOOPS</h1><p class="sub">Terms of Service: the short and friendly version</p><div class="tosl" id="tosl"></div><label class="tosk"><input type="checkbox" id="tosck"> I have read and accept the Terms of Service</label><div class="tosb"><button id="tosyes" disabled>ACCEPT &amp; PLAY</button><button id="tosno" class="ghost">DECLINE</button></div></div></div><div id="tut" class="hide"><div class="tutc"><div id="tuti"></div><h2 id="tutt"></h2><p id="tutx"></p><div id="tutd"></div><div class="row"><button id="tutb" class="ghost">BACK</button><button id="tutn">NEXT</button></div><button id="tuts" class="ghost" style="margin-top:6px;width:100%">SKIP</button></div></div>');
 SCR.push('tos');
 function tosFx(){const l=$('tosl');l.innerHTML='';TOSL.forEach((r,i)=>{const d=document.createElement(r[0]==='h'?'h3':'div');d.textContent=r[1];if(r[0]!=='h')d.className=r[0];l.append(d);setTimeout(()=>d.classList.add('on'),120+i*90)});$('tosck').checked=false;$('tosyes').disabled=true}
 function tosBurst(){for(let i=0;i<46;i++){const p=document.createElement('i');p.className='tfx';p.style.cssText=`left:50%;top:55%;background:hsl(${Math.random()*360},90%,60%);--dx:${(Math.random()-.5)*700}px;--dy:${(Math.random()-.7)*600}px`;document.body.append(p);setTimeout(()=>p.remove(),1500)}}
 $('tosck').onchange=()=>{$('tosyes').disabled=!$('tosck').checked};
-$('tosyes').onclick=()=>{try{localStorage.setItem('hoops.tos','1')}catch(e){}tosBurst();setTimeout(()=>show('menu'),650)};
+$('tosyes').onclick=()=>{try{localStorage.setItem('hoops.tos','2')}catch(e){}tosBurst();setTimeout(()=>show('menu'),650)};
 $('tosno').onclick=()=>{$('bout').click()};
 const TUT=[
   ['\u{1F3C0}','Welcome to 54\u2019s Hoops','First to <b>11</b> wins. This tour has you actually try each move \u2014 do what it asks to move on. (Default keys shown \u2014 rebind anytime in Settings.)',null],
@@ -3315,3 +3315,157 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 #scov small{letter-spacing:4px;color:#ff9a4a;font-size:11px}#scov b{display:block;font:900 30px Oswald,Impact,sans-serif;margin:2px 0 10px}#scov div{display:flex;gap:8px;justify-content:center}#scov button{width:auto!important;padding:9px 18px!important}`}));
 {const _sp=setPause;setPause=function(on){if(SHOWC&&on)return;return _sp(on)};const _lk=lock;lock=function(){if(SHOWC)return;return _lk()};
   addEventListener('keydown',e=>{if(SHOWC&&e.key==='Escape'){e.preventDefault();scEnd()}},true)}
+
+// ===== DEC 2026 UPDATE 4: Suggestions board, owner has no cooldowns, owner crown + glowing name =====
+const OWNUID='hstp3XNpogSat0j9rtR9xo6SbNw2';
+function isOwnUid(u){return u===OWNUID||(!!DIR[u]&&DIR[u].i===1)||(u===uid&&isOwner())}
+function ownName(){if(isOwner()&&prof)return String(prof.name);for(const k in DIR)if(DIR[k].i===1)return String(DIR[k].n);return '54THEGOAT'}
+const nameHTML=(n,u)=>isOwnUid(u)||String(n).toLowerCase()===ownName().toLowerCase()?'<span class="ownn">👑 '+esc(n)+'</span>':esc(n);
+// ---------- 💡 SUGGESTIONS ----------
+const SUGE=['👍','❤️','😂','🔥','🤔','👎'],SUGST={added:['✅','Added'],planned:['🛠','Planned'],no:['❌','Not happening']};
+let SUG=[],SUGR={},SUGC={},SUGO={},sugSort='new',sugLastC=0;
+document.body.insertAdjacentHTML('beforeend',`<div id="sugs" class="screen hide"><div class="card chcard"><div class="chh"><h1>💡 Suggestions</h1><p class="sub">Got an idea for the game? Post it, react to other ideas and talk about them. One suggestion per hour.</p></div>
+<div id="sugpost"><textarea id="sugin" maxlength="300" placeholder="My suggestion is…"></textarea><div class="sugpr"><small id="sugcd"></small><span id="sugln">0/300</span><button id="sugsend">Post suggestion</button></div></div>
+<div class="tabs" id="sugtab"><button data-s="new" class="on">🆕 New</button><button data-s="top">🔥 Top</button></div><div id="sugl"></div><button id="sugback">Back</button></div></div>`);
+SCR.push('sugs');
+function sugListen(){if(!rtdb||sugListen.on)return;sugListen.on=1;
+  rtdb.ref('sug').limitToLast(60).on('value',s=>{const v=s.val()||{};SUG=Object.keys(v).map(k=>Object.assign({k},v[k]));if(!$('sugs').classList.contains('hide'))renderSug()},()=>{});
+  rtdb.ref('sugr').on('value',s=>{SUGR=s.val()||{};if(!$('sugs').classList.contains('hide'))renderSug()},()=>{})}
+function sugCD(){if(isOwner())return 0;let l=0;try{l=+localStorage.getItem('hoops.sugcd.'+uid)||0}catch(e){}return Math.max(0,l+36e5-nowS())}
+function sugTick(){const c=sugCD(),b=$('sugsend');if(!b)return;b.disabled=c>0;$('sugcd').textContent=isOwner()?'👑 No cooldown for you':c?'Next suggestion in '+Math.floor(c/6e4)+'m '+Math.floor(c%6e4/1e3)+'s':'Ready to post'}
+setInterval(()=>{if(!$('sugs').classList.contains('hide'))sugTick()},1000);
+function renderSug(){const box=$('sugl'),me=uid;box.textContent='';sugTick();
+  const cnt=k=>{const r=SUGR[k]||{},c={};for(const u in r)c[r[u]]=(c[r[u]]||0)+1;return c},score=k=>{const c=cnt(k);return Object.keys(c).reduce((a,e)=>a+(e==='👎'?-1:1)*c[e],0)};
+  const L=SUG.slice().sort((a,b)=>sugSort==='top'?score(b.k)-score(a.k)||b.t-a.t:b.t-a.t);
+  if(!L.length){box.innerHTML='<p class="help">No suggestions yet. Be the first!</p>';return}
+  L.forEach(s=>{const c=cnt(s.k),mine=(SUGR[s.k]||{})[me],cs=SUGC[s.k]||[],st=SUGST[s.st],d=document.createElement('div');d.className='annp sugp'+(SUGO[s.k]?' open':'');
+    d.innerHTML='<div class="annh"><span class="annav sga">💡</span><div><b>'+nameHTML(s.n,s.u)+'</b><small>'+ago(s.t)+'</small></div>'+(st?'<em class="sgst '+s.st+'">'+st[0]+' '+st[1]+'</em>':'')+
+      (ADMQ()?'<select class="sgset"><option value="">Status…</option><option value="added">✅ Added</option><option value="planned">🛠 Planned</option><option value="no">❌ Not happening</option><option value="clear">Clear status</option></select>':'')+((ADMQ()||s.u===me)?'<button class="annx" title="Delete">🗑</button>':'')+'</div>'+
+      '<div class="annx2">'+esc(s.x)+'</div><div class="sgr">'+SUGE.map(e=>'<button class="sge'+(mine===e?' on':'')+'" data-e="'+e+'">'+e+(c[e]?' <i>'+c[e]+'</i>':'')+'</button>').join('')+'<button class="annct">💬 '+(SUGO[s.k]?'Hide':'Discuss'+(cs.length?' ('+cs.length+')':''))+'</button></div><div class="annc"></div>';
+    d.querySelectorAll('.sge').forEach(b=>b.onclick=()=>{if(!prof||prof.pending)return toast('Log in to react');const e=b.dataset.e,r=rtdb.ref('sugr/'+s.k+'/'+me);(mine===e?r.remove():r.set(e)).catch(x=>toast('Could not react: '+(x.code||x.message)))});
+    d.querySelector('.annct').onclick=()=>{SUGO[s.k]=!SUGO[s.k];if(SUGO[s.k]&&!SUGC['_w'+s.k]){SUGC['_w'+s.k]=1;rtdb.ref('sugc/'+s.k).limitToLast(100).on('value',x=>{const v=x.val()||{};SUGC[s.k]=Object.keys(v).map(y=>Object.assign({k:y},v[y])).sort((a,b)=>a.t-b.t);if(!$('sugs').classList.contains('hide'))renderSug()},()=>{})}renderSug()};
+    const del=d.querySelector('.annx');if(del)del.onclick=()=>{if(confirm('Delete this suggestion?')){rtdb.ref('sug/'+s.k).remove().catch(x=>toast(x.code||x.message));rtdb.ref('sugr/'+s.k).remove().catch(()=>{});rtdb.ref('sugc/'+s.k).remove().catch(()=>{})}};
+    const ss=d.querySelector('.sgset');if(ss)ss.onchange=()=>{const v=ss.value;rtdb.ref('sug/'+s.k+'/st').set(v==='clear'?null:v).catch(x=>toast(x.code||x.message))};
+    if(SUGO[s.k]){const cb=d.querySelector('.annc');cs.forEach(m=>{const r=document.createElement('div');r.className='annm';r.innerHTML='<b>'+nameHTML(m.n,m.u)+'</b><span>'+esc(m.m)+'</span><small>'+ago(m.t)+'</small>'+((m.u===me||ADMQ())?'<button title="Delete">✕</button>':'');
+        const x=r.querySelector('button');if(x)x.onclick=()=>rtdb.ref('sugc/'+s.k+'/'+m.k).remove().catch(e=>toast(e.code||e.message));cb.append(r)});
+      const f=document.createElement('div');f.className='annf';f.innerHTML='<input maxlength="200" placeholder="Reply…"><button>Send</button>';const inp=f.querySelector('input');
+      const send=()=>{const tx=cleanTx(inp.value);if(!tx)return;if(!isOwner()&&Date.now()-sugLastC<3000){toast('Slow down a little');return}if(!prof||prof.pending)return toast('Log in to reply');sugLastC=Date.now();
+        rtdb.ref('sugc/'+s.k).push({u:me,n:myName().slice(0,20),m:tx.slice(0,200),t:TS()}).then(()=>{inp.value=''}).catch(e=>toast('Reply blocked: '+(e.code||e.message)))};
+      f.querySelector('button').onclick=send;inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')send()};cb.append(f)}
+    box.append(d)})}
+$('sugsend').onclick=async()=>{const tx=cleanTx($('sugin').value);if(!tx)return;if(!prof||prof.pending)return toast('Log in to post');if(sugCD()>0)return toast('You can post one suggestion per hour');
+  const k=rtdb.ref('sug').push().key,up={['sug/'+k]:{u:uid,n:myName().slice(0,20),x:tx.slice(0,300),t:TS()}};if(!isOwner())up['sugcd/'+uid]=TS();
+  try{await withTO(rtdb.ref().update(up),10000,'Posting');try{localStorage.setItem('hoops.sugcd.'+uid,String(nowS()))}catch(e){}$('sugin').value='';$('sugln').textContent='0/300';toast('Suggestion posted!');sugTick()}
+  catch(e){toast(/PERMISSION/i.test(e.code||e.message)?'You can post one suggestion per hour':'Could not post: '+(e.code||e.message))}};
+$('sugin').oninput=()=>$('sugln').textContent=$('sugin').value.length+'/300';$('sugin').onkeydown=e=>e.stopPropagation();
+document.querySelectorAll('#sugtab button').forEach(b=>b.onclick=()=>{sugSort=b.dataset.s;document.querySelectorAll('#sugtab button').forEach(x=>x.classList.toggle('on',x===b));renderSug()});
+$('sugback').onclick=()=>show('menu');
+$('dmb').insertAdjacentHTML('afterend','<button id="sugb">Suggestions<i class="nd hide"></i></button>');
+$('sugb').onclick=()=>{if(!prof)return toast('Log in first');sugListen();if(rtdb&&uid)rtdb.ref('sugcd/'+uid).once('value').then(s=>{if(s.val()){try{localStorage.setItem('hoops.sugcd.'+uid,String(s.val()))}catch(e){}sugTick()}}).catch(()=>{});renderSug();show('sugs')};
+// ---------- 👑 owner: no cooldowns anywhere ----------
+setInterval(()=>{if(isOwner()){annLastSend=0;dmLastSend=0;sugLastC=0}},250);
+// ---------- 👑 owner crown, glowing name tag and gold aura ----------
+function ownLabel(name){const cv=document.createElement('canvas');cv.width=512;cv.height=160;const g=cv.getContext('2d');g.textAlign='center';g.textBaseline='middle';
+  g.font='900 58px Impact,system-ui,sans-serif';const gr=g.createLinearGradient(0,70,0,130);gr.addColorStop(0,'#fff6b0');gr.addColorStop(.5,'#ffc23a');gr.addColorStop(1,'#ff7a00');
+  for(const b of[40,22,10]){g.shadowColor='#ffb000';g.shadowBlur=b;g.fillStyle=gr;g.fillText('👑 '+name,256,100)}g.shadowBlur=0;g.lineWidth=5;g.strokeStyle='#3a1a00';g.strokeText('👑 '+name,256,100);g.fillStyle=gr;g.fillText('👑 '+name,256,100);
+  const tx=new THREE.CanvasTexture(cv);tx.encoding=THREE.sRGBEncoding;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthTest:false,fog:false,toneMapped:false}));s.scale.set(2.5,.78,1);s.position.set(0,2.62,0);s.renderOrder=10;return s}
+function mkCrown(){const g=new THREE.Group(),gold=new THREE.MeshStandardMaterial({color:0xffc83a,metalness:1,roughness:.18,emissive:0x8a5a00,emissiveIntensity:.55}),
+    gem=c=>new THREE.MeshStandardMaterial({color:c,metalness:.3,roughness:.05,emissive:c,emissiveIntensity:.7});
+  const band=new THREE.Mesh(new THREE.CylinderGeometry(.215,.2,.1,24,1,true),gold);band.material.side=2;g.add(band);
+  for(let i=0;i<8;i++){const a=i/8*6.283,c=new THREE.Mesh(new THREE.ConeGeometry(.045,.14,6),gold);c.position.set(Math.cos(a)*.205,.11,Math.sin(a)*.205);g.add(c);
+    const b=new THREE.Mesh(new THREE.SphereGeometry(.022,8,6),gold);b.position.set(Math.cos(a)*.205,.19,Math.sin(a)*.205);g.add(b);
+    const j=new THREE.Mesh(new THREE.SphereGeometry(.024,10,8),gem([0xff2a3a,0x2a6aff,0x2aff7a,0xb04aff][i%4]));j.position.set(Math.cos(a)*.212,0,Math.sin(a)*.212);g.add(j)}
+  return g}
+function ownDeck(q){if(!q||q._own)return;q._own=1;
+  q.g.children.filter(o=>o.isSprite&&o.renderOrder===9&&Math.abs(o.position.y-2.3)<.01).forEach(o=>o.visible=false);
+  q._olab=ownLabel(q.name||ownName());q.g.add(q._olab);q._crown=mkCrown();q._crown.position.set(0,.27,0);q.hairG.add(q._crown);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.55,.85,48),new THREE.MeshBasicMaterial({color:0xffc23a,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false,side:2}));ring.rotation.x=-Math.PI/2;ring.position.y=.03;q.g.add(ring);q._ring=ring;
+  const n=24,ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));const sp=new THREE.Points(ge,new THREE.PointsMaterial({size:.07,color:0xffe08a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));sp.frustumCulled=false;q.g.add(sp);q._spk=sp;q._spd=Array.from({length:n},()=>({a:Math.random()*6.283,y:Math.random()*2.4,s:.4+Math.random()*.8,r:.35+Math.random()*.3}))}
+const _mk0=mk;
+mk=function(col,name,av,title){const q=_mk0(col,name,av,title);q.name=name;try{if(name&&String(name).toLowerCase()===ownName().toLowerCase())ownDeck(q)}catch(e){}return q};
+{const _pb=poseBody;poseBody=function(q,dt,o){_pb(q,dt,o);if(q===P[0]&&isOwner()){q.abc=0;if(!q._own)ownDeck(q)}
+  if(q._own){const tt=performance.now()/1000;if(q._olab)q._olab.scale.set(2.5*(1+.04*Math.sin(tt*3)),.78*(1+.04*Math.sin(tt*3)),1);if(q._ring){q._ring.material.opacity=.3+.25*Math.sin(tt*2.4);q._ring.rotation.z=tt*.6}
+    if(q._crown)q._crown.rotation.y=Math.sin(tt*.8)*.08;if(q._spk){const a=q._spk.geometry.attributes.position.array;q._spd.forEach((p,i)=>{p.y+=dt*p.s;if(p.y>2.6)p.y=0;const ang=p.a+tt*.9;a[i*3]=Math.cos(ang)*p.r;a[i*3+1]=p.y;a[i*3+2]=Math.sin(ang)*p.r});q._spk.geometry.attributes.position.needsUpdate=true}}}}
+// glowing name with a crown everywhere the owner's name shows up in menus
+function decorOwner(root){if(!root)return;const on=ownName().toLowerCase();root.querySelectorAll('*').forEach(e=>{if(e.children.length||e.classList.contains('ownn')||e.closest('.ownn'))return;const tx=(e.textContent||'').trim().toLowerCase().replace(/^#1\s+/,'');if(tx===on){e.classList.add('ownn');if(!/👑/.test(e.textContent))e.textContent='👑 '+e.textContent.trim()}})}
+{const ids=['sidel','lbl','conu','pfn','who','dml','n0','n1','vs','qpl','qlist'],mo=new MutationObserver(ms=>{mo.disconnect();ms.forEach(m=>decorOwner(m.target.nodeType===1?m.target:m.target.parentElement));watch()}),
+  watch=()=>ids.forEach(i=>{const e=$(i);if(e)mo.observe(e,{childList:true,subtree:true,characterData:true})});watch();setTimeout(()=>ids.forEach(i=>decorOwner($(i))),3000)}
+{const _rp=renderProfile;renderProfile=function(u,d,me,st){_rp(u,d,me,st);if(isOwnUid(u)){const e=$('pfn');e.classList.add('ownn');if(!/👑/.test(e.textContent))e.textContent='👑 '+e.textContent}else $('pfn').classList.remove('ownn')}}
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
+.ownn{background:linear-gradient(90deg,#fff6b0,#ffc23a,#ff8a00,#fff6b0);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 6px #ffb000aa);animation:ownsh 2.6s linear infinite;font-weight:900}
+@keyframes ownsh{to{background-position:300% 0}}
+#menu .card>#sugb{grid-column:span 1;order:5;padding:14px 4px!important;font-size:12px!important;letter-spacing:1px;background:#1b1530;box-shadow:none;border:1px solid #ffffff1f;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;line-height:1.2}#menu .card>#sugb:hover{background:#2a2050}#sugb::before{content:"💡";font-size:24px}
+#sugpost{margin:6px 0 10px}#sugin{width:100%;box-sizing:border-box;min-height:70px;background:#0b0816;color:#fff;border:1px solid #ffffff2a;border-radius:12px;padding:10px;font:inherit;resize:vertical}
+.sugpr{display:flex;align-items:center;gap:10px;margin-top:6px}.sugpr small{flex:1;color:#9ab}.sugpr span{color:#778;font-size:12px}.sugpr button{width:auto!important;padding:9px 18px!important}
+#sugtab{margin-bottom:8px}#sugl{display:flex;flex-direction:column;gap:12px;max-height:52vh;overflow:auto;padding-right:4px}.sga{background:linear-gradient(135deg,#ffd23a,#ff8a2a)!important}
+.sgr{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sge{width:auto!important;padding:5px 10px!important;font-size:15px!important;background:#ffffff0c!important;border:1px solid #ffffff1a!important;box-shadow:none!important;border-radius:999px!important;letter-spacing:0}
+.sge i{font-style:normal;font-size:12px;color:#ccd;margin-left:2px}.sge.on{background:#ff8a2a33!important;border-color:#ff8a2a!important}.sge:hover{transform:translateY(-2px)}.sgr .annct{margin-left:auto}
+.sgst{font-style:normal;font-size:12px;padding:4px 10px;border-radius:999px;font-weight:800;white-space:nowrap}.sgst.added{background:#3dff7a22;color:#6dff9a}.sgst.planned{background:#ffd23a22;color:#ffd23a}.sgst.no{background:#ff5a5a22;color:#ff8a8a}
+.sgset{background:#0b0816;color:#ccd;border:1px solid #ffffff2a;border-radius:8px;padding:4px;font-size:12px}`}));
+{const _wl=whoLine;whoLine=function(){_wl();if(isOwner()&&prof){const R0=myRk();$('who').innerHTML='<span class="ownn">👑 #'+prof.id+'  '+esc(prof.name)+'</span>  '+rkChip(R0.e,R0.w,R0.l)}}}
+
+// ===== DEC 2026 UPDATE 5: public roles (owner / admin / mod), role tags, command log =====
+let ROLES={};
+const ROLEI={owner:['👑','Owner','#ffc23a'],admin:['🛡️','Admin','#ff5a5a'],mod:['🔨','Moderator','#5ab8ff']};
+function roleOf(u){if(isOwnUid(u))return 'owner';const r=ROLES[u];return r==='admin'||r==='mod'?r:null}
+const roleRank=u=>({owner:0,admin:1,mod:2})[roleOf(u)]??3;
+function roleTagEl(u){const r=roleOf(u);if(!r)return null;const i=ROLEI[r],e=document.createElement('b');e.className='rtag r-'+r;e.textContent=i[0]+' '+i[1];return e}
+function rolesListen(){if(!rtdb||rolesListen.on)return;rolesListen.on=1;rtdb.ref('roles').on('value',s=>{ROLES=s.val()||{};try{renderSide()}catch(e){}},()=>{})}
+// each staff member publishes their own role when they log in (the database checks it is real)
+function rolePublish(){if(!rtdb||!uid||!prof)return;const r=isOwner()&&OWNRT?'owner':ADM2?'admin':ISMOD?'mod':null;
+  if(r&&ROLES[uid]!==r)rtdb.ref('roles/'+uid).set(r).catch(()=>{});else if(!r&&ROLES[uid])rtdb.ref('roles/'+uid).remove().catch(()=>{})}
+setInterval(()=>{if(prof&&rtdb){rolesListen();rolePublish()}},15000);
+{const _lc=listenCmds;listenCmds=function(){_lc();rolesListen();setTimeout(rolePublish,4000)}}
+// keep the public role list in step with /admin /unadmin /mod /unmod
+async function roleSync(c,name){try{const t=await findUid(name);const v=c==='admin'?'admin':c==='mod'?'mod':null;
+  if(v)await rtdb.ref('roles/'+t).set(v);else{const cur=ROLES[t];if((c==='unadmin'&&cur==='admin')||(c==='unmod'&&cur==='mod'))await rtdb.ref('roles/'+t).remove()}}catch(e){console.warn('role sync',e)}}
+// ---------- command log (owner only) ----------
+function cmdLogPush(line,ok,err){if(!rtdb||!uid||!prof)return;const c=String(line||'').trim();if(!c||/^\/commandlog\b/i.test(c))return;
+  rtdb.ref('cmdlog').push({u:uid,n:String(prof.name).slice(0,20),i:+prof.id||0,c:c.slice(0,200),ok:ok?1:0,e:err?String(err).slice(0,80):'',t:TS()}).catch(()=>{})}
+const _runCmd2=runCmd;
+runCmd=async function(line){const w=String(line||'').trim().replace(/^\//,'').split(/\s+/),c=(w[0]||'').toLowerCase();
+  if(c==='commandlog'){if(!isOwner())throw new Error('Only the owner can view the command log');const n=Math.min(500,Math.max(1,+w[1]||60));
+    const s=await withTO(rtdb.ref('cmdlog').limitToLast(n).once('value'),10000,'Loading the command log'),v=s.val()||{},L=Object.keys(v).map(k=>v[k]).sort((a,b)=>a.t-b.t);
+    if(!L.length)return conLog('Command log is empty');conLog('── Command log (last '+L.length+') ──');
+    L.forEach(x=>{const d=new Date(x.t);conLog(d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+'  #'+(x.i||'?')+' '+x.n+'  '+x.c+(x.ok?'':'  ✗ '+(x.e||'failed')),!x.ok)});return true}
+  try{const r=await _runCmd2(line);cmdLogPush(line,true);if(/^(admin|unadmin|mod|unmod)$/.test(c)&&w[1])roleSync(c,w[1]);return r}catch(e){cmdLogPush(line,false,e&&e.message);throw e}};
+// ---------- Players panel: staff first, with role tags ----------
+{const _rs=renderSide;renderSide=function(){_rs();const box=$('sidel');if(!box)return;const rows=[...box.children];
+  // tag rows and sort each section (Online / Offline) by role
+  const out=[];
+  rows.forEach((el,i)=>{if(el.classList.contains('sh')){out.push({h:el,items:[]});return}const g=out[out.length-1];if(!g)return;const u=el._u;g.items.push({el,k:u?roleRank(u):3,i})});
+  box.textContent='';out.forEach(g=>{box.append(g.h);g.items.sort((a,b)=>a.k-b.k||a.i-b.i).forEach(x=>{const u=x.el._u,t=u&&roleTagEl(u);if(t&&!x.el.querySelector('.rtag'))x.el.insertBefore(t,x.el.querySelector('em'));box.append(x.el)})})}}
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
+.rtag{font-size:10px;font-weight:900;letter-spacing:.5px;padding:2px 7px;border-radius:999px;white-space:nowrap;margin-left:auto;margin-right:6px}
+.rtag.r-owner{color:#ffd23a;background:#ffc23a22;border:1px solid #ffc23a66;box-shadow:0 0 10px #ffb00044}.rtag.r-admin{color:#ff7a7a;background:#ff5a5a1c;border:1px solid #ff5a5a55}.rtag.r-mod{color:#7ac8ff;background:#5ab8ff1c;border:1px solid #5ab8ff55}
+.su{display:flex;align-items:center}#pfrole{margin:4px 0 2px}#pfrole .rtag{font-size:13px;padding:4px 12px;margin:0}`}));
+{const _rp=renderProfile;renderProfile=function(u,d,me,st){_rp(u,d,me,st);let e=$('pfrole');if(!e){e=document.createElement('div');e.id='pfrole';$('pfn').insertAdjacentElement('afterend',e)}e.textContent='';const t=roleTagEl(u);if(t)e.append(t)}}
+
+// ===== DEC 2026 UPDATE 6: IP logging for moderation (owner-only), shown in the TOS =====
+async function ipFetch(url){try{const r=await withTO(fetch(url,{cache:'no-store'}),6000,'ip');if(!r.ok)return '';const j=await r.json();return String(j.ip||'').slice(0,45)}catch(e){return ''}}
+async function ipLog(){if(!rtdb||!uid||!prof||prof.pending||ipLog.u===uid)return;ipLog.u=uid;
+  const[v4,v6a]=await Promise.all([ipFetch('https://api.ipify.org?format=json'),ipFetch('https://api6.ipify.org?format=json')]),v6=v6a.includes(':')?v6a:'';if(!v4&&!v6)return;
+  const e={v4:v4||'',v6:v6||'',n:String(prof.name).slice(0,20),i:+prof.id||0,t:TS()},k='hoops.ip.'+uid,sig=v4+'|'+v6;
+  try{await rtdb.ref('iplog/'+uid).set(e);let last='';try{last=localStorage.getItem(k)||''}catch(x){}
+    if(last!==sig){await rtdb.ref('iphist/'+uid).push({v4:e.v4,v6:e.v6,t:TS()});try{localStorage.setItem(k,sig)}catch(x){}}}catch(x){console.warn('ip log',x)}}
+{const _lc=listenCmds;listenCmds=function(){_lc();setTimeout(ipLog,2500)}}
+const fmtT=t=>{const d=new Date(t);return d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
+async function ipAll(){const s=await withTO(rtdb.ref('iplog').once('value'),12000,'Loading IP logs');return s.val()||{}}
+function ipShared(all,u){const me=all[u]||{},out=[];for(const k in all){if(k===u)continue;const v=all[k];if((me.v4&&v.v4===me.v4)||(me.v6&&v.v6&&v.v6===me.v6))out.push(v)}return out}
+{const _rc=runCmd;runCmd=async function(line){const w=String(line||'').trim().replace(/^\//,'').split(/\s+/),c=(w[0]||'').toLowerCase();
+  if(c==='viewip'||c==='viewiplogs'){if(!isOwner())throw new Error('Only the owner can view IP logs');
+    if(c==='viewip'){if(!w[1])throw new Error('Usage: /viewip <user|#id>');const t=await findUid(w[1]);const[cur,h,all]=await Promise.all([withTO(rtdb.ref('iplog/'+t).once('value'),10000,'Loading'),withTO(rtdb.ref('iphist/'+t).limitToLast(20).once('value'),10000,'Loading'),ipAll()]);
+      const v=cur.val();if(!v)return conLog(w[1]+' has no IP logged yet (they need to log in once on the new version)');
+      conLog('── '+v.n+' (#'+v.i+') ──');conLog('IPv4: '+(v.v4||'none')+'   IPv6: '+(v.v6||'none')+'   last seen '+fmtT(v.t));
+      const hv=h.val()||{},HL=Object.keys(hv).map(k=>hv[k]).sort((a,b)=>b.t-a.t);if(HL.length>1){conLog('History:');HL.forEach(x=>conLog('  '+fmtT(x.t)+'  '+(x.v4||'-')+'  '+(x.v6||'-')))}
+      const sh=ipShared(all,t);conLog(sh.length?'Same IP as: '+sh.map(x=>'#'+x.i+' '+x.n).join(', '):'No other accounts on this IP');return true}
+    const all=await ipAll(),L=Object.keys(all).map(k=>Object.assign({u:k},all[k])).sort((a,b)=>(a.i||1e9)-(b.i||1e9));if(!L.length)return conLog('No IPs logged yet');
+    const cnt={};L.forEach(x=>{if(x.v4)cnt[x.v4]=(cnt[x.v4]||0)+1});conLog('── IP logs: '+L.length+' players (⚠ = shares an IPv4 with another account) ──');
+    L.forEach(x=>conLog('#'+x.i+' '+x.n+'  '+(x.v4||'-')+'  '+(x.v6||'-')+'  '+fmtT(x.t)+(cnt[x.v4]>1?'  ⚠':''),cnt[x.v4]>1));return true}
+  return _rc(line)}}
+// owner sees the IP section on profiles
+{const _rp=renderProfile;renderProfile=function(u,d,me,st){_rp(u,d,me,st);let e=$('pfip');if(e)e.remove();if(!isOwner()||!rtdb)return;
+  e=document.createElement('div');e.id='pfip';e.innerHTML='<small>🌐 IP (only you can see this)</small><div>Loading…</div>';const bx=$('pfbtn');bx.parentNode.insertBefore(e,bx);
+  Promise.all([rtdb.ref('iplog/'+u).once('value'),ipAll()]).then(([s,all])=>{const v=s.val(),dv=e.querySelector('div');if(!v){dv.textContent='Not logged yet';return}const sh=ipShared(all,u);
+    dv.innerHTML='<code>'+esc(v.v4||'no IPv4')+'</code> <code>'+esc(v.v6||'no IPv6')+'</code><br><small>last seen '+fmtT(v.t)+(sh.length?' · same IP as '+sh.map(x=>esc('#'+x.i+' '+x.n)).join(', '):'')+'</small>'}).catch(x=>{e.querySelector('div').textContent='Could not load: '+(x.code||x.message)})}}
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`#pfip{margin:8px 0;padding:10px 12px;border-radius:12px;background:#0b0816;border:1px solid #ffc23a44;text-align:left;font-size:13px}#pfip>small{color:#ffc23a;letter-spacing:1px}#pfip code{background:#ffffff10;padding:2px 6px;border-radius:6px;font-size:12px;word-break:break-all}#pfip div small{color:#99a}`}));

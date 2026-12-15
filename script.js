@@ -91,14 +91,14 @@ const ek=()=>'hoops.eco.'+(prof&&uid?uid:'g');
 function ecoLoad(){let r=null;try{r=JSON.parse(localStorage.getItem(ek())||'null')}catch(e){}
   if(!r&&prof&&typeof prof.coins==='number')r={coins:prof.coins,own:prof.own,eq:prof.eq};// older saves kept in the user document
   ECO={coins:0,own:['flex','none','classic','tnone','bnone'],eq:{cel:'flex',eff:'none',ball:'classic',title:'tnone',badge:'bnone'}};
-  if(r&&typeof r.coins==='number'&&Array.isArray(r.own)&&r.eq){ECO.coins=Math.max(0,Math.floor(r.coins));ECO.own=[...new Set([...ECO.own,...r.own.filter(x=>typeof x==='string')])];Object.assign(ECO.eq,r.eq);ECO.cust=r.cust;ECO.st2=r.st2;ECO.adm=r.adm;ECO.av=r.av;ECO.wh=r.wh;ECO.tmp=r.tmp;ECO.qs=r.qs;ECO.gs=r.gs;ECO.st2ts=r.st2ts;ECO.rk=r.rk;ECO.mh=r.mh;ECO.wx=r.wx;ECO.t=r.t||0}
+  if(r&&typeof r.coins==='number'&&Array.isArray(r.own)&&r.eq){ECO.coins=Math.max(0,Math.floor(r.coins));ECO.own=[...new Set([...ECO.own,...r.own.filter(x=>typeof x==='string')])];Object.assign(ECO.eq,r.eq);ECO.cust=r.cust;ECO.st2=r.st2;ECO.adm=r.adm;ECO.av=r.av;ECO.wh=r.wh;ECO.tmp=r.tmp;ECO.qs=r.qs;ECO.gs=r.gs;ECO.st2ts=r.st2ts;ECO.rk=r.rk;ECO.mh=r.mh;ECO.wx=r.wx;ECO.gat=r.gat;ECO.t=r.t||0}
   if(prof&&prof.id===1){ECO.coins=99999999999;ECO.own=[].concat(...Object.values(CATS).map(c=>Object.keys(c)));if(!(r&&r.eq&&r.eq.title))ECO.eq.title='t_owner'}
   autoUnlock();$('cn').textContent=ECO.coins;applySkin()}
 // inventory lives in its own document (inventory/<uid>) so equips survive reloads and other devices
 function ecoSave(now){ECO.t=Date.now();try{localStorage.setItem(ek(),JSON.stringify(ECO))}catch(e){}clearTimeout(ecoT);
   const go=()=>{if(!(prof&&db&&uid&&!prof.pending))return;
-    const d={coins:ECO.coins,own:firebase.firestore.FieldValue.arrayUnion(...ECO.own),eq:ECO.eq,t:ECO.t};if(ECO.cust)d.cust=ECO.cust;if(ECO.av)d.av=ECO.av;if(ECO.wh)d.wh=ECO.wh;if(ECO.tmp)d.tmp=ECO.tmp;if(ECO.qs)d.qs=ECO.qs;if(ECO.gs)d.gs=ECO.gs;if(ECO.st2)d.st2=ECO.st2;if(ECO.adm)d.adm=ECO.adm;if(ECO.st2ts)d.st2ts=ECO.st2ts;if(ECO.rk)d.rk=ECO.rk;if(ECO.mh)d.mh=ECO.mh;if(ECO.wx)d.wx=ECO.wx;
-    const sig=JSON.stringify([ECO.coins,ECO.own.length,ECO.eq,ECO.cust,ECO.av,ECO.wh,ECO.tmp,ECO.qs,ECO.gs,ECO.st2,ECO.adm,ECO.st2ts,ECO.rk,ECO.mh,ECO.wx]);
+    const d={coins:ECO.coins,own:firebase.firestore.FieldValue.arrayUnion(...ECO.own),eq:ECO.eq,t:ECO.t};if(ECO.cust)d.cust=ECO.cust;if(ECO.av)d.av=ECO.av;if(ECO.wh)d.wh=ECO.wh;if(ECO.tmp)d.tmp=ECO.tmp;if(ECO.qs)d.qs=ECO.qs;if(ECO.gs)d.gs=ECO.gs;if(ECO.st2)d.st2=ECO.st2;if(ECO.adm)d.adm=ECO.adm;if(ECO.st2ts)d.st2ts=ECO.st2ts;if(ECO.rk)d.rk=ECO.rk;if(ECO.gat)d.gat=ECO.gat;if(ECO.mh)d.mh=ECO.mh;if(ECO.wx)d.wx=ECO.wx;
+    const sig=JSON.stringify([ECO.coins,ECO.own.length,ECO.eq,ECO.cust,ECO.av,ECO.wh,ECO.tmp,ECO.qs,ECO.gs,ECO.st2,ECO.adm,ECO.st2ts,ECO.rk,ECO.mh,ECO.wx,ECO.gat]);
     if(sig!==ECO._sig){ECO._sig=sig;db.doc('inventory/'+uid).set(d,{merge:true}).catch(e=>{ECO._sig='';console.warn('inventory save failed',e);if(!ecoSave.w){ecoSave.w=1;say('Could not save your items online')}})}
     const ps=JSON.stringify([ECO.eq.title,(ECO.st2&&ECO.st2.wins)||0,(ECO.st2&&ECO.st2.losses)||0]);
     const bs=ECO.eq.badge||'bnone';if(bs!==ECO._bs&&!ECO._bsf){ECO._bs=bs;db.doc('profiles/'+uid).set({bd:bs},{merge:true}).catch(()=>{ECO._bsf=1})}
@@ -107,7 +107,7 @@ function ecoSave(now){ECO.t=Date.now();try{localStorage.setItem(ek(),JSON.string
 async function ecoPull(){if(!prof||!db||!uid)return;try{const s=await db.doc('inventory/'+uid).get();
   if(s.exists){const r=s.data();
     if(Array.isArray(r.own))ECO.own=[...new Set([...ECO.own,...r.own.filter(x=>typeof x==='string')])];// gifts from the owner
-    if((r.t||0)>(ECO.t||0)){if(typeof r.coins==='number')ECO.coins=r.coins;if(r.eq)Object.assign(ECO.eq,r.eq);if(r.cust)ECO.cust=r.cust;if(r.av)ECO.av=r.av;if(r.wh)ECO.wh=r.wh;if(r.tmp)ECO.tmp=r.tmp;if(r.qs)ECO.qs=r.qs;if(r.rk)ECO.rk=r.rk;if(r.mh)ECO.mh=r.mh;if(r.wx)ECO.wx=r.wx}
+    if((r.t||0)>(ECO.t||0)){if(typeof r.coins==='number')ECO.coins=r.coins;if(r.eq)Object.assign(ECO.eq,r.eq);if(r.cust)ECO.cust=r.cust;if(r.av)ECO.av=r.av;if(r.wh)ECO.wh=r.wh;if(r.tmp)ECO.tmp=r.tmp;if(r.qs)ECO.qs=r.qs;if(r.rk)ECO.rk=r.rk;if(r.mh)ECO.mh=r.mh;if(r.wx)ECO.wx=r.wx;if(r.gat)ECO.gat=Math.max(ECO.gat||0,r.gat)}
     if(r.adm&&r.adm>(ECO.adm||0)&&typeof r.coins==='number'){ECO.coins=r.coins;ECO.adm=r.adm}
     if(r.st2){ECO.st2=ECO.st2||{};for(const k in r.st2)ECO.st2[k]=Math.max(ECO.st2[k]||0,r.st2[k]||0)}
     if(r.st2set&&(r.st2ts||0)>(ECO.st2ts||0)){ECO.st2=ECO.st2||{};for(const k in r.st2set)ECO.st2[k]=r.st2set[k];ECO.st2ts=r.st2ts}
@@ -150,7 +150,7 @@ SCR.push('invs');ecoLoad();
 // The game only SHOWS the console to account #1, but the real lock is in the database rules: only the uid stored at
 // /admin (Realtime Database) and the Firestore user whose id is 1 can write commands, bans or effects.
 // Effects (freeze, disabled actions, accuracy, fly) live in fx/<uid>; the rules also enforce freeze/shots/jump/steals/blocks.
-let ADM2=false,ISLAID=0;const isAdmin=()=>!!prof&&(prof.id===1||ADM2),isOwner=()=>!!prof&&prof.id===1;let conOpen=false,cmdRef=null,fxRef=null,lastCmd=0;
+let ADM2=false,ISLAID=0;const isAdmin=()=>!!prof&&(prof.id===1||ADM2||OWNRT),isOwner=()=>!!prof&&(prof.id===1||OWNRT);let conOpen=false,cmdRef=null,fxRef=null,lastCmd=0;
 const isFrozen=()=>ADM.frzUntil===-1||nowS()<ADM.frzUntil;
 const nameBanned=async n=>{try{return(await db.doc('bans/'+em(n)).get()).exists}catch(e){return false}};
 function banScreen(){try{if(running)stopLoop();if(NET)netClose();inQ=false;cancelJoin();unwatchStats();unqueue();stopAdm()}catch(e){}
@@ -181,7 +181,8 @@ function adminInit(){$('conb').classList.toggle('hide',!(isAdmin()||ISMOD));{con
   if(isAdmin()&&rtdb&&uid)rtdb.ref('admin').once('value').then(s=>{if(s.val()!==uid)conLog('SETUP NEEDED: in Firebase > Realtime Database add a node  admin  with the value  '+uid+'  . Until then the database refuses admin commands. (/whoami shows this again)',1)}).catch(()=>{})}
 // find an account by name: exact name first, then any capitalisation
 async function findUid(n){if(!n)throw new Error('Missing username');if(n.toLowerCase()==='me'||(prof&&n.toLowerCase()===String(prof.name).toLowerCase()))return uid;
-  const cu=NAMEUID[String(n).toLowerCase()];if(cu)return cu;
+  const cu=NAMEUID[String(n).toLowerCase()];if(cu==='?')throw new Error('More than one player is called '+n+'. Use their number instead, like #12');if(cu)return cu;
+  {const dr=await dirFind(n);if(dr)return dr;if(/^#\d+$/.test(String(n).trim()))throw new Error('No player '+n+' in the player list (run /syncdir once to fill it)')}
   let q=await withTO(db.collection('profiles').where('name','==',n).limit(1).get(),10000,'Finding '+n);if(!q.empty)return q.docs[0].id;
   q=await withTO(db.collection(isAdmin()?'users':'profiles').limit(300).get(),15000,'Finding '+n);let hit=null;q.forEach(d=>{if(!hit&&em(String(d.data().name||''))===em(n))hit=d.id});
   if(!hit)throw new Error('No account named '+n);return hit}
@@ -192,7 +193,7 @@ const FXK={shot:'shots',shots:'shots',jump:'jump',jumps:'jump',steal:'steals',st
 const ALLK=['shots','jump','steals','blocks','dribble'];
 const setFx=(t,patch)=>rtdb.ref('fx/'+t).update(Object.assign({t:TS()},patch));
 const fxOf=async t=>(await rtdb.ref('fx/'+t).once('value')).val()||{};
-const HELP=['/freeze <user> [secs]   /unfreeze <user>','/ban <user>   /unban <user>','/win [user]   /cancelgame [user]   (ends that user\'s online match, or your bot game)','/accuracy <user> <0-100|off>   (their shots go in that % of the time)','/disable <shots|jump|steals|blocks|dribble|all> <user>   /enable <same> <user>','/fly <user>   /unfly <user>   /status <user>   /clear <user>   /whoami','/announce <text|clear>   /doublecoins <on|off>','/give <user|all> <item id>   /setcoins <user|all> <n>   /addcoins <user|all> <n>   /items','/setstat <user> <stat> <n>   /white <user> [secs]   /unwhite <user>   /logout <user>   /setpw <user> <new>','Stat names for /setstat: wins  losses  pts (points)  t3m (3PT made)  t3a (3PT attempts)  fgm (shots made)  att (shot attempts)  layups  dunks  steals  made  perfects  blocks  ankles','/diag   (tests the database connection and shows exact errors)','/admin <user>   /unadmin <user>   (owner only)','/setisla <user>   (owner only, links the \'owner + Isla\' content)','/bind <key> </command>   /bind </command> (then press a key)   /unbind <key>   /binds   /mod <user>   /unmod <user>   /warn <user> <text>'];
+const HELP=['/freeze <user> [secs]   /unfreeze <user>','/ban <user>   /unban <user>','/win [user]   /cancelgame [user]   (ends that user\'s online match, or your bot game)','/accuracy <user> <0-100|off>   (their shots go in that % of the time)','/disable <shots|jump|steals|blocks|dribble|all> <user>   /enable <same> <user>','/fly <user>   /unfly <user>   /status <user>   /clear <user>   /whoami','/announce <text|clear>   /doublecoins <on|off>','/give <user|all> <item id>   /setcoins <user|all> <n>   /addcoins <user|all> <n>   /items','/setstat <user> <stat> <n>   /white <user> [secs]   /unwhite <user>   /logout <user>   /setpw <user> <new>','Stat names for /setstat: wins  losses  pts (points)  t3m (3PT made)  t3a (3PT attempts)  fgm (shots made)  att (shot attempts)  layups  dunks  steals  made  perfects  blocks  ankles','/diag   (tests the database connection and shows exact errors)','/frost <user|all|#id> <n>   (give Frost, negative takes it away)','/resetwheel <user|all|#id|me>   (gives a fresh daily wheel spin)','/syncdir   (owner: copy every account into the fast player list, run once)','Tip: any <user> can also be a player number like #12','/admin <user>   /unadmin <user>   (owner only)','/setisla <user>   (owner only, links the \'owner + Isla\' content)','/bind <key> </command>   /bind </command> (then press a key)   /unbind <key>   /binds   /mod <user>   /unmod <user>   /warn <user> <text>'];
 // Firebase never rejects a write it can't send (it keeps retrying), so a stuck request used to leave buttons on "Running..." forever.
 // Every admin command and profile load now gives up after a while with a readable reason.
 function withTO(p,ms,what){let tm;return Promise.race([Promise.resolve(p),new Promise((_,bad)=>{tm=setTimeout(()=>{const e=new Error((what||'Request')+' timed out: Firebase did not answer in '+Math.round(ms/1000)+'s. Usually the daily free Firestore quota is used up (Firebase console > Firestore > Usage) or this network blocks Firestore. It may still go through later.');e.name='TimeoutError';bad(e)},ms)})]).finally(()=>clearTimeout(tm))}
@@ -200,14 +201,14 @@ function runCmd(line){const c=String(line||'').trim().split(/\s+/)[0]||'command'
 async function runCmd0(line){if(!isAdmin()){if(ISMOD)return modCmd(line);return}const w=line.trim().replace(/^\//,'').split(/\s+/),c=(w.shift()||'').toLowerCase();
   const name=a=>a.filter(x=>!['for','on','to'].includes(x.toLowerCase()))[0];
   if(await extraCmd(c,w))return;
-  if(c==='addcoins'||c==='give'||c==='setcoins')return giftOp(c,w);
+  if(c==='addcoins'||c==='give'||c==='setcoins'||c==='frost'||c==='resetwheel')return giftOp(c,w);
   if(c==='items'){for(const k in CATS)conLog(k+': '+Object.keys(CATS[k]).join(', '));return}
   if(c==='give'){const n=w[0],id=(w[1]||'').toLowerCase();if(!ITEM(id))throw new Error('Unknown item. /items lists the ids');const t=await findUid(n);
     if(t===uid){if(!ECO.own.includes(id))ECO.own.push(id);ecoSave(1);return conLog('given to you')}
     await db.doc('inventory/'+t).set({own:firebase.firestore.FieldValue.arrayUnion(id)},{merge:true});return conLog('gave '+id+' to '+n+' (they get it next time the game loads)')}
   if(c==='setcoins'){const n=w[0],v=Math.max(0,Math.floor(+w[1]));if(!isFinite(v)||w[1]===undefined)throw new Error('Usage: /setcoins <user> <n>');const t=await findUid(n);if(t===uid)throw new Error('Your coins are unlimited');
     await db.doc('inventory/'+t).set({coins:v,adm:Date.now()},{merge:true});return conLog(n+' now has '+v+' coins (applies when they next load)')}
-  if(c==='announce'){const tx=w.join(' ');if(!tx)throw new Error('Usage: /announce <text|clear>');await rtdb.ref('meta/announce').set(tx==='clear'?null:{text:tx.slice(0,600),t:TS()});return conLog(tx==='clear'?'Announcement cleared':'Announcement sent')}
+  if(c==='announce'){const tx=w.join(' ');if(!tx)throw new Error('Usage: /announce <text|clear>');await rtdb.ref('meta/announce').set(tx==='clear'?null:{text:tx.slice(0,600),t:TS()});if(tx!=='clear')await rtdb.ref('ann').push({x:tx.slice(0,600),t:TS(),n:myName().slice(0,20)}).catch(e=>conLog('⚠ Not added to the News channel: '+(e.code||e.message),1));return conLog(tx==='clear'?'Announcement cleared':'Announcement sent')}
   if(c==='doublecoins'){const on=(w[0]||'').toLowerCase()==='on';await rtdb.ref('meta/dbl').set(on?1:null);return conLog(on?'2x coins is ON for everyone':'2x coins ended')}
   if(c==='help')return HELP.forEach(h=>conLog(h));
   if(c==='whoami')return conLog('uid '+uid+'  ·  account #'+prof.id+'  ·  '+prof.name);
@@ -216,11 +217,11 @@ async function runCmd0(line){if(!isAdmin()){if(ISMOD)return modCmd(line);return}
     if(t===uid&&running&&!NET){endGame(win,win?'Admin victory':'The game was cancelled by an admin',!win);return conLog(win?'Game won':'Game cancelled')}
     throw new Error(n?n+' is not in an online match':'You are not in a match')}
   if(c==='ban'||c==='unban'){const n=w[0],t=await findUid(n);if(t===uid)throw new Error("You can't ban yourself");
-    if(c==='ban'){const d={name:n,t:Date.now()};await db.doc('bans/'+t).set(d);await db.doc('bans/'+em(n)).set(d);await rtdb.ref('bans/'+t).set({t:TS(),n:String(n).slice(0,20)});
+    if(c==='ban'){const d={name:n,t:Date.now()};await rtdb.ref('bans/'+t).set({t:TS(),n:String(n).slice(0,20)});const fsw=e=>conLog('⚠ Firestore part of the ban failed ('+(e.code||e.message)+'). The live ban still applies; run /ban again later to finish it.',1);db.doc('bans/'+t).set(d).catch(fsw);db.doc('bans/'+em(n)).set(d).catch(()=>{});
       const m=await matchOf(t);if(m)await rtdb.ref('matches/'+m.id+'/end').set({w:m.host===t?m.guest:m.host,t:TS()}).catch(()=>{});
       await rtdb.ref('cmds/'+t).set({c:'ban',t:TS()});rtdb.ref('queue/'+t).remove().catch(()=>{});rtdb.ref('presence/'+t).remove().catch(()=>{});
       return conLog(n+' is banned (use /unban '+n+' to undo)')}
-    await db.doc('bans/'+t).delete();await db.doc('bans/'+em(n)).delete();await rtdb.ref('bans/'+t).remove();return conLog(n+' is unbanned')}
+    await rtdb.ref('bans/'+t).remove();db.doc('bans/'+t).delete().catch(e=>conLog('⚠ Firestore part of the unban failed ('+(e.code||e.message)+'): run /unban again later',1));db.doc('bans/'+em(n)).delete().catch(()=>{});return conLog(n+' is unbanned')}
   if(c==='freeze'||c==='unfreeze'){const n=w[0],t=await findUid(n),s=+w[1]||0;
     await setFx(t,{frz:c==='unfreeze'?0:(s>0?nowS()+Math.round(s*1000):-1)});return conLog(c==='freeze'?n+' frozen'+(s>0?' for '+s+'s':''):n+' unfrozen')}
   if(c==='disable'||c==='enable'){const k=(w[0]||'').toLowerCase(),keys=k==='all'?ALLK:FXK[k]?[FXK[k]]:null;if(!keys)throw new Error('Use shots, jump, steals, blocks, dribble or all');
@@ -293,7 +294,8 @@ $('guest').style.display='none';$('guest').onclick=()=>{};// guest play removed:
 $('out').onclick=()=>{prof=null;$('side').style.display='none';adminInit();stopAdm();inQ=false;cancelJoin();unwatchStats();stopHB();if(rtdb&&uid){rtdb.ref('presence/'+uid).remove().catch(()=>{});rtdb.ref('queue/'+uid).remove().catch(()=>{})}uid=null;auth&&auth.signOut();show('auth')};
 if(auth)auth.onAuthStateChanged(async u=>{if(!u)return;uid=u.uid;if(u.isAnonymous){try{auth.signOut()}catch(e){}return}
   try{const bn=await db.doc('bans/'+uid).get();if(bn.exists){banScreen();return}}catch(e){}
-  for(let i=0;i<6;i++){try{const s=await db.doc('users/'+uid).get();if(s.exists){prof=s.data();break}}catch(e){break}await new Promise(r=>setTimeout(r,500))}
+  for(let i=0;i<6;i++){try{const s=await withTO(db.doc('users/'+uid).get(),8000,'Login');if(s.exists){prof=s.data();delete prof.cached;profSave();break}}catch(e){break}await new Promise(r=>setTimeout(r,500))}
+  if(!prof){const c=profCached(uid);if(c&&c.id){prof=Object.assign(c,{cached:1});setTimeout(()=>toast('The database is over its daily limit: playing from your saved account. Admin tools still work.'),900);profRetry()}}
   if(!prof){const nm0=localStorage.getItem('hoops.nm')||(u.email||'player').split('@')[0];try{await makeProfile(uid,nm0);const s=await db.doc('users/'+uid).get();if(s.exists)prof=s.data()}catch(e){console.error(e)}
     if(!prof){prof={id:0,name:nm0,ankles:0,made:0,perfects:0,blocks:0,pending:true};setTimeout(()=>toast('The database is busy: your account is saved and finishes setting up automatically'),800);retryProfile()}}
   if(prof){$('who').textContent=`#${prof.id}  ${prof.name}`;ecoLoad();ecoPull();adminInit();listenCmds();syncLB();listenInvites();ensureProfile();ensureSocial();startPresence();show('menu')}});
@@ -1592,16 +1594,16 @@ TSTY.t_777=g=>{g.save();g.font='900 40px Impact,system-ui,sans-serif';g.shadowCo
 function adminPanel(adm,name){const w=document.createElement('details');w.className='adp';const sm0=document.createElement('summary');sm0.textContent='Admin tools';w.append(sm0);
   const row=document.createElement('div'),act=document.createElement('select'),arg=document.createElement('select'),num=document.createElement('input'),txt=document.createElement('input'),go=document.createElement('button');row.className='adr';num.type='number';
   const STATS=['wins','losses','pts','t3m','t3a','fgm','att','layups','dunks','steals','made','perfects','blocks','ankles'];
-  const A=[['Freeze','freeze'],['Unfreeze','unfreeze'],['Fly','fly'],['Unfly','unfly'],['Disable…','disable'],['Enable…','enable'],['Give item…','give'],['Set coins…','setcoins'],['Add coins…','addcoins'],['Set stat…','setstat'],['White screen…','white'],['Remove white','unwhite'],['Log out','logout'],['Warn…','warn'],['Win match','win'],['Cancel match','cancelgame'],['Set password…','setpw'],['Make mod','mod'],['Remove mod','unmod']];
+  const A=[['Freeze','freeze'],['Unfreeze','unfreeze'],['Fly','fly'],['Unfly','unfly'],['Disable…','disable'],['Enable…','enable'],['Give item…','give'],['Set coins…','setcoins'],['Add coins…','addcoins'],['Give Frost…','frost'],['Reset daily wheel','resetwheel'],['Set stat…','setstat'],['White screen…','white'],['Remove white','unwhite'],['Log out','logout'],['Warn…','warn'],['Win match','win'],['Cancel match','cancelgame'],['Set password…','setpw'],['Make mod','mod'],['Remove mod','unmod']];
   if(isOwner())A.push(['Make admin','admin'],['Remove admin','unadmin']);A.push(['Status','status'],['Clear effects','clear'],['Ban','ban'],['Unban','unban']);
   A.forEach(([t,c])=>{const o=document.createElement('option');o.value=c;o.textContent=t;act.append(o)});
-  const fill=()=>{arg.textContent='';const c=act.value;arg.style.display=(c==='disable'||c==='enable'||c==='give'||c==='setstat')?'':'none';num.style.display=(c==='setcoins'||c==='addcoins'||c==='setstat'||c==='white')?'':'none';txt.style.display=(c==='warn'||c==='setpw')?'':'none';
-    num.placeholder=c==='white'?'seconds':c==='setstat'?'value':'coins';txt.placeholder=c==='setpw'?'new password':'message';
+  const fill=()=>{arg.textContent='';const c=act.value;arg.style.display=(c==='disable'||c==='enable'||c==='give'||c==='setstat')?'':'none';num.style.display=(c==='setcoins'||c==='addcoins'||c==='frost'||c==='setstat'||c==='white')?'':'none';txt.style.display=(c==='warn'||c==='setpw')?'':'none';
+    num.placeholder=c==='white'?'seconds':c==='setstat'?'value':c==='frost'?'frost':'coins';txt.placeholder=c==='setpw'?'new password':'message';
     if(c==='disable'||c==='enable')['shots','jump','steals','blocks','dribble','all'].forEach(x=>{const o=document.createElement('option');o.textContent=x;arg.append(o)});
     if(c==='setstat')STATS.forEach(x=>{const o=document.createElement('option');o.textContent=x;arg.append(o)});
     if(c==='give')for(const k in CATS)for(const id in CATS[k]){const o=document.createElement('option');o.value=id;o.textContent=k+': '+CATS[k][id][0];arg.append(o)}};
   act.onchange=fill;fill();go.textContent='Run';
-  go.onclick=async()=>{const c=act.value;if(c==='ban'&&!confirm('Ban '+name+'?'))return;let cmd='/'+c+' ';if(c==='disable'||c==='enable')cmd+=arg.value+' '+name;else if(c==='give')cmd+=name+' '+arg.value;else if(c==='setcoins'||c==='addcoins')cmd+=name+' '+num.value;else if(c==='setstat')cmd+=name+' '+arg.value+' '+num.value;else if(c==='white')cmd+=name+' '+(num.value||10);else if(c==='warn'||c==='setpw')cmd+=name+' '+txt.value;else cmd+=name;
+  go.onclick=async()=>{const c=act.value;if(c==='ban'&&!confirm('Ban '+name+'?'))return;let cmd='/'+c+' ';if(c==='disable'||c==='enable')cmd+=arg.value+' '+name;else if(c==='give')cmd+=name+' '+arg.value;else if(c==='setcoins'||c==='addcoins'||c==='frost')cmd+=name+' '+num.value;else if(c==='setstat')cmd+=name+' '+arg.value+' '+num.value;else if(c==='white')cmd+=name+' '+(num.value||10);else if(c==='warn'||c==='setpw')cmd+=name+' '+txt.value;else cmd+=name;
     go.disabled=true;go.textContent='Running...';out.textContent='Running '+cmd+' ...';out.className='adout';
     try{await runCmd(cmd);out.textContent='✓ '+(lastLog||'Done');out.className='adout ok';toast(lastLog||'Done')}
     catch(e){const m=e&&(e.code||e.message)||'Failed';out.textContent='✗ '+m;out.className='adout bad';toast(m)}
@@ -1843,6 +1845,7 @@ const sendC=(t,o)=>rtdb.ref('cmds/'+t).set(Object.assign({t:TS()},o));
 async function extraCmd(c,w){
   if(bindCmd(c,w))return true;
   if(c==='diag')return await diagCmd();
+  if(c==='syncdir'){if(!isOwner())throw new Error('Owner only');const q=await withTO(db.collection('users').limit(5000).get(),30000,'Reading accounts');const up={};q.forEach(d=>{const v=d.data();if(v&&v.name)up['dir/'+d.id]={n:String(v.name).slice(0,20),i:+v.id||0}});await withTO(rtdb.ref().update(up),30000,'Saving');DIRT=0;return conLog('Player list synced: '+Object.keys(up).length+' players. Admin lookups no longer need Firestore.')}
   if(c==='win'||c==='cancelgame'||c==='cancel'){const n=w[0],t=n?await findUid(n):uid,win=c==='win',m=await matchOf(t);
     if(m){const o=m.host===t?m.guest:m.host;
       if(win){await sendC(t,{c:'win'});await sendC(o,{c:'lose'})}else{await sendC(t,{c:'cancel'});await sendC(o,{c:'cancel'})}
@@ -2454,7 +2457,7 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 
 // ===== DEC 2026 UPDATE: reliability fixes, avatars v2, RANKED, match history =====
 // ---------- reliability: admin actions reach other players through the Realtime Database ----------
-const NAMEUID={};function nuSet(n,u){if(n&&u&&typeof n==='string')NAMEUID[n.toLowerCase()]=u}
+const NAMEUID={};function nuSet(n,u){if(n&&u&&typeof n==='string'){const k=n.toLowerCase(),o=NAMEUID[k];NAMEUID[k]=o&&o!==u?'?':u}}
 // stats used to cost 2 Firestore writes per make/block/ankle; now they are batched (big saving on the daily write quota)
 let STQ={},STT=0;
 function stat(k){coin(k);qprog(k);if(!prof)return;prof[k]=(prof[k]||0)+1;STQ[k]=(STQ[k]||0)+1;clearTimeout(STT);STT=setTimeout(stFlush,30000)}
@@ -2965,3 +2968,242 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 .weyes{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:flex;gap:9vmin;opacity:0}.weyes i{width:7vmin;height:3.4vmin;border-radius:50%;background:radial-gradient(#e8fdff,#5ae0ff 45%,#0000 72%);box-shadow:0 0 6vmin 2vmin #3ac8ff88}.weyes i:first-child{transform:rotate(14deg)}.weyes i:last-child{transform:rotate(-14deg)}
 .weyes.red{opacity:1;gap:4vmin}.weyes.red i{width:4vmin;height:1.6vmin;background:radial-gradient(#ffe070,#ff2a10 50%,#0000 72%);box-shadow:0 0 5vmin 1vmin #ff200088}`}));
 // hook winter cutscenes into the existing cutscene system
+
+// ===== DEC 2026 UPDATE 2: admin never depends on Firestore, frost/wheel gifts, NEWS channel, DMs, new stats, Christmas menu =====
+// ---------- profile cache: if Firestore is over its daily limit you still log in as yourself (and stay admin) ----------
+function profSave(){try{if(prof&&uid&&!prof.pending&&!prof.cached)localStorage.setItem('hoops.prof.'+uid,JSON.stringify(prof))}catch(e){}}
+function profCached(u){try{return JSON.parse(localStorage.getItem('hoops.prof.'+u)||'null')}catch(e){return null}}
+function profRetry(){if(profRetry.t)return;profRetry.t=setInterval(async()=>{if(!prof||!prof.cached||!uid){clearInterval(profRetry.t);profRetry.t=0;return}
+  try{const s=await withTO(db.doc('users/'+uid).get({source:'server'}),10000,'Profile');if(s.exists){const c=prof;prof=Object.assign(s.data(),{});['made','perfects','blocks','ankles'].forEach(k=>prof[k]=Math.max(prof[k]||0,c[k]||0));profSave();clearInterval(profRetry.t);profRetry.t=0;adminInit();toast('Database is back: your account is fully synced')}}catch(e){}},60000)}
+// ---------- RTDB player directory (replaces hundreds of Firestore reads for the player list, the admin console and name lookups) ----------
+let DIR={},DIRT=0;
+async function dirLoad(force){if(!rtdb)return DIR;if(!force&&Date.now()-DIRT<60000&&Object.keys(DIR).length)return DIR;
+  try{const s=await withTO(rtdb.ref('dir').once('value'),10000,'Loading players');DIR=s.val()||{};DIRT=Date.now();for(const k in DIR)nuSet(DIR[k].n,k)}catch(e){console.warn('dir',e)}return DIR}
+function dirPublish(){if(!rtdb||!uid||!prof||!prof.id||prof.pending)return;const e={n:String(prof.name).slice(0,20),i:prof.id},k='hoops.dir.'+uid,v=JSON.stringify(e);
+  try{if(localStorage.getItem(k)===v)return}catch(x){}rtdb.ref('dir/'+uid).set(e).then(()=>{try{localStorage.setItem(k,v)}catch(x){}}).catch(()=>{})}
+async function dirFind(n){await dirLoad();const s=String(n).toLowerCase().trim();
+  if(/^#\d+$/.test(s)){const i=+s.slice(1);for(const k in DIR)if(DIR[k].i===i)return k;return null}
+  const hits=Object.keys(DIR).filter(k=>String(DIR[k].n||'').toLowerCase()===s);if(hits.length>1)throw new Error('More than one player is called '+n+'. Use their number instead, like #12');return hits[0]||null}
+const _loadUL0=loadUL;
+loadUL=async function(){await dirLoad();if(!Object.keys(DIR).length)return _loadUL0();const old={};UL.forEach(p=>old[p.u]=p);
+  UL=Object.keys(DIR).map(k=>Object.assign({},old[k]||{},{u:k,name:DIR[k].n,id:DIR[k].i}));renderSide()};
+fetchMissing=function(){if(!db)return;const miss=Object.keys(PRES).filter(k=>{const p=UL.find(x=>x.u===k);return(!p||!p._pf)&&!PMISS.has(k)}).slice(0,12);miss.forEach(k=>PMISS.add(k));
+  miss.forEach(async k=>{try{const d=await withTO(db.doc('profiles/'+k).get(),10000,'p');if(d.exists){const p=UL.find(x=>x.u===k);if(p)Object.assign(p,d.data(),{_pf:1});else UL.push(Object.assign({u:k,_pf:1},d.data()));renderSide()}}catch(e){}})};
+loadUsers=async function(){const box=$('conu');if(!rtdb)return;
+  try{const[d,pr]=await Promise.all([dirLoad(true),rtdb.ref('presence').once('value')]),on=pr.val()||{},rows=[],st=k=>on[k]?(on[k].s==='bot'?'in game':on[k].s):'offline';
+    for(const k in d)rows.push({n:d[k].n||'?',i:d[k].i||0,s:st(k),u:k});for(const k in on)if(!d[k])rows.push({n:NAMES[k]||'(not in list yet)',i:0,s:st(k),u:k});
+    rows.sort((a,b)=>(a.s==='offline')-(b.s==='offline')||a.i-b.i);box.textContent='';
+    if(!Object.keys(d).length){const h=document.createElement('div');h.className='cu';h.textContent='Player list is empty: run /syncdir once (owner) to fill it.';box.append(h)}
+    rows.forEach(r=>{const dv=document.createElement('div'),dot=document.createElement('i'),nm=document.createElement('span'),s2=document.createElement('em');dv.className='cu';dot.className='dot '+r.s.replace(' ','');nm.textContent=(r.i?'#'+r.i+'  ':'')+r.n;s2.textContent=r.s;dv.append(dot,nm,s2);
+      dv.onclick=()=>{const v=$('conin').value.trim();$('conin').value=(v&&/^\/\S+(\s+(shots|jump|steals|blocks|dribble|all|[\d.]+|off))?$/.test(v)?v+' ':'/status ')+r.n;$('conin').focus()};dv.ondblclick=()=>openProfile(r.u);box.appendChild(dv)})}
+  catch(e){box.textContent='Could not load players: '+(e.message||e)}};
+// ---------- owner detection that does not need Firestore: the Realtime Database "admin" node holds the owner's uid ----------
+var OWNRT=false;
+const _adminInit0=adminInit;
+adminInit=function(){if(!prof){OWNRT=false;adminInit.chk=null}_adminInit0();
+  if(prof&&uid&&rtdb&&adminInit.chk!==uid){adminInit.chk=uid;rtdb.ref('admin').once('value').then(s=>{if(s.val()===uid&&!OWNRT){OWNRT=true;_adminInit0()}}).catch(()=>{})}};
+// ---------- gifts through the Realtime Database (no Firestore at all): per-player inbox + broadcast to everyone ----------
+function giftListen(){if(!rtdb||!uid||giftListen.u===uid)return;giftListen.u=uid;
+  rtdb.ref('gifts/'+uid).on('child_added',s=>{const v=s.val();let g=null;try{g=JSON.parse(v.m)}catch(e){}if(g)recvGift(g);s.ref.remove().catch(()=>{})},()=>{});
+  if(!ECO.gat)ECO.gat=Date.now()-3*864e5;
+  rtdb.ref('giftall').limitToLast(30).on('child_added',s=>{const v=s.val()||{};if(!(+v.t>(ECO.gat||0)))return;let g=null;try{g=JSON.parse(v.m)}catch(e){}if(g){g.i=g.i||s.key;recvGift(g)}ECO.gat=Math.max(ECO.gat||0,+v.t||0);ecoSave()},()=>{})}
+const _recvGift0=recvGift;
+recvGift=function(g){if(!g||typeof g!=='object')return;ECO.gs=ECO.gs||[];if(g.i&&ECO.gs.includes(g.i))return;
+  if(g.fr||g.wr){if(g.i){ECO.gs.push(g.i);if(ECO.gs.length>300)ECO.gs.shift()}
+    if(+g.fr){wx().f=Math.max(0,wx().f+Math.floor(+g.fr));toast((+g.fr>0?'❄ An admin sent you '+Math.floor(+g.fr):'❄ An admin removed '+(-Math.floor(+g.fr)))+' Frost');try{glDot()}catch(e){}}
+    if(g.wr){ECO.wh=Object.assign({},ECO.wh||{},{last:0});toast('🎡 Your daily wheel spin was reset: spin again!');try{refreshDots()}catch(e){}}
+    ecoSave(1);return}
+  _recvGift0(g)};
+async function giftOp(c,w){const all=(w[0]||'').toLowerCase()==='all',gid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);let label,live;
+  if(c==='give'){const id=(w[1]||'').toLowerCase();if(!ITEM(id))throw new Error('Unknown item. /items lists the ids');label='gave '+nameOf(id);live={i:gid,own:id}}
+  else if(c==='setcoins'){const v=Math.max(0,Math.floor(+w[1]));if(!isFinite(v)||w[1]===undefined)throw new Error('Usage: /setcoins <user|all> <n>');label='set coins to '+v;live={i:gid,set:v,adm:Date.now()}}
+  else if(c==='frost'){const a=Math.floor(+w[1]);if(!isFinite(a)||!a)throw new Error('Usage: /frost <user|all> <n>   (negative takes Frost away)');label=(a>0?'gave ':'took ')+Math.abs(a)+' Frost';live={i:gid,fr:a}}
+  else if(c==='resetwheel'){label='reset the daily wheel';live={i:gid,wr:1}}
+  else{const a=Math.floor(+w[1]);if(!isFinite(a)||!a)throw new Error('Usage: /addcoins <user|all> <n>');label='added '+a+' coins';live={i:gid,a}}
+  if(!w[0])throw new Error('Usage: /'+c+' <user|all|#id> ...');const pay={m:JSON.stringify(live),t:TS()};
+  if(all){await withTO(rtdb.ref('giftall').push(pay),10000,'Sending');return conLog(label+' for everyone (online players get it now, everyone else when they next log in)')}
+  const n=w[0],t=await findUid(n);if(t===uid){recvGift(live);return conLog(label+' for you')}
+  await withTO(rtdb.ref('gifts/'+t).push(pay),10000,'Sending');return conLog(label+' for '+n+' (instant if they are online, otherwise the moment they log in)')}
+// login hook: runs once a profile is loaded
+const _listenCmds0=listenCmds;
+listenCmds=function(){_listenCmds0();try{profSave();giftListen();dirPublish();dmListen();annListen();if(rtdb&&uid)rtdb.ref('bans/'+uid).once('value').then(s=>{if(s.exists())banScreen()}).catch(()=>{})}catch(e){console.warn(e)}};
+// ---------- chat filter for DMs and comments ----------
+const BADW=['fuck','shit','bitch','cunt','nigger','nigga','faggot','fag','retard','whore','slut','dick','pussy','cock','asshole','bastard','kys','rape'];
+function cleanTx(s){s=String(s||'').replace(/[\u0000-\u001f]/g,' ').trim();BADW.forEach(w=>{s=s.replace(new RegExp(w.split('').join('[^a-z0-9]?'),'gi'),m=>m[0]+'*'.repeat(m.length-1))});return s}
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function ago(t){const s=Math.max(0,(nowS()-t)/1000);return s<60?'now':s<3600?Math.floor(s/60)+'m':s<86400?Math.floor(s/3600)+'h':new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'})}
+const ADMQ=()=>isAdmin();
+
+// ---------- 📢 NEWS: announcements channel with comments ----------
+let ANN=[],ANNOPEN={},ANNC={},annLastSend=0;
+document.body.insertAdjacentHTML('beforeend',`<div id="news" class="screen hide"><div class="card chcard"><div class="chh"><h1>📢 News</h1><p class="sub">Updates from the 54’s Hoops team. Tap a post to read and leave comments.</p></div>
+<div id="annpost" class="hide"><textarea id="annin" maxlength="600" placeholder="Write a new announcement (admin)"></textarea><button id="annsend">Post</button></div><div id="annl"></div><button id="newsback">Back</button></div></div>`);
+SCR.push('news');
+function annListen(){if(!rtdb||annListen.on)return;annListen.on=1;rtdb.ref('ann').limitToLast(30).on('value',s=>{const v=s.val()||{};ANN=Object.keys(v).map(k=>Object.assign({k},v[k])).sort((a,b)=>b.t-a.t);if(!$('news').classList.contains('hide'))renderNews();annDot()},()=>{})}
+function annSeen(){try{return+localStorage.getItem('hoops.annseen')||0}catch(e){return 0}}
+function annDot(){const b=$('newsb');if(b)b.querySelector('.nd').classList.toggle('hide',!(ANN.length&&ANN[0].t>annSeen()))}
+function renderNews(){const box=$('annl');$('annpost').classList.toggle('hide',!ADMQ());box.textContent='';if(!ANN.length){box.innerHTML='<p class="help">No announcements yet.</p>';return}
+  ANN.forEach(a=>{const d=document.createElement('div');d.className='annp'+(ANNOPEN[a.k]?' open':'');const cs=ANNC[a.k]||[];
+    d.innerHTML='<div class="annh"><span class="annav">🏀</span><div><b>54’s Hoops</b><small>'+esc(a.n?'posted by '+a.n+' · ':'')+ago(a.t)+'</small></div>'+(ADMQ()?'<button class="annx" title="Delete post">🗑</button>':'')+'</div><div class="annx2">'+esc(a.x)+'</div>'+
+      '<button class="annct">💬 '+(ANNOPEN[a.k]?'Hide comments':'Comments'+(cs.length?' ('+cs.length+')':''))+'</button><div class="annc"></div>';
+    d.querySelector('.annct').onclick=()=>{ANNOPEN[a.k]=!ANNOPEN[a.k];if(ANNOPEN[a.k])annWatch(a.k);renderNews()};
+    const x=d.querySelector('.annx');if(x)x.onclick=()=>{if(confirm('Delete this announcement and its comments?')){rtdb.ref('ann/'+a.k).remove();rtdb.ref('annc/'+a.k).remove().catch(()=>{})}};
+    if(ANNOPEN[a.k]){const c=d.querySelector('.annc');cs.forEach(m=>{const r=document.createElement('div');r.className='annm';r.innerHTML='<b>'+esc(m.n)+'</b><span>'+esc(m.m)+'</span><small>'+ago(m.t)+'</small>'+((m.u===uid||ADMQ())?'<button title="Delete">✕</button>':'');
+        const del=r.querySelector('button');if(del)del.onclick=()=>rtdb.ref('annc/'+a.k+'/'+m.k).remove().catch(e=>toast('Could not delete: '+(e.code||e.message)));c.append(r)});
+      const f=document.createElement('div');f.className='annf';f.innerHTML='<input maxlength="200" placeholder="Write a comment…"><button>Send</button>';const inp=f.querySelector('input');
+      const send=()=>{const tx=cleanTx(inp.value);if(!tx)return;if(Date.now()-annLastSend<3000){toast('Slow down a little');return}if(!prof||prof.pending){toast('Log in to comment');return}annLastSend=Date.now();
+        rtdb.ref('annc/'+a.k).push({u:uid,n:myName().slice(0,20),m:tx.slice(0,200),t:TS()}).then(()=>{inp.value=''}).catch(e=>toast('Comment blocked: '+(e.code||e.message)+' (database rules need the News update)'))};
+      f.querySelector('button').onclick=send;inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')send()};c.append(f)}
+    box.append(d)})}
+function annWatch(k){if(ANNC['_w'+k])return;ANNC['_w'+k]=1;rtdb.ref('annc/'+k).limitToLast(100).on('value',s=>{const v=s.val()||{};ANNC[k]=Object.keys(v).map(x=>Object.assign({k:x},v[x])).sort((a,b)=>a.t-b.t);if(!$('news').classList.contains('hide'))renderNews()},()=>{})}
+$('annsend').onclick=async()=>{const tx=$('annin').value.trim();if(!tx)return;try{await runCmd('/announce '+tx);$('annin').value='';toast('Posted')}catch(e){toast(e.message)}};
+$('annin').onkeydown=e=>e.stopPropagation();
+$('newsback').onclick=()=>show('menu');
+function openNews(){annListen();renderNews();show('news');if(ANN.length)try{localStorage.setItem('hoops.annseen',String(ANN[0].t))}catch(e){}annDot()}
+$('ann').style.cursor='pointer';$('ann').addEventListener('click',()=>{if(prof)openNews()});
+
+// ---------- 💬 DIRECT MESSAGES (friends) + admin viewer ----------
+const cidOf=(a,b)=>a<b?a+'_'+b:b+'_'+a;
+let DMI={},DMV={who:null,other:null,spy:false,ref:null},DMFR=[],dmLastSend=0;
+document.body.insertAdjacentHTML('beforeend',`<div id="dms" class="screen hide"><div class="card dmcard"><div class="dmtop"><h1>💬 Messages</h1><button id="dmsback" class="ghost">Back</button></div>
+<div id="dmspy" class="hide"></div><div class="dmwrap"><div id="dml"></div><div id="dmt"><div id="dmth"></div><div id="dmmsgs"><p class="help">Pick a friend on the left to start chatting.</p></div>
+<div id="dmf"><input id="dmin" maxlength="300" placeholder="Message…"><button id="dmsend">Send</button></div></div></div></div></div>`);
+SCR.push('dms');
+function dmListen(){if(!rtdb||!uid||dmListen.u===uid)return;dmListen.u=uid;let first=true;
+  rtdb.ref('dmi/'+uid).on('value',s=>{const v=s.val()||{},prev=DMI;DMI=v;
+    if(!first)for(const k in v){const o=prev[k];if(v[k].r===1&&(!o||o.t!==v[k].t)&&!(DMV.other===k&&!DMV.spy&&!$('dms').classList.contains('hide')))toast('💬 '+(v[k].n||'Someone')+': '+(v[k].l||''))}
+    first=false;dmDot();if(!$('dms').classList.contains('hide')&&!DMV.spy)renderDMList()},()=>{})}
+function dmDot(){const n=Object.values(DMI).filter(x=>x&&x.r===1).length,b=$('dmb');if(b)b.querySelector('.nd').classList.toggle('hide',!n)}
+async function openDMs(target,targetName){if(!prof||prof.pending){toast('Log in to use messages');return}const spy=!!target&&target!==uid;DMV={who:spy?target:uid,other:null,spy,ref:null,name:targetName};
+  $('dmspy').classList.toggle('hide',!spy);$('dmspy').textContent=spy?'🛡 Admin view: '+(targetName||'player')+'’s messages (read-only)':'';$('dmf').style.display='none';$('dmmsgs').innerHTML='<p class="help">'+(spy?'Pick a conversation.':'Pick a friend on the left to start chatting.')+'</p>';$('dmth').textContent='';
+  show('dms');if(spy){$('dml').innerHTML='<p class="help">Loading…</p>';try{const s=await withTO(rtdb.ref('dmi/'+target).once('value'),10000,'Loading');DMV.list=s.val()||{}}catch(e){DMV.list={};$('dml').innerHTML='<p class="help">Could not load: '+esc(e.code||e.message)+'</p>';return}}
+  else{DMFR=[];try{const s=await withTO(SOC(uid).get(),8000,'Friends');DMFR=(s.exists&&s.data().friends)||[]}catch(e){}}
+  renderDMList()}
+function dmName(k){const d=DIR[k]||{};return(DMI[k]&&DMI[k].n)||(DMV.list&&DMV.list[k]&&DMV.list[k].n)||d.n||NAMES[k]||'Player'}
+function renderDMList(){const box=$('dml');box.textContent='';const L=DMV.spy?(DMV.list||{}):DMI,keys=new Set(Object.keys(L));if(!DMV.spy)DMFR.forEach(f=>keys.add(f));
+  const arr=[...keys].map(k=>({k,v:L[k]||null})).sort((a,b)=>((b.v&&b.v.t)||0)-((a.v&&a.v.t)||0));
+  if(!arr.length){box.innerHTML='<p class="help">'+(DMV.spy?'No conversations.':'Add friends from their profile to message them.')+'</p>';return}
+  arr.forEach(({k,v})=>{const d=document.createElement('div');d.className='dmr'+(DMV.other===k?' on':'')+(v&&v.r===1&&!DMV.spy?' un':'');const on=PRES&&PRES[k];
+    d.innerHTML='<span class="dmav">'+esc(dmName(k).slice(0,1).toUpperCase())+(on?'<i></i>':'')+'</span><div><b>'+esc(dmName(k))+'</b><small>'+esc(v?v.l||'':'Say hi 👋')+'</small></div><em>'+(v?ago(v.t):'')+'</em>';d.onclick=()=>openThread(k);box.append(d)})}
+function openThread(k){if(DMV.ref){DMV.ref.off();DMV.ref=null}DMV.other=k;renderDMList();const cid=cidOf(DMV.who,k);$('dmth').innerHTML='<b>'+esc(dmName(k))+'</b>'+(DMV.spy?'<small> with '+esc(DMV.name||'player')+'</small>':'');
+  $('dmf').style.display=DMV.spy?'none':'flex';$('dmmsgs').innerHTML='<p class="help">Loading…</p>';
+  DMV.ref=rtdb.ref('dm/'+cid).limitToLast(100);DMV.ref.on('value',s=>{const v=s.val()||{},L=Object.keys(v).map(x=>Object.assign({k:x},v[x])).sort((a,b)=>a.t-b.t),box=$('dmmsgs');box.textContent='';
+    if(!L.length)box.innerHTML='<p class="help">No messages yet.</p>';let lastDay='';
+    L.forEach(m=>{const day=new Date(m.t).toDateString();if(day!==lastDay){lastDay=day;const dd=document.createElement('div');dd.className='dmday';dd.textContent=new Date(m.t).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});box.append(dd)}
+      const b=document.createElement('div');b.className='dmm '+(m.f===DMV.who?'me':'them');b.innerHTML='<span>'+esc(m.m)+'</span><small>'+new Date(m.t).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+'</small>'+(ADMQ()?'<button title="Delete message (admin)">✕</button>':'');
+      const x=b.querySelector('button');if(x)x.onclick=()=>rtdb.ref('dm/'+cid+'/'+m.k).remove().catch(e=>toast(e.code||e.message));box.append(b)});box.scrollTop=box.scrollHeight},e=>{$('dmmsgs').innerHTML='<p class="help">Could not load: '+esc(e.code||e.message)+'</p>'});
+  if(!DMV.spy&&DMI[k]&&DMI[k].r===1)rtdb.ref('dmi/'+uid+'/'+k+'/r').set(0).catch(()=>{})}
+async function dmSend(){const k=DMV.other,tx=cleanTx($('dmin').value);if(!k||!tx||DMV.spy)return;if(Date.now()-dmLastSend<700)return;dmLastSend=Date.now();
+  const cid=cidOf(uid,k),me=myName().slice(0,20),l=tx.slice(0,60);$('dmin').value='';
+  try{await withTO(rtdb.ref('dm/'+cid).push({f:uid,m:tx.slice(0,300),t:TS()}),10000,'Sending');
+    await rtdb.ref().update({['dmi/'+uid+'/'+k]:{n:dmName(k).slice(0,20),l,t:TS(),r:0},['dmi/'+k+'/'+uid]:{n:me,l,t:TS(),r:1}})}catch(e){toast('Message not sent: '+(e.code||e.message)+' (database rules need the DM update)');$('dmin').value=tx}}
+$('dmsend').onclick=dmSend;$('dmin').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')dmSend()};
+$('dmsback').onclick=()=>{if(DMV.ref){DMV.ref.off();DMV.ref=null}const sp=DMV.spy,w=DMV.who;DMV={who:null,other:null};if(sp&&w)openProfile(w);else show('menu')};
+// profile buttons: message a friend, admin can view anyone's DMs
+const _renderProfile0=renderProfile;
+renderProfile=function(u,d,me,st){_renderProfile0(u,d,me,st);const bx=$('pfbtn');if(!bx||u===uid)return;const nm=d&&d.name||'Player';
+  if(me&&(me.friends||[]).includes(u)){const b=document.createElement('button');b.className='pfab';b.innerHTML='<span>💬 Message</span>';b.onclick=()=>{openDMs();setTimeout(()=>openThread(u),300)};bx.prepend(b)}
+  if(isAdmin()){const b=document.createElement('button');b.className='pfab';b.innerHTML='<span>🛡 View '+esc(nm)+'’s DMs</span>';b.onclick=()=>openDMs(u,nm);bx.append(b)}};
+// menu buttons
+$('wintb').insertAdjacentHTML('afterend','<button id="newsb">News<i class="nd hide"></i></button><button id="dmb">Messages<i class="nd hide"></i></button>');
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'#menu .card>#newsb,#menu .card>#dmb{grid-column:span 1;order:5;padding:14px 4px!important;font-size:12px!important;letter-spacing:1px;background:#1b1530;box-shadow:none;border:1px solid #ffffff1f;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;line-height:1.2}#menu .card>#newsb:hover,#menu .card>#dmb:hover{background:#2a2050}#newsb::before{content:"📢";font-size:24px}#dmb::before{content:"💬";font-size:24px}'}));
+$('newsb').onclick=()=>{if(!prof){toast('Log in first');return}openNews()};$('dmb').onclick=()=>openDMs();
+
+// ---------- 📊 new stats screen ----------
+function statsView(){if(!prof){alert('Log in to track stats');return}const s=ECO.st2||{},w=s.wins||0,l=s.losses||0,R0=myRk(),r=rankOf(R0.e),nx=RANKS.find(x=>x[0]>R0.e),pv=r[0];
+  const ring=(v,lab,sub,c)=>'<div class="sring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" class="rbg"/><circle cx="60" cy="60" r="50" class="rfg" style="--c:'+c+';--v:'+v.toFixed(3)+'"/></svg><div><b data-n="'+Math.round(v*100)+'" data-s="%">0%</b><span>'+lab+'</span><small>'+sub+'</small></div></div>';
+  const tiles=[['🎯','Shots made',prof.made||0,'#ff8a2a'],['✨','Perfect shots',prof.perfects||0,'#ffd23a'],['🛡️','Blocks',prof.blocks||0,'#5ab8ff'],['🦶','Ankles broken',prof.ankles||0,'#ff5aa8'],['🏀','Points scored',s.pts||0,'#ff6a3a'],['🖐️','Steals',s.steals||0,'#3dff9a'],['💥','Dunks',s.dunks||0,'#c87aff'],['🙌','Layups',s.layups||0,'#5ee0d0']];
+  const mx=Math.max(1,...tiles.map(t=>t[2]));
+  const mh=(Array.isArray(ECO.mh)?ECO.mh:[]).filter(m=>m.rk),hist=[R0.e];mh.forEach(m=>hist.push(hist[hist.length-1]-(m.d||0)));hist.reverse();const H2=hist.slice(-16);
+  let spark='';if(H2.length>1){const lo=Math.min(...H2),hi=Math.max(...H2),sp=Math.max(1,hi-lo),pts=H2.map((e,i)=>(i/(H2.length-1)*280+10).toFixed(1)+','+(70-(e-lo)/sp*56).toFixed(1));
+    spark='<svg class="spark" viewBox="0 0 300 80" preserveAspectRatio="none"><defs><linearGradient id="spg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="'+r[2]+'" stop-opacity=".45"/><stop offset="1" stop-color="'+r[2]+'" stop-opacity="0"/></linearGradient></defs><polygon points="10,78 '+pts.join(' ')+' 290,78" fill="url(#spg)"/><polyline points="'+pts.join(' ')+'" fill="none" stroke="'+r[2]+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>'}
+  const g=wx(),gd=g.done.length,card=$('statp').querySelector('.card'),back=$('back');
+  const ti=ECO.eq&&ECO.eq.title&&CATS.title&&CATS.title[ECO.eq.title]?CATS.title[ECO.eq.title][0]:'';
+  card.className='card stv';card.innerHTML='<div class="sthero"><div class="stav">'+avPrevSVG(myAv())+'</div><div class="stid"><small>CAREER STATS</small><h1>#'+prof.id+' '+esc(prof.name)+'</h1>'+(ti?'<em>'+esc(ti)+'</em>':'')+rkChip(R0.e,R0.w,R0.l)+'</div>'+
+    '<div class="strec"><b data-n="'+w+'">0</b><span>WINS</span></div><div class="strec l"><b data-n="'+l+'">0</b><span>LOSSES</span></div></div>'+
+    '<div class="strings">'+ring(w+l?w/(w+l):0,'Win rate',w+'W · '+l+'L','#3dff7a')+ring(s.att?(s.fgm||0)/s.att:0,'Field goal %',(s.fgm||0)+' / '+(s.att||0),'#ff8a2a')+ring(s.t3a?(s.t3m||0)/s.t3a:0,'3-point %',(s.t3m||0)+' / '+(s.t3a||0),'#5ab8ff')+'</div>'+
+    '<div class="sttiles">'+tiles.map(t=>'<div class="stt" style="--c:'+t[3]+'"><i>'+t[0]+'</i><b data-n="'+t[2]+'">0</b><span>'+t[1]+'</span><u style="--w:'+(t[2]/mx*100).toFixed(1)+'%"></u></div>').join('')+'</div>'+
+    '<div class="strow"><div class="stbox strk" style="--c:'+r[2]+'"><small>RANKED</small><div class="strk1"><i>'+r[3]+'</i><div><b>'+r[1]+'</b><span>'+R0.e+' ELO · peak '+(R0.pk||R0.e)+'</span></div></div>'+
+      '<div class="stbar"><u style="--w:'+((nx?(R0.e-pv)/(nx[0]-pv):1)*100).toFixed(1)+'%"></u></div><span class="stnx">'+(nx?(nx[0]-R0.e)+' ELO to '+nx[3]+' '+nx[1]:'Top rank reached')+'</span>'+(spark||'<small class="help">Play ranked games to see your ELO graph</small>')+'</div>'+
+      '<div class="stbox stwin"><small>❄ WINTER</small><b>'+g.f+' Frost</b><span>Glacier '+gd+' / '+GL.length+' blocks broken</span><div class="stbar icebar"><u style="--w:'+(gd/GL.length*100).toFixed(1)+'%"></u></div></div></div>'+
+    '<div class="stbox"><small>RECENT GAMES</small><div id="mhl">'+mhHTML()+'</div></div>';
+  card.append(back);show('statp');
+  const t0=performance.now();card.querySelectorAll('[data-n]').forEach(e=>{const n=+e.dataset.n,su=e.dataset.s||'';const f=t=>{const u=Math.min(1,(t-t0)/900),v=Math.round(n*(1-Math.pow(1-u,3)));e.textContent=v.toLocaleString()+su;if(u<1)requestAnimationFrame(f)};requestAnimationFrame(f)})}
+$('stats').onclick=statsView;
+
+// ---------- 🎄 Christmas main screen ----------
+const XMAS=()=>{const d=new Date();return WON()&&(d.getMonth()===11||d.getMonth()===0)};
+{const m=$('menu'),card=m.querySelector('.card'),cols=['#ff3a3a','#ffd23a','#3dff7a','#3ab8ff','#ff7ad8'];
+  let bulbs='';for(let i=0;i<22;i++){const x=10+i*(980/21),y=14+Math.sin(i/21*Math.PI)*16+(i%2?4:0);bulbs+='<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+')"><rect x="-3" y="-4" width="6" height="5" rx="1" fill="#2a3a2a"/><ellipse cx="0" cy="7" rx="5.5" ry="8" fill="'+cols[i%5]+'" class="xb" style="animation-delay:'+(i*.23%1.6).toFixed(2)+'s;color:'+cols[i%5]+'"/></g>'}
+  const gar=document.createElement('div');gar.id='xgar';gar.innerHTML='<svg viewBox="0 0 1000 44" preserveAspectRatio="none"><path d="M0 8 Q250 40 500 30 T1000 8" fill="none" stroke="#1f3a1f" stroke-width="3"/>'+bulbs+'</svg>';
+  const cap=document.createElement('div');cap.id='xcap';cap.innerHTML='<svg viewBox="0 0 1000 30" preserveAspectRatio="none"><path d="M0 18 Q30 0 70 12 T150 10 T240 14 T330 8 T420 15 T520 9 T610 14 T700 8 T790 13 T880 9 T1000 16 L1000 30 L0 30Z" fill="#f4faff"/></svg>';
+  card.prepend(cap,gar);const h1=card.querySelector('h1');if(h1)h1.insertAdjacentHTML('afterbegin','<span class="xhat"><svg viewBox="0 0 64 56"><path d="M6 44 Q20 6 46 4 Q58 4 60 16 Q50 12 44 22 L52 44Z" fill="#e0202a"/><circle cx="60" cy="18" r="7" fill="#fff"/><rect x="0" y="40" width="58" height="13" rx="6.5" fill="#fff"/></svg></span>');
+  let orn='';for(let i=0;i<16;i++){const lv=i%4,y=60+Math.floor(i/4)*50+lv*6,x=100+(lv-1.5)*(18+Math.floor(i/4)*14);orn+='<circle cx="'+x+'" cy="'+y+'" r="6" fill="'+cols[i%5]+'" class="xb" style="animation-delay:'+(i*.31%1.8).toFixed(2)+'s;color:'+cols[i%5]+'"/>'}
+  const x=document.createElement('div');x.id='xmas';x.innerHTML=
+   '<svg class="xground" viewBox="0 0 1600 120" preserveAspectRatio="none"><path d="M0 60 Q200 20 420 55 T860 50 T1260 40 T1600 55 L1600 120 L0 120Z" fill="#eef6ff"/><path d="M0 80 Q300 55 600 78 T1200 70 T1600 80 L1600 120 L0 120Z" fill="#d6e6f6"/></svg>'+
+   '<svg class="xtree" viewBox="0 0 200 300"><polygon points="100,24 150,110 50,110" fill="#1f7a3a"/><polygon points="100,70 166,170 34,170" fill="#1a6a32"/><polygon points="100,120 182,236 18,236" fill="#155a2a"/><rect x="88" y="236" width="24" height="36" fill="#6a3a1a"/>'+
+     '<path d="M62 100 Q100 118 140 98 M48 158 Q100 182 152 156 M34 222 Q100 248 166 220" stroke="#ffd23a" stroke-width="3" fill="none" stroke-dasharray="2 6" stroke-linecap="round"/>'+orn+'<polygon class="xstar" points="100,2 107,20 126,20 111,31 117,49 100,38 83,49 89,31 74,20 93,20" fill="#ffe35a"/>'+
+     '<rect x="20" y="250" width="46" height="36" rx="3" fill="#e0202a"/><rect x="40" y="250" width="7" height="36" fill="#ffd23a"/><rect x="128" y="256" width="52" height="30" rx="3" fill="#3a7aff"/><rect x="150" y="256" width="7" height="30" fill="#fff"/><rect x="72" y="262" width="40" height="24" rx="3" fill="#3dbf6a"/><rect x="88" y="262" width="6" height="24" fill="#ff7ad8"/></svg>'+
+   '<svg class="xsnowman" viewBox="0 0 140 220"><circle cx="70" cy="160" r="48" fill="#f6fbff"/><circle cx="70" cy="92" r="34" fill="#f6fbff"/><circle cx="70" cy="44" r="25" fill="#f6fbff"/><rect x="44" y="16" width="52" height="8" rx="3" fill="#111"/><rect x="52" y="-12" width="36" height="30" rx="3" fill="#111"/><rect x="52" y="10" width="36" height="5" fill="#e0202a"/>'+
+     '<circle cx="61" cy="40" r="3.5" fill="#111"/><circle cx="79" cy="40" r="3.5" fill="#111"/><polygon points="70,46 96,51 70,54" fill="#ff8a1a"/><path d="M58 58 Q70 66 82 58" stroke="#111" stroke-width="3" fill="none" stroke-dasharray="1 5" stroke-linecap="round"/>'+
+     '<rect x="42" y="64" width="56" height="12" rx="6" fill="#e0202a"/><rect x="80" y="70" width="12" height="34" rx="5" fill="#e0202a"/><circle cx="70" cy="88" r="4" fill="#111"/><circle cx="70" cy="104" r="4" fill="#111"/>'+
+     '<path d="M38 90 L4 66 M14 73 L6 58 M102 90 L136 64 M126 71 L132 56" stroke="#6a3a1a" stroke-width="4" stroke-linecap="round"/></svg>'+
+   '<div class="xsleigh">🦌🦌🦌<span>🛷</span>🎅</div><div class="xbig"></div>';
+  m.prepend(x);const big=x.querySelector('.xbig');for(let i=0;i<16;i++){const f=document.createElement('i');f.textContent=['❄','❅','❆'][i%3];f.style.left=Math.random()*100+'%';f.style.fontSize=12+Math.random()*16+'px';f.style.animationDuration=9+Math.random()*10+'s';f.style.animationDelay=-Math.random()*18+'s';big.append(f)}
+  const upd=()=>{const on=XMAS();x.style.display=on?'':'none';gar.style.display=cap.style.display=on?'':'none';const ht=card.querySelector('.xhat');if(ht)ht.style.display=on?'':'none'};upd();setInterval(upd,60000);
+  if(XMAS()){const ms=$('msnow');if(ms)for(let i=0;i<30;i++){const f=document.createElement('i');f.style.left=Math.random()*100+'%';f.style.animationDuration=5+Math.random()*7+'s';f.style.animationDelay=-Math.random()*12+'s';f.style.width=f.style.height=2+Math.random()*3+'px';f.style.opacity=.35+Math.random()*.5;ms.append(f)}}}
+
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
+.chcard,.dmcard{width:min(96vw,860px)!important;text-align:left}.chh{text-align:center}
+#annpost{display:flex;gap:8px;margin:6px 0 12px}#annpost textarea{flex:1;min-height:62px;background:#0b0816;color:#fff;border:1px solid #ffffff2a;border-radius:12px;padding:10px;font:inherit;resize:vertical}#annpost button{width:auto!important;padding:10px 18px!important}
+#annl{display:flex;flex-direction:column;gap:12px;max-height:58vh;overflow:auto;padding-right:4px}
+.annp{background:linear-gradient(160deg,#1c1536,#120d22);border:1px solid #ffffff1c;border-radius:16px;padding:14px 16px;box-shadow:0 8px 24px #0006}.annp.open{border-color:#ff8a2a66}
+.annh{display:flex;align-items:center;gap:10px}.annav{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;background:linear-gradient(135deg,#ff8a2a,#d9361a);flex:none}
+.annh div{flex:1}.annh b{display:block;font-size:14px}.annh small{color:#99a;font-size:11px}.annx{width:auto!important;padding:4px 8px!important;background:transparent!important;box-shadow:none!important;border:1px solid #ffffff22!important}
+.annx2{margin:10px 0;white-space:pre-wrap;word-break:break-word;line-height:1.5;font-size:15px;color:#eef}
+.annct{width:auto!important;padding:6px 12px!important;font-size:12px!important;background:#ffffff10!important;box-shadow:none!important;letter-spacing:.5px}
+.annc{display:flex;flex-direction:column;gap:6px;margin-top:8px}.annm{display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;align-items:baseline;background:#0b0816;border-radius:10px;padding:7px 10px;font-size:13px}
+.annm b{color:#ffb37a}.annm span{word-break:break-word}.annm small{color:#778;font-size:10px}.annm button{width:auto!important;padding:0 6px!important;background:transparent!important;box-shadow:none!important;color:#f66;font-size:12px!important}
+.annf{display:flex;gap:6px}.annf input{flex:1;background:#0b0816;color:#fff;border:1px solid #ffffff2a;border-radius:10px;padding:9px;font:inherit}.annf button{width:auto!important;padding:8px 16px!important}
+.dmtop{display:flex;align-items:center;justify-content:space-between}.dmtop h1{margin:0}.dmtop button{width:auto!important;padding:8px 16px!important}
+#dmspy{margin:8px 0;padding:8px 12px;border-radius:10px;background:#3a1010;border:1px solid #ff5a5a66;color:#ffb0b0;font-weight:700;font-size:13px}
+.dmwrap{display:grid;grid-template-columns:240px 1fr;gap:10px;height:min(62vh,560px);margin-top:10px}@media(max-width:640px){.dmwrap{grid-template-columns:1fr;grid-template-rows:150px 1fr}}
+#dml{overflow:auto;background:#0b0816;border-radius:14px;padding:6px;display:flex;flex-direction:column;gap:4px}
+.dmr{display:grid;grid-template-columns:36px 1fr auto;gap:8px;align-items:center;padding:8px;border-radius:10px;cursor:pointer}.dmr:hover{background:#ffffff0c}.dmr.on{background:#ff8a2a22}
+.dmr .dmav{position:relative;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#7a5aff,#3a8aff);display:flex;align-items:center;justify-content:center;font-weight:900}.dmr .dmav i{position:absolute;right:-1px;bottom:-1px;width:10px;height:10px;border-radius:50%;background:#3dff7a;border:2px solid #0b0816}
+.dmr b{display:block;font-size:13px}.dmr small{display:block;font-size:11px;color:#99a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}.dmr em{font-style:normal;font-size:10px;color:#778}.dmr.un b::after{content:' ●';color:#ff3a6a}
+#dmt{display:flex;flex-direction:column;background:#0b0816;border-radius:14px;overflow:hidden}#dmth{padding:10px 14px;border-bottom:1px solid #ffffff14;min-height:20px}#dmth small{color:#99a}
+#dmmsgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:6px}.dmday{align-self:center;font-size:10px;color:#778;letter-spacing:1px;margin:6px 0}
+.dmm{max-width:74%;padding:8px 12px;border-radius:16px;font-size:14px;line-height:1.35;position:relative;word-break:break-word}.dmm small{display:block;font-size:9px;opacity:.6;margin-top:2px}
+.dmm.me{align-self:flex-end;background:linear-gradient(135deg,#ff8a2a,#e0501a);border-bottom-right-radius:4px}.dmm.them{align-self:flex-start;background:#241c40;border-bottom-left-radius:4px}
+.dmm button{position:absolute;top:-6px;right:-6px;width:18px!important;height:18px;padding:0!important;font-size:10px!important;border-radius:50%;background:#300!important;color:#f88;box-shadow:none!important;display:none}.dmm:hover button{display:block}
+#dmf{display:flex;gap:6px;padding:8px;border-top:1px solid #ffffff14}#dmin{flex:1;background:#120d22;color:#fff;border:1px solid #ffffff2a;border-radius:999px;padding:10px 14px;font:inherit}#dmsend{width:auto!important;padding:8px 18px!important;border-radius:999px!important}
+.dmnote{font-size:11px;color:#889;text-align:center;margin:8px 0 0}
+.card.stv{width:min(97vw,980px)!important;text-align:left;max-height:94vh;overflow:auto}
+.sthero{display:grid;grid-template-columns:auto 1fr auto auto;gap:16px;align-items:center;padding:14px;border-radius:20px;background:radial-gradient(circle at 15% 30%,#7a2bff44,transparent 60%),linear-gradient(135deg,#1e1640,#0f0b20);border:1px solid #ffffff1a}
+.stav .avsvg{width:96px;height:128px}.stav svg{transform:scale(.62)}.stid small{letter-spacing:4px;color:#99a;font-size:11px}.stid h1{margin:2px 0 4px!important;font-size:clamp(26px,4vw,40px)!important;text-align:left}.stid em{display:block;font-style:normal;color:#ffd23a;font-size:13px;margin-bottom:6px}
+.strec{text-align:center;padding:10px 18px;border-radius:16px;background:#3dff7a14;border:1px solid #3dff7a44}.strec b{display:block;font:900 38px Oswald,Impact,sans-serif;color:#3dff7a}.strec span{font-size:11px;letter-spacing:3px;color:#9fdcae}
+.strec.l{background:#ff5a5a14;border-color:#ff5a5a44}.strec.l b{color:#ff6a6a}.strec.l span{color:#e9a0a0}
+.strings{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}.sring{display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;background:#120d22;border:1px solid #ffffff14}
+.sring svg{width:84px;height:84px;transform:rotate(-90deg);flex:none}.sring .rbg{fill:none;stroke:#ffffff12;stroke-width:12}.sring .rfg{fill:none;stroke:var(--c);stroke-width:12;stroke-linecap:round;stroke-dasharray:314.16;stroke-dashoffset:calc(314.16 * (1 - var(--v)));filter:drop-shadow(0 0 6px var(--c));animation:rgrow 1.1s cubic-bezier(.2,.8,.3,1) both}
+@keyframes rgrow{from{stroke-dashoffset:314.16}}.sring b{display:block;font:900 28px Oswald,Impact,sans-serif}.sring span{display:block;font-size:12px;letter-spacing:1px;color:#ccd}.sring small{color:#889;font-size:11px}
+.sttiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stt{position:relative;overflow:hidden;padding:14px 12px 16px;border-radius:16px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 18%,#120d22),#0d0a18);border:1px solid color-mix(in srgb,var(--c) 40%,#0000)}
+.stt i{font-style:normal;font-size:22px}.stt b{display:block;font:900 30px Oswald,Impact,sans-serif;color:#fff;margin-top:4px}.stt span{font-size:11px;letter-spacing:1px;color:#ccd}.stt u{position:absolute;left:0;bottom:0;height:4px;width:var(--w);background:var(--c);box-shadow:0 0 10px var(--c);animation:bgrow 1s ease-out both}@keyframes bgrow{from{width:0}}
+.strow{display:grid;grid-template-columns:1.4fr 1fr;gap:12px;margin:12px 0}.stbox{padding:14px;border-radius:18px;background:#120d22;border:1px solid #ffffff14}.stbox>small{letter-spacing:3px;color:#99a;font-size:11px;display:block;margin-bottom:6px}
+.strk{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 16%,#120d22),#0d0a18);border-color:color-mix(in srgb,var(--c) 40%,#0000)}.strk1{display:flex;align-items:center;gap:12px}.strk1 i{font-style:normal;font-size:48px;filter:drop-shadow(0 0 14px var(--c))}.strk1 b{display:block;font:900 30px Oswald,Impact,sans-serif;color:var(--c)}.strk1 span{color:#ccd;font-size:13px}
+.stbar{height:9px;border-radius:9px;background:#ffffff12;margin:10px 0 6px;overflow:hidden}.stbar u{display:block;height:100%;width:var(--w);background:linear-gradient(90deg,var(--c,#ff8a2a),#fff);border-radius:9px;animation:bgrow 1.2s ease-out both}.stbar.icebar u{background:linear-gradient(90deg,#5aa8ff,#bfe8ff)}
+.spark{width:100%;height:80px;margin-top:6px}.stnx{font-size:12px;color:#aab}.stwin{background:linear-gradient(160deg,#0e2444,#081428);border-color:#6ad0ff44}.stwin b{display:block;font:900 26px Oswald,Impact,sans-serif;color:#9fe6ff}.stwin span{color:#bcd;font-size:13px}
+.stv #mhl{max-height:none}@media(max-width:720px){.sthero{grid-template-columns:auto 1fr}.strings{grid-template-columns:1fr}.sttiles{grid-template-columns:repeat(2,1fr)}.strow{grid-template-columns:1fr}}
+#menu .card{position:relative;z-index:2}#xmas{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.xground{position:absolute;left:0;right:0;bottom:0;width:100%;height:110px;filter:drop-shadow(0 -6px 18px #bfe0ff55)}
+.xtree{position:absolute;left:3vw;bottom:40px;height:min(46vh,380px);filter:drop-shadow(0 0 22px #ffd23a33)}.xsnowman{position:absolute;right:4vw;bottom:52px;height:min(30vh,240px);overflow:visible;animation:xsway 4s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes xsway{50%{transform:rotate(3deg)}}.xb{animation:xtw 1.6s ease-in-out infinite;filter:drop-shadow(0 0 5px currentColor)}@keyframes xtw{50%{opacity:.35}}
+.xstar{transform-origin:100px 26px;animation:xstar 2.4s ease-in-out infinite;filter:drop-shadow(0 0 10px #ffe35a)}@keyframes xstar{50%{transform:scale(1.15) rotate(8deg)}}
+.xsleigh{position:absolute;top:9vh;left:-30vw;font-size:30px;white-space:nowrap;filter:drop-shadow(0 0 10px #fff8);animation:xfly 26s linear infinite}.xsleigh span{display:inline-block;transform:scaleX(-1)}
+.xsleigh::after{content:'✨✨✨';position:absolute;right:100%;top:6px;font-size:16px;opacity:.8}
+@keyframes xfly{0%{transform:translate(0,0)}35%{transform:translate(160vw,-4vh)}100%{transform:translate(160vw,-4vh)}}
+.xbig i{position:absolute;top:-30px;color:#fff;font-style:normal;opacity:.7;text-shadow:0 0 8px #bfe8ff;animation:xfall linear infinite}@keyframes xfall{to{transform:translate(60px,110vh) rotate(360deg)}}
+#xgar{position:absolute;left:8px;right:8px;top:-6px;height:44px;pointer-events:none;z-index:3}#xgar svg{width:100%;height:100%}
+#xcap{position:absolute;left:-2px;right:-2px;top:-14px;height:24px;pointer-events:none;z-index:2}#xcap svg{width:100%;height:100%;filter:drop-shadow(0 2px 3px #0005)}
+.xhat{display:inline-block;width:.9em;height:.8em;vertical-align:top;margin:-.42em -.42em 0 -.2em;transform:rotate(-18deg);position:relative;z-index:3}.xhat svg{width:100%;height:100%;overflow:visible}
+@media(max-width:900px){.xtree,.xsnowman{display:none}}`}));

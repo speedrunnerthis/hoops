@@ -82,7 +82,12 @@
   (raw.githubusercontent.com allows this) and inject it into the page ourselves.
 */
 (async function () {
-  var RAW = 'https://raw.githubusercontent.com/speedrunnerthis/hoops/main/';
+  // Test server: the owner and invited testers can switch to the "test" branch (set from the game's menu)
+  var BR = 'main';
+  try { if (localStorage.getItem('hoops.build') === 'test') BR = 'test'; } catch (e) {}
+  var BASE = 'https://raw.githubusercontent.com/speedrunnerthis/hoops/';
+  var RAW = BASE + BR + '/';
+  window.HOOPS_BRANCH = BR;
 
   function fail(what, e) {
     console.error(what, e);
@@ -93,9 +98,15 @@
   }
 
   function getText(file) {
-    return fetch(RAW + file).then(function (r) {
+    // the test branch skips the cache so new test builds show up right away
+    return fetch(RAW + file + (BR === 'test' ? '?t=' + Date.now() : '')).then(function (r) {
       if (!r.ok) throw new Error(file + ' returned HTTP ' + r.status);
       return r.text();
+    }).catch(function (e) {
+      if (BR !== 'test') throw e;
+      // no test branch (or it is missing a file): fall back to the live game
+      BR = 'main'; RAW = BASE + 'main/'; window.HOOPS_BRANCH = 'main'; window.HOOPS_TESTFAIL = true;
+      return getText(file);
     });
   }
 

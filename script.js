@@ -3473,7 +3473,7 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 
 // ===== TEST SERVER: same game loaded from the "test" branch, invite-only, with bug reporting =====
 var TESTB=window.HOOPS_BRANCH==='test';
-const HOOPS_BUILD='2026-12-15f';
+const HOOPS_BUILD='2026-12-16a';
 let ISTESTER=false,TFPS=0;
 function goBuild(b){try{if(b==='test')localStorage.setItem('hoops.build','test');else localStorage.removeItem('hoops.build')}catch(e){}toast(b==='test'?'Opening the test server…':'Going back to the live game…');setTimeout(()=>location.reload(),400)}
 // ---------- menu button (owner + invited testers) ----------
@@ -4125,3 +4125,24 @@ WFX.grimoire={setup(C){wInit(C,13.4);const g=C.g,sc=(typeof LASTSC!=='undefined'
   C.ov.style.opacity=String(sm(cl((t-11.2)/.4,0,1))*(1-sm(cl((t-12.5)/.3,0,1))));
   C.trail.tick(dt,-1,.5);C.dust.tick(dt,2,.6);C.mag.tick(dt,-.3,.8);
   C.L.position.set(t<9?a.g.position.x:gx,t<9?2.2:gy,t<9?a.g.position.z:gz+2);C.L.intensity=t>=9.05&&t<10.85?0:dk*(t>6.7&&t<9.05?6:3);if(t>=9.05&&t<10.85){SKY.material.color.setRGB(.02,.02,.02);S.fog.color.setRGB(.02,.02,.02)}}};
+// ---------- ⚡ admin panel no longer freezes the game when it opens ----------
+// The owner-name glow used to re-scan the whole player list once for every row added (hundreds of rows → hundreds of full scans).
+// Now it is batched: each list is checked once per frame, and skipped entirely if the owner's name isn't in it.
+function fastDecor(root,on){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),hits=[];let n;while((n=w.nextNode())){const v=n.nodeValue;if(v&&v.toLowerCase().includes(on))hits.push(n.parentElement)}
+  hits.forEach(e=>{if(!e||e.children.length||e.classList.contains('ownn')||e.closest('.ownn'))return;const tx=(e.textContent||'').trim().toLowerCase().replace(/^#1\s+/,'');if(tx===on){e.classList.add('ownn');if(!/👑/.test(e.textContent))e.textContent='👑 '+e.textContent.trim()}})}
+{const PEND=new Set();let sch=0;const run=()=>{if(!sch)return;sch=0;const on=ownName().toLowerCase(),roots=[...PEND];PEND.clear();
+    roots.forEach(r=>{try{if(r&&r.isConnected&&(r.textContent||'').toLowerCase().includes(on))fastDecor(r,on)}catch(e){}})};
+  decorOwner=function(root){if(!root)return;PEND.add(root);if(!sch){sch=1;requestAnimationFrame(run);setTimeout(run,250)}}}
+// the player list in the panel: drawn in one go (from the cached list first, so it shows instantly), refreshed in the background
+function conRows(d,on){const box=$('conu'),rows=[],st=k=>on[k]?(on[k].s==='bot'?'in game':on[k].s):'offline';
+  for(const k in d)rows.push({n:d[k].n||'?',i:d[k].i||0,s:st(k),u:k});for(const k in on)if(!d[k])rows.push({n:NAMES[k]||'(not in list yet)',i:0,s:st(k),u:k});
+  rows.sort((a,b)=>(a.s==='offline')-(b.s==='offline')||a.i-b.i);const f=document.createDocumentFragment();
+  if(!Object.keys(d).length){const h=document.createElement('div');h.className='cu';h.textContent='Player list is empty: run /syncdir once (owner) to fill it.';f.append(h)}
+  rows.forEach(r=>{const dv=document.createElement('div'),dot=document.createElement('i'),nm=document.createElement('span'),s2=document.createElement('em');dv.className='cu';dv.dataset.n=r.n;dv.dataset.u=r.u;dot.className='dot '+r.s.replace(' ','');nm.textContent=(r.i?'#'+r.i+'  ':'')+r.n;s2.textContent=r.s;dv.append(dot,nm,s2);f.append(dv)});
+  box.replaceChildren(f)}
+{const box=$('conu');box.addEventListener('click',e=>{const dv=e.target.closest('.cu');if(!dv||!dv.dataset.n)return;const v=$('conin').value.trim();$('conin').value=(v&&/^\/\S+(\s+(shots|jump|steals|blocks|dribble|all|[\d.]+|off))?$/.test(v)?v+' ':'/status ')+dv.dataset.n;$('conin').focus()});
+  box.addEventListener('dblclick',e=>{const dv=e.target.closest('.cu');if(dv&&dv.dataset.u)openProfile(dv.dataset.u)})}
+loadUsers=async function(){if(!rtdb)return;if(loadUsers.busy)return;loadUsers.busy=1;
+  try{if(Object.keys(DIR).length)conRows(DIR,PRES&&Object.keys(PRES).length?Object.fromEntries(Object.entries(PRES).map(([k,s])=>[k,{s}])):{});
+    const[d,pr]=await Promise.all([dirLoad(),rtdb.ref('presence').once('value')]);conRows(d,pr.val()||{})}
+  catch(e){$('conu').textContent='Could not load players: '+(e.message||e)}finally{loadUsers.busy=0}};

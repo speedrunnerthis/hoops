@@ -90,3 +90,9 @@ button.ghost:hover{background:#ffffff10}
 #lockhint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:6;padding:8px 16px;border-radius:999px;background:#000b;font-size:14px;pointer-events:none}
 #score small{font-size:14px;letter-spacing:0;font-weight:700;vertical-align:middle}
 
+
+body.deathnote #xh, body.deathnote #hud,
+body.deathnote #scov small, body.deathnote #scov b {display:none!important}
+body.deathnote #scov {justify-content:flex-end;padding:8px;background:none}
+body.deathnote #scov .scb {min-width:0;padding:4px;border-radius:12px}
+body.deathnote #scov button {padding:6px 10px!important;font-size:11px}

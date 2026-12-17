@@ -5472,3 +5472,1207 @@ WFX.riftbreaker = {
     }
   }
 };
+
+EFFS.hollowpurple = [
+  'Hollow Purple',
+  65000,
+  'Cutscene · Blue and Red converge into imaginary mass'
+];
+
+WFX.hollowpurple = {
+  setup(C) {
+    wInit(C, 7.8);
+    const g = C.g;
+    const centerY = RIM + 0.72;
+    const centerZ = H.z - 0.55;
+    C.portalY = centerY;
+
+    const glowMat = (color, opacity) => new THREE.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+      side: THREE.DoubleSide
+    });
+
+    const makeChargeOrb = (color, x) => {
+      const group = new THREE.Group();
+
+      const aura = new THREE.Mesh(
+        new THREE.SphereGeometry(0.62, 28, 20),
+        glowMat(color, 0.22)
+      );
+
+      const core = new THREE.Mesh(
+        new THREE.SphereGeometry(0.34, 28, 20),
+        glowMat(color, 0.92)
+      );
+
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.48, 0.018, 8, 48),
+        glowMat(color, 0.76)
+      );
+
+      ring.rotation.x = 0.7;
+      group.add(aura, core, ring);
+      group.position.set(x, centerY, centerZ);
+      g.add(group);
+
+      return { group, aura, core, ring };
+    };
+
+    // BLUE + RED ENERGY
+    C.blue = makeChargeOrb(0x368cff, H.x - 1.25);
+    C.red = makeChargeOrb(0xff315d, H.x + 1.25);
+
+    // HOLLOW PURPLE PROJECTILE
+    C.shot = new THREE.Group();
+    C.shot.visible = false;
+    g.add(C.shot);
+
+    C.shotAura = new THREE.Mesh(
+      new THREE.SphereGeometry(0.94, 40, 32),
+      glowMat(0x9a32ff, 0.32)
+    );
+
+    C.shotMid = new THREE.Mesh(
+      new THREE.SphereGeometry(0.66, 36, 28),
+      glowMat(0x6e20ef, 0.62)
+    );
+
+    C.shotCore = new THREE.Mesh(
+      new THREE.SphereGeometry(0.34, 32, 24),
+      glowMat(0xf4eaff, 0.98)
+    );
+
+    C.shot.add(C.shotAura, C.shotMid, C.shotCore);
+
+    // ROTATING ENERGY RINGS
+    C.shotRings = [];
+
+    [
+      [1.02, 0.025, 0xb64cff],
+      [0.78, 0.016, 0x7d9dff],
+      [1.18, 0.012, 0xe4c4ff]
+    ].forEach(([radius, tube, color], i) => {
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(radius, tube, 8, 64),
+        glowMat(color, 0.76 - i * 0.12)
+      );
+
+      ring.rotation.set(
+        0.45 + i * 0.45,
+        0.25,
+        i * 0.75
+      );
+
+      C.shot.add(ring);
+      C.shotRings.push(ring);
+    });
+
+    // ENERGY TRAIL
+    C.trail = new THREE.Mesh(
+      new THREE.CylinderGeometry(
+        0.12, 0.46, 5.2, 28, 1, true
+      ),
+      glowMat(0x8b35ff, 0.25)
+    );
+
+    C.trail.rotation.x = Math.PI / 2;
+    C.trail.position.z = -2.65;
+    C.shot.add(C.trail);
+
+    C.innerTrail = new THREE.Mesh(
+      new THREE.CylinderGeometry(
+        0.045, 0.16, 4.5, 20, 1, true
+      ),
+      glowMat(0xdac6ff, 0.44)
+    );
+
+    C.innerTrail.rotation.x = Math.PI / 2;
+    C.innerTrail.position.z = -2.25;
+    C.shot.add(C.innerTrail);
+
+    // ELECTRIC FILAMENTS
+    C.arcs = [];
+
+    for (let i = 0; i < 8; i++) {
+      const line = new THREE.Line(
+        new THREE.BufferGeometry(),
+        new THREE.LineBasicMaterial({
+          color: i % 2 ? 0xb98aff : 0x9bbcff,
+          transparent: true,
+          opacity: 0.6,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+
+      line.frustumCulled = false;
+      g.add(line);
+      C.arcs.push(line);
+    }
+
+    // COURT SHOCKWAVES
+    C.floorWaves = [];
+
+    for (let i = 0; i < 3; i++) {
+      const wave = new THREE.Mesh(
+        new THREE.RingGeometry(0.72, 0.82, 72),
+        glowMat(i === 1 ? 0xa05aff : 0x8cbdff, 0)
+      );
+
+      wave.rotation.x = -Math.PI / 2;
+      wave.position.set(
+        H.x,
+        0.045 + i * 0.003,
+        H.z + 5.2
+      );
+
+      g.add(wave);
+      C.floorWaves.push({
+        mesh: wave,
+        delay: 3.75 + i * 0.24
+      });
+    }
+
+    // PARTICLES
+    C.particles = wPool(C, 520, 0.19, true);
+    C.acc = 0;
+    C.arcAcc = 0;
+    C.hit = false;
+
+    // DYNAMIC LIGHTING
+    C.lightPurple = new THREE.PointLight(
+      0x943cff, 0, 18, 2
+    );
+
+    C.lightBlue = new THREE.PointLight(
+      0x579cff, 0, 12, 2
+    );
+
+    C.lightRed = new THREE.PointLight(
+      0xff456d, 0, 12, 2
+    );
+
+    g.add(C.lightPurple, C.lightBlue, C.lightRed);
+
+    // TITLE
+    C.title = wOverlay(
+      C,
+      'opacity:0;display:flex;align-items:center;' +
+      'justify-content:center;flex-direction:column;' +
+      'text-align:center;font:900 clamp(38px,8vw,94px)' +
+      ' Impact,system-ui,sans-serif;letter-spacing:7px;' +
+      'color:#f2e7ff;text-shadow:0 0 12px #d7a5ff,' +
+      '0 0 34px #873cff,0 5px 18px #000'
+    );
+
+    C.title.innerHTML =
+      '<div>HOLLOW PURPLE</div>' +
+      '<div style="font:800 clamp(10px,1.8vw,17px) ' +
+      'system-ui,sans-serif;letter-spacing:6px;' +
+      'color:#d9ceff;margin-top:8px">' +
+      'IMAGINARY MASS</div>';
+
+    // HIDE NORMAL BALL DURING CUTSCENE
+    const ballRef = ball;
+    const wasBallVisible = ballRef ? ballRef.visible : false;
+
+    if (ballRef) ballRef.visible = false;
+
+    const originalEnd = C.onEnd;
+
+    C.onEnd = () => {
+      try {
+        if (originalEnd) originalEnd();
+      } finally {
+        if (ballRef) ballRef.visible = wasBallVisible;
+      }
+    };
+
+    // SOUND
+    const A = C.aud = mkAud();
+
+    if (A) {
+      aTone(A, 54, 0.08, 1.1, 'sine', 0.09, 34);
+      aTone(A, 92, 0.35, 0.85, 'triangle', 0.045, 160);
+      aTone(A, 67, 1.0, 0.8, 'sawtooth', 0.035, 48);
+      aNoise(A, 1.7, 0.28, 0.15, 2400, 180, 'lowpass');
+      aTone(A, 42, 2.05, 0.9, 'sine', 0.28, 27);
+      aNoise(A, 2.05, 0.55, 0.22, 3600, 140, 'lowpass');
+      aTone(A, 110, 2.18, 0.65, 'sine', 0.035, 220);
+    }
+
+    // CINEMATIC CAMERA
+    wCam(C, t => {
+      const travel = sm(cl((t - 1.8) / 2.25, 0, 1));
+
+      const tx = H.x;
+      const ty = centerY;
+      const tz = H.z + 0.2 + travel * 7.0;
+
+      return [
+        H.x + 2.3,
+        centerY + 1.4,
+        tz + 9.3,
+        tx, ty, tz,
+        lp(58, 48, sm(cl(t / 1.3, 0, 1))),
+        wBl(t, 0, 7.25, 0.8, 0.9)
+      ];
+    });
+  },
+
+  tick(C, dt) {
+    const t = C.t;
+
+    const fade =
+      1 - sm(cl((t - 7.05) / 0.75, 0, 1));
+
+    const merge = sm(cl((t - 0.28) / 1.12, 0, 1));
+    const launch = sm(cl((t - 1.72) / 0.48, 0, 1));
+    const travel = sm(cl((t - 1.9) / 2.3, 0, 1));
+    const impact = sm(cl((t - 4.05) / 0.28, 0, 1));
+
+    // BLUE AND RED CONVERGE
+    C.blue.group.position.set(
+      H.x - 1.25 + 1.02 * merge,
+      C.blue.group.position.y +
+        Math.sin(t * 9) * dt * 0.025,
+      H.z - 0.55
+    );
+
+    C.red.group.position.set(
+      H.x + 1.25 - 1.02 * merge,
+      C.red.group.position.y -
+        Math.sin(t * 9) * dt * 0.025,
+      H.z - 0.55
+    );
+
+    [C.blue, C.red].forEach((orb, i) => {
+      orb.group.scale.setScalar(1 - merge * 0.48);
+      orb.group.rotation.y += dt * (i ? -1.8 : 1.8);
+      orb.ring.rotation.z += dt * (i ? -2.1 : 2.1);
+      orb.aura.material.opacity =
+        fade * (0.22 + 0.12 * Math.sin(t * 8));
+      orb.core.material.opacity =
+        fade * (0.9 - merge * 0.55);
+    });
+
+    // PURPLE ENERGY FORMS AND FIRES
+    C.shot.visible = t > 1.22 && t < 6.9;
+
+    const shotZ = H.z + 0.25 + travel * 7.15;
+    const shotY = C.portalY;
+
+    C.shot.position.set(H.x, shotY, shotZ);
+
+    const chargeScale = sm(cl((t - 1.18) / 0.42, 0, 1));
+    const impactScale = 1 + impact * 0.72;
+
+    C.shot.scale.setScalar(
+      (0.26 + launch * 0.88) * impactScale
+    );
+
+    C.shot.rotation.z += dt * 0.5;
+    C.shot.rotation.x = Math.sin(t * 2.8) * 0.08;
+
+    C.shotAura.material.opacity =
+      fade * (0.18 + chargeScale * 0.25);
+
+    C.shotMid.material.opacity =
+      fade * (0.24 + chargeScale * 0.48);
+
+    C.shotCore.material.opacity =
+      fade * chargeScale;
+
+    C.trail.material.opacity =
+      fade * launch * (0.14 + 0.13 * Math.sin(t * 11));
+
+    C.innerTrail.material.opacity =
+      fade * launch * 0.42;
+
+    C.shotRings.forEach((ring, i) => {
+      ring.rotation.z += dt * (i % 2 ? -1.8 : 1.45);
+      ring.rotation.y += dt * (i % 2 ? 1.2 : -0.9);
+      ring.material.opacity =
+        fade * (0.35 + chargeScale * 0.4);
+    });
+
+    // LIGHTING FOLLOWS THE ENERGY
+    C.lightBlue.position.set(
+      H.x - 0.9 + merge * 0.9,
+      shotY,
+      H.z - 0.4
+    );
+
+    C.lightRed.position.set(
+      H.x + 0.9 - merge * 0.9,
+      shotY,
+      H.z - 0.4
+    );
+
+    C.lightPurple.position.copy(C.shot.position);
+
+    C.lightBlue.intensity = fade * (1 - merge) * 3.5;
+    C.lightRed.intensity = fade * (1 - merge) * 3.5;
+
+    C.lightPurple.intensity =
+      fade * (chargeScale * 4 + impact * 5);
+
+    // ELECTRICAL ARCS
+    C.arcAcc += dt;
+
+    if (C.arcAcc > 0.055) {
+      C.arcAcc = 0;
+
+      C.arcs.forEach((line, i) => {
+        const points = [];
+
+        const angle =
+          t * (i % 2 ? -2.2 : 2.2) +
+          i * Math.PI / 4;
+
+        for (let j = 0; j <= 5; j++) {
+          const u = j / 5;
+          const a = angle + (Math.random() - 0.5) * 0.24;
+          const r = 0.48 + u * (0.45 + Math.random() * 0.08);
+
+          points.push(V3(
+            H.x + Math.cos(a) * r,
+            shotY + Math.sin(a) * r,
+            shotZ + (Math.random() - 0.5) * 0.24
+          ));
+        }
+
+        line.geometry.setFromPoints(points);
+
+        line.material.opacity =
+          fade * (0.2 + Math.random() * 0.5) * launch;
+      });
+    }
+
+    // PARTICLE WAKE
+    C.particles.tick(dt, -0.18, 1.9);
+    C.acc += dt;
+
+    if (C.acc > 0.045 && t > 1.35 && t < 5.9) {
+      C.acc = 0;
+
+      C.particles.burst(
+        H.x, shotY, shotZ - 0.4,
+        11, 2.35, 0.5, 0.9,
+        [0xb879ff, 0x8b9dff, 0xf1e5ff, 0x7026df],
+        0.78
+      );
+    }
+
+    // SHOCKWAVES
+    C.floorWaves.forEach(w => {
+      const age = t - w.delay;
+      const p = cl(age / 1.75, 0, 1);
+
+      w.mesh.scale.setScalar(
+        age < 0 ? 0.001 : 0.001 + p * 8.2
+      );
+
+      w.mesh.material.opacity =
+        age < 0 ? 0 : fade * 0.42 * (1 - p);
+    });
+
+    // ARENA DARKENING
+    const dim =
+      sm(cl(t / 0.55, 0, 1)) *
+      (1 - sm(cl((t - 6.75) / 0.8, 0, 1)));
+
+    SKY.material.color.setRGB(
+      1 - dim * 0.67,
+      1 - dim * 0.78,
+      1 - dim * 0.32
+    );
+
+    HEMI.intensity = lp(HEMI.intensity, 0.24, dim * 0.7);
+    SUN.intensity = lp(SUN.intensity, 0.18, dim * 0.7);
+
+    S.fog.color.setHex(0x160b27);
+    S.fog.near = lp(C.fog0[1], 6, dim * 0.4);
+    S.fog.far = lp(C.fog0[2], 54, dim * 0.4);
+
+    // TITLE APPEARS
+    C.title.style.opacity = String(
+      sm(cl((t - 2.35) / 0.35, 0, 1)) *
+      (1 - sm(cl((t - 6.15) / 0.55, 0, 1)))
+    );
+
+    // FINAL IMPACT
+    if (!C.hit && t > 4.08) {
+      C.hit = true;
+      SHK = Math.max(SHK, 0.9);
+      flashScreen('nv');
+    }
+  }
+};
+
+// ==============================================
+// ARCHANGEL — CELESTIAL RARITY REVEAL
+// ==============================================
+
+EFFS.archangel = [
+  'Archangel',
+  75000,
+  'Cutscene · A celestial guardian descends over the court'
+];
+
+WFX.archangel = {
+  setup(C) {
+    wInit(C, 9.4);
+
+    const g = C.g;
+    const x = H.x;
+    const y = RIM + 0.68;
+    const z = H.z - 1.05;
+    C.portalY = y;
+
+    C.skyBase = SKY.material.color.clone();
+    C.hemiBase = HEMI.color.clone();
+    C.sunBase = SUN.color.clone();
+    C.hemiIntensity = HEMI.intensity;
+    C.sunIntensity = SUN.intensity;
+
+    const glow = (color, opacity) => new THREE.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false
+    });
+
+    const ivory = new THREE.MeshStandardMaterial({
+      color: 0xfff4d8,
+      emissive: 0xffd77c,
+      emissiveIntensity: 0.42,
+      metalness: 0.16,
+      roughness: 0.38
+    });
+
+    const gold = new THREE.MeshStandardMaterial({
+      color: 0xffd77c,
+      emissive: 0xffa928,
+      emissiveIntensity: 0.7,
+      metalness: 0.78,
+      roughness: 0.24
+    });
+
+    // CELESTIAL GUARDIAN
+    C.angel = new THREE.Group();
+    C.angel.position.set(x, y, z);
+    g.add(C.angel);
+
+    const robe = new THREE.Mesh(
+      new THREE.ConeGeometry(0.43, 1.12, 18),
+      ivory
+    );
+
+    robe.position.y = -0.43;
+    robe.scale.set(1, 1, 0.48);
+    C.angel.add(robe);
+
+    const chest = new THREE.Mesh(
+      new THREE.SphereGeometry(0.27, 20, 16),
+      ivory
+    );
+
+    chest.position.y = 0.18;
+    chest.scale.set(0.82, 1.12, 0.48);
+    C.angel.add(chest);
+
+    const head = new THREE.Mesh(
+      new THREE.SphereGeometry(0.19, 20, 16),
+      glow(0xfff8df, 0.98)
+    );
+
+    head.position.y = 0.76;
+    C.angel.add(head);
+
+    // ANGEL WINGS
+    const featherGeo = new THREE.SphereGeometry(0.5, 12, 10);
+
+    const featherMats = [
+      ivory,
+      new THREE.MeshStandardMaterial({
+        color: 0xffe8b7,
+        emissive: 0xffc65b,
+        emissiveIntensity: 0.3,
+        roughness: 0.42
+      }),
+      new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: 0xffedc4,
+        emissiveIntensity: 0.22,
+        roughness: 0.48
+      })
+    ];
+
+    C.wings = [];
+
+    [-1, 1].forEach(side => {
+      const wing = new THREE.Group();
+
+      wing.position.set(side * 0.22, 0.27, -0.06);
+      C.angel.add(wing);
+
+      for (let i = 0; i < 13; i++) {
+        const u = i / 12;
+        const angle = 0.12 + u * 1.08;
+        const a = side < 0 ? Math.PI - angle : angle;
+        const length = 0.78 + Math.sin(u * Math.PI) * 0.86;
+
+        const feather = new THREE.Mesh(
+          featherGeo,
+          featherMats[i % featherMats.length]
+        );
+
+        feather.scale.set(0.135, length, 0.052);
+
+        feather.position.set(
+          Math.cos(a) * length * 0.43,
+          Math.sin(a) * length * 0.43,
+          -i * 0.012
+        );
+
+        feather.rotation.z = a - Math.PI / 2;
+        wing.add(feather);
+      }
+
+      C.wings.push({ group: wing, side });
+    });
+
+    // GOLDEN HALO
+    C.halo = new THREE.Group();
+    C.halo.position.set(0, 1.06, -0.08);
+    C.angel.add(C.halo);
+
+    const haloRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.73, 0.035, 12, 80),
+      gold
+    );
+
+    C.halo.add(haloRing);
+
+    const haloInner = new THREE.Mesh(
+      new THREE.TorusGeometry(0.57, 0.012, 8, 64),
+      glow(0xfff0c5, 0.72)
+    );
+
+    C.halo.add(haloInner);
+
+    for (let i = 0; i < 16; i++) {
+      const a = i / 16 * Math.PI * 2;
+
+      const ray = new THREE.Mesh(
+        new THREE.BoxGeometry(
+          0.018,
+          i % 2 ? 0.22 : 0.34,
+          0.018
+        ),
+        glow(0xffe4a5, 0.78)
+      );
+
+      ray.position.set(
+        Math.cos(a) * 0.91,
+        Math.sin(a) * 0.91,
+        0
+      );
+
+      ray.rotation.z = a;
+      C.halo.add(ray);
+    }
+
+    // HEAVENLY LIGHT BEAM
+    C.beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(
+        0.28, 1.55, 13, 32, 1, true
+      ),
+      glow(0xffedc1, 0)
+    );
+
+    C.beam.position.set(x, y + 3.2, z - 0.22);
+    g.add(C.beam);
+
+    C.beamCore = new THREE.Mesh(
+      new THREE.CylinderGeometry(
+        0.08, 0.48, 12.5, 24, 1, true
+      ),
+      glow(0xffffff, 0)
+    );
+
+    C.beamCore.position.copy(C.beam.position);
+    g.add(C.beamCore);
+
+    // CELESTIAL FLOOR SIGIL
+    C.sigil = new THREE.Group();
+    C.sigil.position.set(x, 0.035, H.z + 1.05);
+    g.add(C.sigil);
+
+    C.sigilRings = [];
+
+    [1.15, 1.55, 2.05, 2.42].forEach((radius, i) => {
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(radius, radius + 0.022, 96),
+        glow(i % 2 ? 0xffd47a : 0xfff0c7, 0)
+      );
+
+      ring.rotation.x = -Math.PI / 2;
+      C.sigil.add(ring);
+      C.sigilRings.push(ring);
+    });
+
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * Math.PI * 2;
+
+      const marker = new THREE.Mesh(
+        new THREE.BoxGeometry(0.035, 0.025, 0.36),
+        glow(0xffe6a8, 0)
+      );
+
+      marker.position.set(
+        Math.cos(a) * 1.78,
+        0.012,
+        Math.sin(a) * 1.78
+      );
+
+      marker.rotation.y = -a;
+      C.sigil.add(marker);
+    }
+
+    // EXPANDING FLOOR WAVES
+    C.waves = [];
+
+    for (let i = 0; i < 3; i++) {
+      const wave = new THREE.Mesh(
+        new THREE.RingGeometry(0.68, 0.77, 80),
+        glow(i === 1 ? 0xffd47a : 0xffffff, 0)
+      );
+
+      wave.rotation.x = -Math.PI / 2;
+
+      wave.position.set(
+        x,
+        0.055 + i * 0.003,
+        H.z + 1.05
+      );
+
+      g.add(wave);
+
+      C.waves.push({
+        mesh: wave,
+        delay: 4.15 + i * 0.34
+      });
+    }
+
+    // FLOATING CELESTIAL PARTICLES
+    C.stars = wPool(C, 760, 0.19, true);
+    C.dust = wPool(C, 260, 0.12, true);
+    C.spawn = 0;
+
+    // LOCAL LIGHTING
+    C.light = new THREE.PointLight(
+      0xffdf9b, 0, 25, 2
+    );
+
+    C.light.position.set(x, y + 1.2, z + 0.7);
+
+    C.fill = new THREE.PointLight(
+      0xffffff, 0, 15, 2
+    );
+
+    C.fill.position.set(x, 1.2, H.z + 2.0);
+
+    g.add(C.light, C.fill);
+
+    // RARITY REVEAL TEXT
+    C.title = wOverlay(
+      C,
+      'position:fixed;inset:0;z-index:30;pointer-events:none;' +
+      'opacity:0;display:flex;align-items:center;' +
+      'justify-content:center;flex-direction:column;' +
+      'text-align:center;font:900 clamp(40px,9vw,112px)' +
+      ' Georgia,serif;letter-spacing:9px;color:#fff5d6;' +
+      'text-shadow:0 0 14px #fff2c6,0 0 38px #ffc45b,' +
+      '0 0 78px #d18b32,0 6px 18px #000'
+    );
+
+    C.title.innerHTML =
+      '<div style="font:700 clamp(10px,1.8vw,18px) system-ui;' +
+      'letter-spacing:11px;color:#ffe7ae;margin-bottom:13px">' +
+      '✦ CELESTIAL AURA ✦</div>' +
+      '<div>ARCHANGEL</div>' +
+      '<div style="font:800 clamp(10px,1.7vw,17px) system-ui;' +
+      'letter-spacing:8px;color:#fff;margin-top:15px">' +
+      'THE HEAVENS HAVE ANSWERED</div>';
+
+    // RESTORE THE BALL AFTER THE CUTSCENE
+    const ballWasVisible = ball ? ball.visible : false;
+
+    if (ball) ball.visible = false;
+
+    C.extra = () => {
+      if (ball) ball.visible = ballWasVisible;
+    };
+
+    // CELESTIAL SOUNDTRACK
+    const A = C.aud = mkAud();
+
+    if (A) {
+      aTone(A, 55, 0.05, 2.8, 'sine', 0.075, 82);
+      aTone(A, mid(72), 0.45, 1.8, 'sine', 0.055);
+      aTone(A, mid(79), 0.85, 1.8, 'sine', 0.05);
+      aTone(A, mid(84), 1.25, 2.1, 'triangle', 0.045);
+      aTone(A, mid(88), 3.45, 2.0, 'sine', 0.065);
+      aTone(A, mid(91), 3.72, 2.4, 'sine', 0.05);
+      aNoise(A, 4.0, 0.48, 0.12, 3200, 800, 'lowpass');
+      aTone(A, 48, 4.05, 0.85, 'sine', 0.23, 30);
+    }
+
+    // CINEMATIC CAMERA
+    wCam(C, t => {
+      const reveal = sm(cl((t - 1.0) / 2.1, 0, 1));
+      const wide = sm(cl((t - 6.8) / 1.2, 0, 1));
+
+      return [
+        H.x + lp(3.5, 0.7, reveal),
+        y + lp(2.5, 1.35, reveal) + wide * 0.45,
+        H.z + lp(12.5, 10.2, reveal) + wide * 3.2,
+        H.x,
+        y + 0.15,
+        H.z - 0.35,
+        lp(57, 45, reveal),
+        wBl(t, 0, 8.4, 0.9, 0.9)
+      ];
+    });
+  },
+
+  tick(C, dt) {
+    const t = C.t;
+
+    const fade =
+      1 - sm(cl((t - 8.35) / 0.95, 0, 1));
+
+    const build = sm(cl(t / 1.55, 0, 1));
+    const unfold = sm(cl((t - 1.05) / 1.8, 0, 1));
+    const descent = sm(cl((t - 2.15) / 1.0, 0, 1));
+    const dim = sm(cl(t / 0.75, 0, 1)) * fade;
+
+    // CELESTIAL ATMOSPHERE
+    SKY.material.color.copy(C.skyBase).lerp(
+      new THREE.Color(0xffe9bd),
+      dim * 0.62
+    );
+
+    HEMI.color.copy(C.hemiBase).lerp(
+      new THREE.Color(0xffe6b8),
+      dim * 0.72
+    );
+
+    SUN.color.copy(C.sunBase).lerp(
+      new THREE.Color(0xffd78a),
+      dim * 0.8
+    );
+
+    HEMI.intensity = lp(C.hemiIntensity, 0.3, dim);
+    SUN.intensity = lp(C.sunIntensity, 0.34, dim);
+
+    S.fog.color.setRGB(
+      lp(0.80, 0.96, dim),
+      lp(0.84, 0.79, dim),
+      lp(0.92, 0.56, dim)
+    );
+
+    S.fog.near = lp(C.fog0[1], 7, dim);
+    S.fog.far = lp(C.fog0[2], 52, dim);
+
+    // GUARDIAN DESCENDS
+    C.angel.scale.setScalar(0.08 + build * 0.92);
+
+    C.angel.position.y =
+      C.portalY + Math.sin(t * 1.2) * 0.055;
+
+    // WINGS OPEN
+    C.wings.forEach(w => {
+      w.group.scale.set(unfold, unfold, 1);
+      w.group.rotation.z =
+        -w.side * (1 - unfold) * 0.34;
+    });
+
+    // HALO ROTATES
+    C.halo.rotation.z += dt * 0.26;
+
+    C.halo.scale.setScalar(
+      0.94 + Math.sin(t * 2.1) * 0.035
+    );
+
+    // LIGHT DESCENDS
+    C.beam.material.opacity = fade * descent * 0.15;
+    C.beamCore.material.opacity = fade * descent * 0.26;
+    C.beam.scale.y = 0.55 + descent * 0.45;
+
+    // SIGIL DRAWS ITSELF
+    C.sigil.scale.setScalar(0.2 + build * 0.8);
+
+    C.sigilRings.forEach((ring, i) => {
+      ring.material.opacity =
+        fade * (0.12 + build * 0.48);
+
+      ring.rotation.z +=
+        dt * (i % 2 ? -0.055 : 0.07);
+    });
+
+    C.sigil.children.slice(4).forEach(marker => {
+      marker.material.opacity = fade * build * 0.8;
+    });
+
+    // LIGHTING
+    C.light.intensity =
+      fade * (0.5 + descent * 5.5 + Math.sin(t * 4) * 0.3);
+
+    C.fill.intensity =
+      fade * (descent * 2.6 + Math.sin(t * 3) * 0.2);
+
+    // FLOATING STARS
+    C.stars.tick(dt, -0.12, 0.75);
+    C.dust.tick(dt, -0.04, 1.25);
+
+    C.spawn += dt;
+
+    if (C.spawn > 0.075 && t < 8.0) {
+      C.spawn = 0;
+
+      const side = Math.random() < 0.5 ? -1 : 1;
+
+      C.stars.burst(
+        H.x + side * (0.45 + Math.random() * 1.5),
+        C.portalY + Math.random() * 1.7,
+        H.z - 0.9,
+        8, 1.9, 1.5, 2.0,
+        [0xffffff, 0xffe5a5, 0xffc75c, 0xd9c4ff],
+        0.8
+      );
+
+      C.dust.burst(
+        H.x, 0.1, H.z + 1.0,
+        4, 1.1, 0.8, 1.4,
+        [0xffdf9b, 0xffffff],
+        1.8
+      );
+    }
+
+    // FLOOR SHOCKWAVES
+    C.waves.forEach(w => {
+      const age = t - w.delay;
+      const p = cl(age / 2.35, 0, 1);
+
+      w.mesh.scale.setScalar(
+        age < 0 ? 0.001 : 0.001 + p * 8.5
+      );
+
+      w.mesh.material.opacity =
+        age < 0 ? 0 : fade * 0.42 * (1 - p);
+    });
+
+    // RARITY TEXT REVEAL
+    C.title.style.opacity = String(
+      sm(cl((t - 3.75) / 0.55, 0, 1)) *
+      (1 - sm(cl((t - 7.65) / 0.65, 0, 1))
+    );
+
+    // FINAL DIVINE FLASH
+    if (!C.hit && t > 4.05) {
+      C.hit = true;
+
+      SHK = Math.max(SHK, 0.78);
+      flashScreen('nv');
+
+      C.stars.burst(
+        H.x, C.portalY, H.z - 0.7,
+        100, 4.4, 3.7, 2.8,
+        [0xffffff, 0xffe5a5, 0xffc75c, 0xe4d5ff],
+        2.2
+      );
+    }
+  }
+};
+  
+// ==============================================
+// SUPER SAIYAN POWER-UP — CELEBRATION
+// ==============================================
+Object.assign(CELS, {
+  saiyan: ['Super Saiyan Power-Up', 2500]
+});
+CEL2D.saiyan = 4.6;
+
+// Raise both arms as the player gathers and releases energy.
+const _saiyanArmBase = celArm;
+celArm = function(q, i, s) {
+  if (q.cel && q.cel.id === 'saiyan') {
+    const u = cl(q.cel.t / q.cel.D, 0, 1);
+    const rise = sm(cl((u - 0.12) / 0.62, 0, 1));
+    const lift = lp(0.24, 1.03, rise);
+    const pulse = Math.sin(q.cel.t * 5 + i * Math.PI) * 0.025;
+    return [s * lp(0.36, 0.27, rise), lift + pulse, lp(0.42, 0.09, rise)];
+  }
+  return _saiyanArmBase(q, i, s);
+};
+
+function makeSaiyanCelebration(q) {
+  const group = new THREE.Group();
+  group.visible = false;
+  q.g.add(group);
+
+  const glow = (color, opacity) => new THREE.MeshBasicMaterial({
+    color,
+    transparent: true,
+    opacity,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    fog: false
+  });
+
+  // Layered golden aura around the full player model.
+  const aura = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.25, 0.76, 2.55, 32, 1, true),
+    glow(0xffc52e, 0.12)
+  );
+  aura.position.y = 1.18;
+  group.add(aura);
+
+  const innerAura = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.12, 0.43, 2.25, 28, 1, true),
+    glow(0xfff3a0, 0.13)
+  );
+  innerAura.position.y = 1.15;
+  group.add(innerAura);
+
+  const coreGlow = new THREE.Mesh(
+    new THREE.SphereGeometry(0.65, 24, 18),
+    glow(0xffe16b, 0.10)
+  );
+  coreGlow.position.y = 1.05;
+  coreGlow.scale.set(0.92, 1.65, 0.74);
+  group.add(coreGlow);
+
+  // Rotating energy rings at the player's feet and waist.
+  const rings = [];
+  [
+    { radius: 0.66, tube: 0.025, y: 0.09, color: 0xffd34e },
+    { radius: 0.91, tube: 0.014, y: 0.19, color: 0xfff3a0 },
+    { radius: 0.56, tube: 0.018, y: 1.12, color: 0xffb82c }
+  ].forEach((v, i) => {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(v.radius, v.tube, 8, 56),
+      glow(v.color, 0.42)
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = v.y;
+    group.add(ring);
+    rings.push(ring);
+  });
+
+  // Flames that flicker upward around the aura.
+  const flames = [];
+  for (let i = 0; i < 12; i++) {
+    const angle = i / 12 * Math.PI * 2;
+    const mesh = new THREE.Mesh(
+      new THREE.ConeGeometry(0.105, 0.66 + (i % 3) * 0.12, 7),
+      glow(i % 3 === 0 ? 0xfff4a5 : 0xffc02f, 0.40)
+    );
+    mesh.position.set(
+      Math.cos(angle) * (0.48 + (i % 2) * 0.09),
+      0.43 + (i % 4) * 0.34,
+      Math.sin(angle) * (0.43 + (i % 2) * 0.08)
+    );
+    mesh.rotation.z = Math.cos(angle) * 0.25;
+    mesh.rotation.x = Math.sin(angle) * 0.20;
+    group.add(mesh);
+    flames.push({ mesh, angle, phase: i * 0.8 });
+  }
+
+  // Jagged electrical arcs wrapping around the character.
+  const arcs = [];
+  for (let i = 0; i < 5; i++) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position',
+      new THREE.BufferAttribute(new Float32Array(7 * 3), 3)
+    );
+    const line = new THREE.Line(
+      geometry,
+      new THREE.LineBasicMaterial({
+        color: i % 2 ? 0xfff8c7 : 0xffc52e,
+        transparent: true,
+        opacity: 0.65,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    line.frustumCulled = false;
+    group.add(line);
+    arcs.push(line);
+  }
+
+  // Small orbiting sparks.
+  const sparks = [];
+  for (let i = 0; i < 18; i++) {
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.035 + (i % 3) * 0.012, 8, 8),
+      glow(i % 3 ? 0xffd94d : 0xffffff, 0.9)
+    );
+    group.add(mesh);
+    sparks.push({ mesh, angle: i / 18 * Math.PI * 2, phase: i * 0.72 });
+  }
+
+  // One pressure ring expands across the floor at the power-up peak.
+  const wave = new THREE.Mesh(
+    new THREE.RingGeometry(0.55, 0.67, 72),
+    glow(0xffe58a, 0)
+  );
+  wave.rotation.x = -Math.PI / 2;
+  wave.position.y = 0.045;
+  group.add(wave);
+
+  const light = new THREE.PointLight(0xffc83d, 0, 8, 2);
+  light.position.set(0, 1.15, 0);
+  group.add(light);
+
+  // Billboard title floats over the player during the reveal.
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 112;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.font = '900 64px Impact, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = '#4b2600';
+  ctx.fillStyle = '#fff0a0';
+  ctx.shadowColor = '#ffbd24';
+  ctx.shadowBlur = 22;
+  ctx.strokeText('SUPER SAIYAN', 256, 76);
+  ctx.fillText('SUPER SAIYAN', 256, 76);
+  const texture = new THREE.CanvasTexture(canvas);
+  const title = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: texture,
+    transparent: true,
+    depthWrite: false,
+    fog: false
+  }));
+  title.position.set(0, 2.72, 0);
+  title.scale.set(2.15, 0.47, 1);
+  group.add(title);
+
+  return { group, aura, innerAura, coreGlow, rings, flames, arcs, sparks, wave, light, title };
+}
+
+// Add/update the aura alongside the game's existing character pose.
+const _saiyanPoseBase = poseBody;
+poseBody = function(q, dt, opponent) {
+  _saiyanPoseBase(q, dt, opponent);
+
+  if (!q.cel || q.cel.id !== 'saiyan') {
+    if (q._saiyanFx) q._saiyanFx.group.visible = false;
+    return;
+  }
+
+  if (!q._saiyanFx) q._saiyanFx = makeSaiyanCelebration(q);
+  const fx = q._saiyanFx;
+  fx.group.visible = true;
+
+  const u = cl(q.cel.t / q.cel.D, 0, 1);
+  const charge = sm(cl(u / 0.64, 0, 1));
+  const release = sm(cl((u - 0.57) / 0.18, 0, 1));
+  const fade = 1 - sm(cl((u - 0.87) / 0.13, 0, 1));
+  const pulse = 0.5 + 0.5 * Math.sin(q.cel.t * 13);
+
+  // Crouch into the charge, then rise as the aura erupts.
+  const crouch = 1 - sm(cl(u / 0.42, 0, 1));
+  q.hips.position.y -= crouch * 0.045;
+  q.body.position.y += Math.sin(q.cel.t * 8) * 0.024 * charge + release * 0.09;
+  q.torso.rotation.x += crouch * 0.07;
+
+  fx.aura.material.opacity = fade * (0.035 + charge * 0.105 + release * 0.045);
+  fx.innerAura.material.opacity = fade * (0.025 + charge * 0.12 + release * 0.07);
+  fx.coreGlow.material.opacity = fade * (0.045 + charge * 0.13 + pulse * release * 0.07);
+  fx.aura.scale.set(0.88 + charge * 0.18, 1, 0.88 + charge * 0.18);
+  fx.coreGlow.scale.set(0.92 + pulse * 0.10, 1.65 + charge * 0.12, 0.74 + pulse * 0.08);
+
+  fx.rings.forEach((ring, i) => {
+    ring.rotation.z += dt * (i === 1 ? -1.2 : 1.0 + i * 0.25);
+    ring.material.opacity = fade * (0.16 + charge * 0.35 + release * 0.18);
+    ring.scale.setScalar(1 + Math.sin(q.cel.t * 5 + i) * 0.025);
+  });
+
+  fx.flames.forEach(f => {
+    const flicker = 0.78 + 0.22 * Math.sin(q.cel.t * 12 + f.phase);
+    f.mesh.position.x = Math.cos(f.angle + q.cel.t * 0.35) * (0.48 + charge * 0.12);
+    f.mesh.position.z = Math.sin(f.angle + q.cel.t * 0.35) * (0.43 + charge * 0.12);
+    f.mesh.scale.set(1, (0.35 + charge * 0.9) * flicker, 1);
+    f.mesh.material.opacity = fade * (0.12 + charge * 0.43 + release * 0.16);
+  });
+
+  fx.arcs.forEach((line, i) => {
+    const base = q.cel.t * (i % 2 ? -3.2 : 3.2) + i * 1.25;
+    const positions = line.geometry.attributes.position;
+
+    for (let j = 0; j <= 6; j++) {
+      const angle = base + j * 0.34 + (Math.random() - 0.5) * 0.20;
+      const radius = 0.48 + Math.random() * 0.30;
+
+      positions.setXYZ(
+        j,
+        Math.cos(angle) * radius,
+        0.20 + j * 0.29,
+        Math.sin(angle) * radius
+      );
+    }
+
+    positions.needsUpdate = true;
+    line.material.opacity = fade * charge * (0.12 + Math.random() * 0.66);
+  });
+
+  fx.sparks.forEach(s => {
+    const a = s.angle + q.cel.t * (s.phase % 2 ? 1.9 : -1.55);
+    const radius = 0.58 + 0.20 * Math.sin(q.cel.t * 5 + s.phase);
+
+    s.mesh.position.set(
+      Math.cos(a) * radius,
+      0.25 + (s.phase % 4) * 0.36 + Math.sin(q.cel.t * 6 + s.phase) * 0.12,
+      Math.sin(a) * radius
+    );
+
+    s.mesh.scale.setScalar(0.35 + charge * 0.8 + release * 0.5);
+    s.mesh.material.opacity = fade * (0.18 + charge * 0.75);
+  });
+
+  const waveProgress = sm(cl((u - 0.62) / 0.25, 0, 1));
+  fx.wave.scale.setScalar(0.12 + waveProgress * 3.6);
+  fx.wave.material.opacity = u < 0.62 ? 0 : fade * 0.72 * (1 - waveProgress);
+
+  fx.light.intensity = fade * (0.4 + charge * 2.5 + release * 3.5 + pulse * charge);
+  fx.title.material.opacity = fade * sm(cl((u - 0.62) / 0.12, 0, 1));
+  fx.title.scale.set(2.15 + release * 0.18, 0.47 + release * 0.04, 1);
+};
+
+// The normal match celebration is shorter than showcase previews; extend this one.
+const _saiyanMakeBase = onMake;
+onMake = function(f) {
+  _saiyanMakeBase(f);
+
+  if (f && f.by && f.by.cel && f.by.cel.id === 'saiyan') {
+    f.by.cel.D = CEL2D.saiyan;
+  }
+};
+
+                                                                                                                     

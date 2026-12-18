@@ -12,7 +12,7 @@ const H={x:0,z:-6.2},RIM=3.05,R3=6.75,WIN=11,DUR=.5,SR=1.75;
 let R,S,CAM,P=[],ball,keys={},cy=0,cp=.25,running=false,paused=false,last=0,loose=null,flight=null,score=[0,0],t=0,ready=false,raf=0,togSpr=false,lastUnlock=0,mt;
 let NET=null,JN=null,pairing=false,OPP='BOT';
 let ISMOD=false,PCUR='menu',PRAW={},LASTSC=null,LASTNET=false,PQ=0,FXL=[],PRES={},NAMES={},INTRO=0,curInv=null,lastLog='',FACE=null,FLOORM=null,FT=null,chk=null,SHK=0,CUT=null,BF=null,BANIM=null,CR=null,GRASS=null,TREES=null,CITY=null,SEA=null,ARENA=null,bfT=null;
-const VER=2026121810;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
+const VER=2026121811;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
 let GT=0,ending=false;const ADM={frzUntil:0,fly:false,acc:-1,first:0,dis:{shots:0,jump:0,steals:0,blocks:0,dribble:0}};// admin effects on the local player
 
 // ===== UI added by this script (settings, Esc menu, queue list) =====
@@ -476,16 +476,16 @@ function onEnd(v){if(!running)return;const w=v.w;
 // ===== WORLD =====
 const PAL=[0xe03030,0x2a55d0,0x20a050,0xe0a020,0x9040d0,0x20b0c0,0xe06020,0xd040a0],hexc=c=>'#'+c.toString(16).padStart(6,'0');
 function cols(a,b){const h=s=>{let x=0;for(const ch of s)x=(x*31+ch.charCodeAt(0))>>>0;return x%8};let i=h(a),j=h(b);if(i===j){if(a<b)j=(j+1)%8;else i=(i+1)%8}return[PAL[i],PAL[j]]}
-function tex(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const x=new THREE.CanvasTexture(c);x.anisotropy=8;return x}
+function tex(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const x=new THREE.CanvasTexture(c);x.anisotropy=LOWDEV()?2:8;return x}
 function init(){
-  R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;
+  R=new THREE.WebGLRenderer({canvas:$('c'),antialias:!LOWDEV(),powerPreference:'high-performance'});R.setPixelRatio(Math.min(devicePixelRatio,LOWDEV()?1:1.5));R.shadowMap.enabled=true;R.shadowMap.type=LOWDEV()?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;
   S=new THREE.Scene();S.fog=new THREE.Fog(0xcfe4f5,28,75);
   const skyT=tex(8,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#3d7fd1');gr.addColorStop(.5,'#9cc7ee');gr.addColorStop(.52,'#cfe4f5');gr.addColorStop(1,'#cfe4f5');g.fillStyle=gr;g.fillRect(0,0,w,h)});
   SKY=new THREE.Mesh(new THREE.SphereGeometry(70,24,16),new THREE.MeshBasicMaterial({map:skyT,side:THREE.BackSide,fog:false,depthWrite:false}));S.add(SKY);
   const grass=new THREE.Mesh(new THREE.PlaneGeometry(300,300),new THREE.MeshStandardMaterial({color:0x3f7a30,roughness:1}));grass.rotation.x=-Math.PI/2;grass.position.y=-.03;grass.receiveShadow=true;S.add(grass);GRASS=grass;TREES=new THREE.Group();S.add(TREES);
   for(let i=0;i<14;i++){const a=i/14*Math.PI*2+.2,r=15+Math.random()*8,tr=new THREE.Group(),k=new THREE.Mesh(new THREE.CylinderGeometry(.2,.3,2.2,8),new THREE.MeshStandardMaterial({color:0x5b3a1e})),l=new THREE.Mesh(new THREE.SphereGeometry(1.6+Math.random(),12,10),new THREE.MeshStandardMaterial({color:0x2f6b2f,roughness:1}));k.position.y=1.1;l.position.y=3.4;l.castShadow=k.castShadow=true;tr.add(k,l);tr.position.set(Math.cos(a)*r,0,Math.sin(a)*r+.5);TREES.add(tr)}
   CAM=new THREE.PerspectiveCamera(65,1,.1,100);
-  const L=new THREE.DirectionalLight(0xfff4e0,1.6);L.position.set(8,18,10);L.castShadow=true;L.shadow.mapSize.set(1024,1024);const sc=L.shadow.camera;sc.left=-12;sc.right=12;sc.top=12;sc.bottom=-12;sc.far=50;sc.updateProjectionMatrix();SUN=L;HEMI=new THREE.HemisphereLight(0xbfd9ff,0x4a6b3a,.9);S.add(L,HEMI);
+  const L=new THREE.DirectionalLight(0xfff4e0,1.6);L.position.set(8,18,10);L.castShadow=true;L.shadow.mapSize.set(LOWDEV()?512:1024,LOWDEV()?512:1024);const sc=L.shadow.camera;sc.left=-12;sc.right=12;sc.top=12;sc.bottom=-12;sc.far=50;sc.updateProjectionMatrix();SUN=L;HEMI=new THREE.HemisphereLight(0xbfd9ff,0x4a6b3a,.9);S.add(L,HEMI);
   const court=tex(512,512,(g,w,h)=>{g.fillStyle='#15151c';g.fillRect(0,0,w,h);for(let j=0;j<6000;j++){g.fillStyle=Math.random()<.5?'rgba(0,0,0,.12)':'rgba(255,255,255,.07)';g.fillRect(Math.random()*w,Math.random()*h,2,2)}});
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(16,16),new THREE.MeshStandardMaterial({map:court,roughness:.9,metalness:0}));floor.rotation.x=-Math.PI/2;floor.position.z=.5;floor.receiveShadow=true;S.add(floor);FLOORM=floor;const pad=new THREE.Mesh(new THREE.PlaneGeometry(20,20),new THREE.MeshStandardMaterial({color:0x6a1fd0,roughness:.9}));pad.rotation.x=-Math.PI/2;pad.position.set(0,-.01,.5);pad.receiveShadow=true;S.add(pad);
   const white=new THREE.MeshBasicMaterial({color:0xffffff,side:2});
@@ -652,7 +652,7 @@ function poseArms(q,dt){const k=r=>Math.min(1,dt*r),sw=q.sw,sp=q.spw,fa=q.fa,ph=
       else if(q.ball){const mine=q.mvk?(i===(q.mvk.t<q.mvk.D*.5?q.mvk.h0:q.mvk.nh)):q.dt>0?((i===q.dh0&&u<.55)||(i===q.hand&&u>.35)):i===q.hand;T=mine?ballHand():[side*.42,.38,.3]}
       else if(q.def)T=[side*.62,.3,.25];
       else if(q.air)T=[side*.3,1.15,.1]}
-    let des;if(T){const Tt=ar.T||(ar.T=T.slice()),kk=Math.min(1,dt*(q.dt>0||q.mvk?40:16));Tt[0]+=(T[0]-Tt[0])*kk;Tt[1]+=(T[1]-Tt[1])*kk;Tt[2]+=(T[2]-Tt[2])*kk;des=ik([Tt[0]-side*SHX,Tt[1]-SHY,Tt[2]])}else{ar.T=null;des=fr}const r=q.dt>0?34:24;
+    let des;if(T){const Tt=ar.T||(ar.T=T.slice());armSm(q,ar,T,Tt,dt);des=ik([Tt[0]-side*SHX,Tt[1]-SHY,Tt[2]])}else{ar.T=null;des=fr}const r=q.dt>0?34:24;
     for(let j=0;j<3;j++)ar.a[j]+=wr(des[j]-ar.a[j])*k(r);
     ar.sh.rotation.set(ar.a[0],0,ar.a[1]);ar.el.rotation.x=-ar.a[2]})}
 
@@ -695,7 +695,7 @@ function release(p){const dd=Math.hypot(p.x-H.x,p.z-H.z);if(dd<3.8&&p.ball&&!p.a
 function cancelShot(p){if(!p.ch)return;p.ch=0;p.m=0;p.fol=.35;if(p===P[0])$('meter').style.display='none'}
 function releaseJump(p){p.ch=0;const me=p===P[0];if(me)$('meter').style.display='none';const o=TEAM?oppOf(p):P[me?1:0],m=p.m,d=Math.hypot(p.x-H.x,p.z-H.z);
   p.m=0;p.fol=1.6;p.rel=1;jump(p);// ball stays overhead while you rise, then leaves your hand; you keep your drift (fadeaway)
-  const base=Math.atan2(H.x-p.x,H.z-p.z),yaw=me?p.yaw+cl(wr(crossYaw(p)-p.yaw),-.3,.3):base+(Math.random()-.5)*BD[set.diff].err,da=wr(yaw-base),lat=Math.abs(da)*d,perfect=m>=perfMin(p)&&m<=1,cont=Math.hypot(o.x-p.x,o.z-p.z)<1.8&&!perfect;
+  const base=Math.atan2(H.x-p.x,H.z-p.z),yaw=me?p.yaw+cl(wr(crossYaw(p)-p.yaw),-.3,.3):base+(Math.random()-.5)*BD[set.diff].err,da=wr(yaw-base),lat=Math.abs(da)*d,perfect=m>=perfMin(p)&&m<=perfMax(p),cont=Math.hypot(o.x-p.x,o.z-p.z)<1.8&&!perfect;
   let acc=ACC(m,perfect)*(me&&!perfect?1+attrV('sh')*.02:1);if(d>R3&&!perfect)acc-=.08;if(cont)acc-=.12;if(!perfect){if(lat>1.1)acc=0;else acc*=1-lat/2.4}
   const make=(me&&ADM.acc>=0)?Math.random()*100<ADM.acc:Math.random()<acc,ux=(H.x-p.x)/(d||1),uz=(H.z-p.z)/(d||1),lg=m>1?1:m>=.68?(Math.random()<.5?1:-1):-1,mg=m<.5?1.8+Math.random():.35+Math.random()*.5,sdn=da>=0?1:-1,
     sl=make?0:lg*mg,la=make?0:sdn*(.15+lat+Math.random()*.2),lx=ux*sl-uz*la,lz=uz*sl+ux*la;
@@ -705,7 +705,7 @@ function releaseJump(p){p.ch=0;const me=p===P[0];if(me)$('meter').style.display=
     if(me&&perfect&&make){stat('perfects');const e=$('perfect');e.classList.remove('go');void e.offsetWidth;e.classList.add('go')}
     if(perfect&&make&&(me?set.fall:true)){p.cel={id:'fall',t:0,D:NET?1.2:1.8};p.pre=1}// you know it's good: fall to the floor before it lands
     if(NET&&me)netShot(flight);if(TNET&&(me||(p.ai&&TNET.host)))tmShotOut(p,flight)},70)}
-function startFin(p,dd,me){const dunk=false,m=p.m,perfect=m>=perfMin(p)&&m<=1,make=(me&&ADM.acc>=0)?Math.random()*100<ADM.acc:(dunk||perfect||Math.random()<cl(.55+m*.35,.55,.9)),u=dd||1,tr=Math.max(0,dd-(dunk?.5:1.1));
+function startFin(p,dd,me){const dunk=false,m=p.m,perfect=m>=perfMin(p)&&m<=perfMax(p),make=(me&&ADM.acc>=0)?Math.random()*100<ADM.acc:(dunk||perfect||Math.random()<cl(.55+m*.35,.55,.9)),u=dd||1,tr=Math.max(0,dd-(dunk?.5:1.1));
   p.ch=0;p.m=0;if(me)$('meter').style.display='none';
   p.fin={k:dunk?'dunk':'layup',t:0,D:dunk?.62:.72,sx:p.x,sz:p.z,ex:p.x+(H.x-p.x)/u*tr,ez:p.z+(H.z-p.z)/u*tr,make,perfect};p.cel={id:'fin',t:0,D:9};p.air=true;p.jx=p.jz=0;p.ty=Math.atan2(H.x-p.x,H.z-p.z)}
 function finTick(dt){if(!running||(paused&&!NET))return;for(const q of P){const f=q.fin;if(!f)continue;const me=q===P[0],dk=f.k==='dunk';f.t+=dt;const u=Math.min(1,f.t/f.D),e=sm(u);
@@ -794,7 +794,7 @@ function loop(n){if(!running)return;raf=requestAnimationFrame(loop);const raw=(n
   fxTick(dt);
   const tf=(set.fov||65)+(set.fovFx?9*p.spw:0);if(Math.abs(CAM.fov-tf)>.05){CAM.fov+=(tf-CAM.fov)*Math.min(1,dt*6);CAM.updateProjectionMatrix()}
   camUpdate(p,dt);
-  const sm2=$('smt');if(p.ch&&!paused){const v=new THREE.Vector3(p.x,0,p.z).project(CAM),m=Math.min(p.m,1);const pm=perfMin(p),fe=$('fill');fe.style.height=m*100+'%';fe.style.background=m>=pm?'linear-gradient(to top,#fff '+Math.max(0,pm/m*100-10)+'%,#3ddc6a '+Math.min(100,pm/m*100+6)+'%)':'#fff';sm2.style.display='none';const mt=$('meter');mt.style.setProperty('--gz',((1-pm)*100)+'%');const tx=$('mtxt'),px=(v.x*.5+.5)*innerWidth,py=(-v.y*.5+.5)*innerHeight,dd=(o2=>Math.hypot(o2.x-p.x,o2.z-p.z))(TEAM?oppOf(p):P[1]),ct=Math.round(cl(1-dd/3.2,0,1)*100);mt.style.right='auto';mt.style.transform='none';mt.style.left=(px-110)+'px';mt.style.top=(py-200)+'px';tx.style.display='block';tx.style.left=(px-210)+'px';tx.style.top=(py-130)+'px';tx.innerHTML=(m>=perfMin(p)?'Perfect Release':m>=.8?'Good Release':m>=.5?'Early':'Too Early')+'<br>'+ct+'% Contested';sm2.style.left=(v.x*.5+.5)*innerWidth+'px';sm2.style.top=((-v.y*.5+.5)*innerHeight+6)+'px';$('sf').style.strokeDasharray=m*100+' 100';$('sf').style.stroke=m>=.82?'#3dff7a':'hsl('+(m/.82*55)+',95%,52%)'}else{sm2.style.display='none';$('mtxt').style.display='none'}
+  const sm2=$('smt');if(p.ch&&!paused){const v=new THREE.Vector3(p.x,0,p.z).project(CAM),m=Math.min(p.m,1),late=p.m>perfMax(p);const pm=perfMin(p),fe=$('fill');fe.style.height=m*100+'%';fe.style.background=late?'linear-gradient(to top,#fff 35%,#ff4a3a 70%)':m>=pm?'linear-gradient(to top,#fff '+Math.max(0,pm/m*100-10)+'%,#3ddc6a '+Math.min(100,pm/m*100+6)+'%)':'#fff';sm2.style.display='none';const mt=$('meter');mt.style.setProperty('--gz',((1-pm)*100)+'%');const tx=$('mtxt'),px=(v.x*.5+.5)*innerWidth,py=(-v.y*.5+.5)*innerHeight,dd=(o2=>Math.hypot(o2.x-p.x,o2.z-p.z))(TEAM?oppOf(p):P[1]),ct=Math.round(cl(1-dd/3.2,0,1)*100);mt.style.right='auto';mt.style.transform='none';mt.style.left=(px-110)+'px';mt.style.top=(py-200)+'px';tx.style.display='block';tx.style.left=(px-210)+'px';tx.style.top=(py-130)+'px';tx.innerHTML=(late?'<span style="color:#ff6a5a">Late Release</span>':m>=perfMin(p)?'Perfect Release':m>=.8?'Good Release':m>=.5?'Early':'Too Early')+'<br>'+ct+'% Contested';sm2.style.left=(v.x*.5+.5)*innerWidth+'px';sm2.style.top=((-v.y*.5+.5)*innerHeight+6)+'px';$('sf').style.strokeDasharray=m*100+' 100';$('sf').style.stroke=m>=.82?'#3dff7a':'hsl('+(m/.82*55)+',95%,52%)'}else{sm2.style.display='none';$('mtxt').style.display='none'}
   $('arc').style.display='none';
   R.render(S,CAM)}
 
@@ -3289,7 +3289,7 @@ poseBody=function(q,dt,o){_poseBody0(q,dt,o);const c=q.cel,id=c&&c.id,u=c?c.t/c.
   if(id==='bow'){q.torso.rotation.x+=1.0*sm(cl(Math.sin(u*Math.PI)*1.6,0,1))}
   if(id==='_sad'){q.torso.rotation.x+=.45*ease}
   if(id==='sleep'){q.torso.rotation.z+=.35*ease}
-  if(id==='danceoff'||id==='_dance'||id==='griddy'){q.g.position.y+=Math.abs(Math.sin(t*10))*.1*ease;q.torso.rotation.z+=Math.sin(t*10)*.18*ease;q.legs.forEach((l,i)=>{l.hp.rotation.x-=Math.max(0,Math.sin(t*10+i*Math.PI))*.9*ease;l.kn.rotation.x+=Math.max(0,Math.sin(t*10+i*Math.PI))*1.2*ease})}
+  if(id==='danceoff'||id==='_dance'||id==='griddy'){const tw=t+.05*Math.sin(t*1.3);q.g.position.y+=.045*(1-Math.cos(tw*20))*ease;q.torso.rotation.z+=Math.sin(tw*10)*.15*ease;q.torso.rotation.y+=Math.sin(tw*5)*.12*ease;q.legs.forEach((l,i)=>{const k=Math.pow(Math.max(0,Math.sin(tw*10+i*Math.PI)),1.3);celLeg(l,-k*.75*ease,k*1.05*ease)})}
   if(id==='snowangel'){const f=sm(cl(u/.2,0,1))*(1-sm(cl((u-.85)/.15,0,1)));q.body.rotation.x=-1.45*f;q.body.position.y=.16*f;q.legs.forEach((l,i)=>l.hp.rotation.z=(i?1:-1)*.4*Math.abs(Math.sin(t*7))*f)}
   else if(q.legs&&q.legs[0].hp.rotation.z)q.legs.forEach(l=>l.hp.rotation.z=0);
   if(id==='heart'&&!q._hrt){const h=new THREE.Mesh(heartGeo(.3),new THREE.MeshBasicMaterial({color:0xff3a7a,transparent:true}));h.position.set(0,2.35,0);h.scale.setScalar(.6);q.g.add(h);q._hrt=h}
@@ -3473,7 +3473,7 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 
 // ===== TEST SERVER: same game loaded from the "test" branch, invite-only, with bug reporting =====
 var TESTB=window.HOOPS_BRANCH==='test';
-const HOOPS_BUILD='2026-12-18j';
+const HOOPS_BUILD='2026-12-18k';
 let ISTESTER=false,TFPS=0;
 function goBuild(b){try{if(b==='test')localStorage.setItem('hoops.build','test');else localStorage.removeItem('hoops.build')}catch(e){}toast(b==='test'?'Opening the test server…':'Going back to the live game…');setTimeout(()=>location.reload(),400)}
 // ---------- menu button (owner + invited testers) ----------
@@ -5189,12 +5189,12 @@ Object.assign(CELS,{penguin:['Penguin Waddle',0],shiver:['Brrr!',0],snowball:['S
 ['t_deepfreeze','t_icecrown','t_blizzard','t_polar','t_permafrost','t_depths','icicle','aurora','frostbite','peppermint','northstar','glaciercore','blizzard','icequake','frostfire','diamonddust','penguin','shiver','snowball','icestatue'].forEach(id=>META[id]={lock:WLOCK});
 {const _ca=celArm;celArm=function(q,i,s){const id=q.cel&&q.cel.id,c=q.cel?q.cel.t:0;
   if(id==='penguin')return[s*.7,.15+.2*Math.abs(Math.sin(c*14)),.05];
-  if(id==='shiver')return[-s*.15+Math.sin(c*60)*.04,.7,.55];
+  if(id==='shiver')return[-s*.15+Math.sin(c*37)*.022+Math.sin(c*23+s)*.014,.7+Math.sin(c*29)*.012,.55];
   if(id==='snowball')return i?[s*.2,c<.9?1.6+.5*Math.sin(c*3):lp(2,.9,cl((c-.9)/.2,0,1)),c<.9?-.5:.6]:[s*.4,.9,.4];
   if(id==='icestatue')return i?[s*.25,1.35,.1]:[s*.6,.5,.2];return _ca(q,i,s)}}
 {const _pb=poseBody;poseBody=function(q,dt,o){_pb(q,dt,o);const id=q.cel&&q.cel.id;if(!id)return;
-  if(id==='penguin'){q.body.rotation.z=Math.sin(q.cel.t*12)*.18;q.legs.forEach((l,i)=>{l.hp.rotation.x=0;l.kn.rotation.x=0})}
-  else if(id==='shiver')q.body.position.x=Math.sin(q.cel.t*70)*.025;
+  if(id==='penguin'){q.body.rotation.z=Math.sin(q.cel.t*9.5)*.16;q.legs.forEach((l,i)=>{l.hp.rotation.x=0;l.kn.rotation.x=0})}
+  else if(id==='shiver')q.body.position.x=Math.sin(q.cel.t*31)*.011+Math.sin(q.cel.t*47)*.006;
   else if(id==='icestatue')q.body.rotation.y=.4;
   else if(id==='snowball'&&q.cel.t>1.05&&!q.cel.sb){q.cel.sb=1;try{const p=V3(0,0,0);q.arms[1].el.getWorldPosition(p);if(typeof fxBurst==='function')fxBurst(p.x,p.y,p.z,[0xffffff,0xdff4ff],30)}catch(e){}}}}
 // the Frozen Depths: 15 more blocks, opened by breaking any 3 blocks on the surface
@@ -8193,6 +8193,91 @@ let PFRUN=null;
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('#pfadm button');if(b&&PFU){const nm=nmOf(PFU);PFRUN={uid:PFU,names:[nm,'uid:'+PFU].filter(Boolean),t:Date.now()}}},true);
 {const _fu=findUid;findUid=async function(n){const s=String(n==null?'':n).trim();const m=s.match(/^uid:([A-Za-z0-9_-]{6,64})$/);if(m)return m[1];
   if(PFRUN&&Date.now()-PFRUN.t<20000&&PFRUN.names.includes(s))return PFRUN.uid;if(PH(s))throw new Error('Pick the player by their #number instead');return _fu.apply(this,arguments)}}
+;
+
+// ===== 🎯 greens always go in · green flash · ⚡ smooth on Chromebooks =====
+// ---- shots: what the meter shows as green is what counts. A tiny bit of grace past the top for frame timing, then it turns red ("Late") ----
+const PERFMAX=1.05;
+function perfMax(p){return p===P[0]?PERFMAX:1}
+function isGreen(p){return!!p&&p.m>=perfMin(p)&&p.m<=perfMax(p)}
+// a green release lights up the screen
+document.body.insertAdjacentHTML('beforeend','<div id="gflash"></div>');
+function greenFlash(){const e=$('gflash');if(!e)return;e.classList.remove('go','soft');void e.offsetWidth;e.classList.add('go');if(typeof LOWF==='function'&&LOWF())e.classList.add('soft')}
+{const _rl=release;release=function(p){try{if(p===P[0]&&(p.ch||p.m>0)&&isGreen(p))greenFlash()}catch(e){}return _rl.apply(this,arguments)}}
+// ---- graphics: auto-detect slow computers (Chromebooks, low memory) and keep the frame rate up ----
+function GFXMODE(){try{return localStorage.getItem('hoops.gfx')||'auto'}catch(e){return'auto'}}
+function LOWDEV(){const m=GFXMODE();if(m==='low')return true;if(m==='high')return false;const ua=navigator.userAgent||'';
+  return /CrOS/.test(ua)||(+navigator.deviceMemory>0&&+navigator.deviceMemory<=4)||(+navigator.hardwareConcurrency>0&&+navigator.hardwareConcurrency<=2)||/Android|iPhone|iPad|Mobile/.test(ua)}
+const PQMIN=()=>LOWDEV()?1:0;
+if(LOWDEV()&&PQ<1)PQ=1;
+// point lights that are switched off still cost a lot on weak graphics chips, so they only exist while an effect uses them
+let XPL=[],LGW=0;
+function lgGate(){if(!FXL||!FXL.length)return;let any=false;for(let i=0;i<FXL.length;i++)if(FXL[i].intensity>.001){any=true;break}for(let i=0;i<FXL.length;i++)FXL[i].visible=any;if(LAMP)LAMP.visible=LAMP.intensity>.001}
+function lgWarm(){if(LGW||!R||!S||!CAM||!FXL||!FXL.length)return;LGW=1;try{const v=FXL.map(l=>l.visible);FXL.forEach(l=>l.visible=true);R.compile(S,CAM);FXL.forEach((l,i)=>l.visible=v[i])}catch(e){}}
+{const _in=init;init=function(){const r=_in.apply(this,arguments);if(R&&!R.__lg){R.__lg=1;const _r=R.render.bind(R);R.render=function(s,c){if(s===S)try{lgGate()}catch(e){}return _r(s,c)}}return r}}
+// only moving things (players, ball) cast shadows on lower settings: the stands, trees and benches cast a lot of extra shadow work
+function shPolicy(){if(!S)return;const dyn=new Set(),addT=g=>{if(g&&g.traverse)g.traverse(o=>dyn.add(o))};P.forEach(q=>q&&addT(q.g));addT(ball);if(PARK){if(PARK.me)addT(PARK.me.g);if(!LOWDEV()&&PQ<2)for(const k in PARK.o)addT(PARK.o[k].g);else for(const k in PARK.o){const g=PARK.o[k].g;if(g)g.traverse(o=>{if(o.isMesh){if(o.userData.cs0===undefined)o.userData.cs0=!!o.castShadow;o.castShadow=false}})}}if(CUT)addT(CUT.g);
+  const stat=!LOWDEV()&&PQ===0&&!set.lag;S.traverse(o=>{if(!(o.isMesh||o.isInstancedMesh))return;if(o.userData.cs0===undefined)o.userData.cs0=!!o.castShadow;if(dyn.has(o))return;const w=o.userData.cs0&&stat;if(o.castShadow!==w)o.castShadow=w})}
+{const _ae=applyEnv;applyEnv=function(){const r=_ae.apply(this,arguments);try{if(!ready||!R)return r;const lag=!!set.lag;
+    if(LOWDEV())R.setPixelRatio(lag?Math.min(devicePixelRatio,.8):Math.min(devicePixelRatio,[1,1,.85,.72][PQ]||.72));
+    if(SUN)SUN.castShadow=!lag&&PQ<3;if(TREES&&!TREES.userData.merged)mergeStatic(TREES);shPolicy()}catch(e){console.warn('gfx',e)}return r}}
+// steadier auto-quality: steps down below ~45 fps (ignoring one-off hitches), steps back up only after a long smooth stretch
+let PF2={n:0,sum:0,slow:0,t:0,good:0,downAt:0,upBlock:0};
+perfTick=function(raw){if(!(raw>0)||raw>.5)return;const P2=PF2;P2.n++;P2.sum+=Math.min(raw,.1);if(raw>1/40)P2.slow++;P2.t+=raw;if(P2.t<1.5)return;
+  const avg=P2.sum/P2.n,slow=P2.slow/P2.n;P2.n=P2.sum=P2.slow=P2.t=0;if(GFXMODE()==='high')return;const now=performance.now();
+  if((avg>1/45||slow>.3)&&PQ<3){PQ++;P2.good=0;P2.downAt=now;applyEnv();if(!perfTick.told){perfTick.told=1;toast('Graphics lowered to keep the game smooth (Settings → Graphics)')}}
+  else if(avg<1/57&&slow<.05&&PQ>PQMIN()&&now>P2.upBlock){if(++P2.good>=6){PQ--;P2.good=0;if(now-P2.downAt<25000)P2.upBlock=now+120000;applyEnv()}}else P2.good=0};
+// the park gets the same automatic tuning as matches
+{const _pl=parkLoop;parkLoop=function(n){try{if(PARK&&PARK.on&&PARK.last)perfTick((n-PARK.last)/1000)}catch(e){}return _pl.apply(this,arguments)}}
+{const _po=parkOpen;parkOpen=function(){const r=_po.apply(this,arguments);try{shPolicy()}catch(e){}return r}}
+{const _pu=pUpd;pUpd=function(k,v){const had=PARK&&PARK.o[k];const r=_pu.apply(this,arguments);try{if(!had&&PARK&&PARK.o[k]&&(LOWDEV()||PQ>=2))PARK.o[k].g.traverse(o=>{if(o.isMesh)o.castShadow=false})}catch(e){}return r}}
+{const _sg=startGame;startGame=function(){const r=_sg.apply(this,arguments);try{shPolicy();if(!LGW)setTimeout(lgWarm,500)}catch(e){}return r}}
+// fewer draw calls: things that never move (trees, benches, poles, lamp posts) are merged into a few big meshes, one per look
+function mergeStatic(root){if(!root||root.userData.merged)return 0;root.userData.merged=1;root.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(),B=new Map();
+  root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||!o.geometry||!o.geometry.attributes.position||Array.isArray(o.material)||o.userData.keep)return;const m=o.material;
+    if(m.isShaderMaterial||m.transparent||m.wireframe||!(m.isMeshStandardMaterial||m.isMeshBasicMaterial||m.isMeshLambertMaterial))return;let x=o.parent;while(x&&x!==root){if(!x.visible)return;x=x.parent}if(!o.visible)return;
+    const k=[m.type,m.color?m.color.getHex():0,m.roughness,m.metalness,m.emissive?m.emissive.getHex():0,m.emissiveIntensity,m.map?m.map.uuid:'',m.side,m.vertexColors,m.flatShading,o.castShadow,o.receiveShadow,!!o.geometry.attributes.uv].join('|');
+    if(!B.has(k))B.set(k,[]);B.get(k).push(o)});
+  let saved=0;B.forEach(arr=>{if(arr.length<2)return;const parts=arr.map(o=>{const g=(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone());g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld));return g});
+    const uv=parts.every(g=>g.attributes.uv),n=parts.reduce((a,g)=>a+g.attributes.position.count,0),P0=new Float32Array(n*3),N0=new Float32Array(n*3),U0=uv?new Float32Array(n*2):null;let off=0;
+    parts.forEach(g=>{const c=g.attributes.position.count;P0.set(g.attributes.position.array,off*3);if(g.attributes.normal)N0.set(g.attributes.normal.array,off*3);if(U0)U0.set(g.attributes.uv.array,off*2);off+=c;g.dispose()});
+    const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P0,3));G.setAttribute('normal',new THREE.BufferAttribute(N0,3));if(U0)G.setAttribute('uv',new THREE.BufferAttribute(U0,2));G.computeBoundingSphere();
+    const M=new THREE.Mesh(G,arr[0].material);M.castShadow=arr[0].castShadow;M.receiveShadow=arr[0].receiveShadow;M.matrixAutoUpdate=false;M.updateMatrix();root.add(M);
+    arr.forEach(o=>{if(o.parent)o.parent.remove(o);if(o.material!==arr[0].material)try{o.material.dispose()}catch(e){}});saved+=arr.length-1});return saved}
+{const _pbd=pBuild;pBuild=function(){const r=_pbd.apply(this,arguments);try{if(PARK&&PARK.g)mergeStatic(PARK.g)}catch(e){console.warn('merge park',e)}return r}}
+// Settings → Graphics
+try{$('lag').closest('label').insertAdjacentHTML('beforebegin','<label class="opt">Graphics <select id="gfxq"><option value="auto">Auto (recommended)</option><option value="low">Smooth (Chromebooks)</option><option value="high">Pretty (strong computers)</option></select></label>');
+  $('gfxq').value=GFXMODE();$('gfxq').onchange=()=>{const v=$('gfxq').value;try{localStorage.setItem('hoops.gfx',v)}catch(e){}PQ=v==='high'?0:Math.max(PQ,PQMIN());if(ready)applyEnv();
+    if(confirm('Graphics changed. Reload now so it fully applies? (Your progress is saved.)'))location.reload()}}catch(e){}
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
+#gflash{position:fixed;inset:0;pointer-events:none;z-index:40;opacity:0;background:radial-gradient(ellipse at 50% 50%,rgba(61,220,106,0) 35%,rgba(61,220,106,.55) 78%,rgba(20,255,120,.85) 100%)}
+#gflash.go{animation:gfl .55s ease-out}#gflash.go.soft{animation:gfls .6s ease-out}
+@keyframes gfl{0%{opacity:0}12%{opacity:1;background-color:rgba(80,255,140,.22)}100%{opacity:0;background-color:rgba(80,255,140,0)}}
+@keyframes gfls{0%{opacity:0}20%{opacity:.45}100%{opacity:0}}
+#gfxq{margin-left:8px;background:#0b0816;color:#fff;border:1px solid #ffffff2a;border-radius:9px;padding:6px 8px;font:inherit}`}));
+;
+
+// ===== 🕺 celebrations that move like people: springy arms, relaxed knees, breathing, weight shifts, a natural rhythm =====
+// arms follow their target like a real limb (spring with a little give) instead of snapping
+function armSm(q,ar,T,Tt,dt){const c=q.cel;if(c&&c.id!=='fin'&&c.id!=='fall'&&!(q.dt>0)&&!q.mvk){const v=ar.V||(ar.V=[0,0,0]),W=24,Z=.78;let n=Math.max(1,Math.ceil(dt*90)),h=dt/n;
+    while(n--)for(let j=0;j<3;j++){v[j]+=(W*W*(T[j]-Tt[j])-2*Z*W*v[j])*h;Tt[j]+=v[j]*h}return}
+  ar.V=null;const kk=Math.min(1,dt*(q.dt>0||q.mvk?40:16));Tt[0]+=(T[0]-Tt[0])*kk;Tt[1]+=(T[1]-Tt[1])*kk;Tt[2]+=(T[2]-Tt[2])*kk}
+// people never move like a metronome: the rhythm drifts a little and the second arm trails the first
+{const _ca=celArm;celArm=function(q,i,s){const t0=t,sd=q.seed||(q.seed=1+Math.random()*9);t=t0+.055*Math.sin(t0*1.31+sd)+.03*Math.sin(t0*2.73+sd*1.7)-(i===1?.05:0);try{return _ca.call(this,q,i,s)}finally{t=t0}}}
+// leg offsets that celebrations add are removed again before the next frame, so they never build up (that was making dances jerky)
+function celLeg(l,dh,dk){const df=-(dh+dk)*.85;l.hp.rotation.x+=dh;l.kn.rotation.x+=dk;l._ch=(l._ch||0)+dh;l._ck=(l._ck||0)+dk;if(l.ft){l.ft.rotation.x+=df;l._cf=(l._cf||0)+df}}
+const CELNAT=new Set(['flex','guitar','dj','shush','heart','toosmall','_tiny','bow','_clap','icecold','_sad','snowball','posterize']);
+const CELDANCE=new Set(['danceoff','_dance','griddy']);
+{const _pb=poseBody;poseBody=function(q,dt,o){if(q&&q.legs)q.legs.forEach(l=>{if(l._ch||l._ck||l._cf){l.hp.rotation.x-=l._ch||0;l.kn.rotation.x-=l._ck||0;if(l.ft)l.ft.rotation.x-=l._cf||0;l._ch=l._ck=l._cf=0}});
+  const r=_pb.apply(this,arguments);try{celNat(q,dt)}catch(e){}return r}}
+function celNat(q,dt){const c=q&&q.cel,id=c&&c.id;if(!id||!(CELNAT.has(id)||CELDANCE.has(id)))return;const u=c.t/(c.D||2),e=sm(cl(u/.14,0,1))*(1-sm(cl((u-.86)/.14,0,1))),sd=q.seed||(q.seed=1+Math.random()*9),T0=t;
+  if(!e)return;const ext=l=>T1*Math.cos(l.hp.rotation.x)+T2*Math.cos(l.hp.rotation.x+l.kn.rotation.x),e0=Math.max(ext(q.legs[0]),ext(q.legs[1]));
+  if(CELNAT.has(id)){// relaxed knees (locked knees look robotic), a slow weight shift from foot to foot and breathing
+    const sh=Math.sin(T0*2.2+sd);q.legs.forEach((l,i)=>{const w=i?(.5+.5*sh):(.5-.5*sh);celLeg(l,(-.07-.05*w)*e,(.14+.1*w)*e)});
+    q.torso.rotation.x+=(.022*Math.sin(T0*1.9+sd))*e;q.torso.rotation.z+=(-.035*sh)*e;q.torso.rotation.y+=(.05*Math.sin(T0*.9+sd*2))*e}
+  else{// dances: a soft bend in both knees under the groove and a little chest pop on the beat
+    q.legs.forEach(l=>celLeg(l,-.06*e,.12*e));q.torso.rotation.x+=.045*Math.sin(T0*20)*e}
+  const e1=Math.max(ext(q.legs[0]),ext(q.legs[1]));q.hips.position.y+=e1-e0}
 ;
 
 // avoid list travels with your queue entry so the other side dodges you too

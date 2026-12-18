@@ -12,7 +12,7 @@ const H={x:0,z:-6.2},RIM=3.05,R3=6.75,WIN=11,DUR=.5,SR=1.75;
 let R,S,CAM,P=[],ball,keys={},cy=0,cp=.25,running=false,paused=false,last=0,loose=null,flight=null,score=[0,0],t=0,ready=false,raf=0,togSpr=false,lastUnlock=0,mt;
 let NET=null,JN=null,pairing=false,OPP='BOT';
 let ISMOD=false,PCUR='menu',PRAW={},LASTSC=null,LASTNET=false,PQ=0,FXL=[],PRES={},NAMES={},INTRO=0,curInv=null,lastLog='',FACE=null,FLOORM=null,FT=null,chk=null,SHK=0,CUT=null,BF=null,BANIM=null,CR=null,GRASS=null,TREES=null,CITY=null,SEA=null,ARENA=null,bfT=null;
-const VER=2026121806;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
+const VER=2026121807;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
 let GT=0,ending=false;const ADM={frzUntil:0,fly:false,acc:-1,first:0,dis:{shots:0,jump:0,steals:0,blocks:0,dribble:0}};// admin effects on the local player
 
 // ===== UI added by this script (settings, Esc menu, queue list) =====
@@ -3473,7 +3473,7 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 
 // ===== TEST SERVER: same game loaded from the "test" branch, invite-only, with bug reporting =====
 var TESTB=window.HOOPS_BRANCH==='test';
-const HOOPS_BUILD='2026-12-18f';
+const HOOPS_BUILD='2026-12-18g';
 let ISTESTER=false,TFPS=0;
 function goBuild(b){try{if(b==='test')localStorage.setItem('hoops.build','test');else localStorage.removeItem('hoops.build')}catch(e){}toast(b==='test'?'Opening the test server…':'Going back to the live game…');setTimeout(()=>location.reload(),400)}
 // ---------- menu button (owner + invited testers) ----------
@@ -7973,6 +7973,116 @@ setInterval(()=>{try{if(prof&&prof.pending)whoLine();acctHeal()}catch(e){}},3000
   if(!/^[A-Za-z0-9_.\- ]{3,16}$/.test(n)||!/[a-z0-9]/i.test(n)){$('err').textContent='Usernames need 3 to 16 letters or numbers (spaces, _ . and - are OK too).';return}
   return _ro&&_ro.call(this,e)}}
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`.acpend{display:inline-block;padding:1px 8px;border-radius:8px;background:#ffd23a22;border:1px solid #ffd23a66;color:#ffd23a;font-size:.8em;letter-spacing:.04em}`}));
+;
+
+// ===== 💬 LOBBY CHAT: one public chat for the main menu and the park (the in-game chat stays private to each match) =====
+const LCH={ref:null,msgs:[],open:false,unread:0,last:0,since:0,mute:0,mref:null,rows:new Map()},LCQ=['Anyone wanna 1v1?','2v2 anyone?','Come to the park! 🏞','GG','gg wp','Nice!','brb','lol'];
+const lcMod=()=>!!(isAdmin()||isOwner()||ISMOD);
+const lcHide=()=>!!set.noChat;
+function lcStart(){if(LCH.ref||!rtdb||!uid||!prof)return;LCH.uid=uid;LCH.since=nowS()-1500;LCH.ref=rtdb.ref('lchat').limitToLast(40);
+  LCH.ref.on('child_added',s=>lcAdd(s.key,s.val()),()=>{});LCH.ref.on('child_removed',s=>lcDel(s.key),()=>{});
+  LCH.mref=rtdb.ref('chatmute/'+uid);LCH.mref.on('value',s=>{LCH.mute=+s.val()||0},()=>{});setTimeout(lcPrune,9000)}
+function lcStop(){if(LCH.ref){try{LCH.ref.off()}catch(e){}LCH.ref=null}if(LCH.mref){try{LCH.mref.off()}catch(e){}LCH.mref=null}LCH.msgs=[];LCH.rows.clear();LCH.unread=0;const l=$('lcl');if(l)l.textContent='';lcDot();lcClose()}
+{const _lc=listenCmds;listenCmds=function(){_lc.apply(this,arguments);setTimeout(()=>{if(LCH.uid&&LCH.uid!==uid)lcStop();lcStart()},1500)}}
+{const b=$('out'),_o=b.onclick;b.onclick=function(){lcStop();return _o&&_o.apply(this,arguments)}}
+// delete messages older than two days so the chat never piles up (anyone may remove old ones)
+async function lcPrune(){try{const s=await rtdb.ref('lchat').orderByChild('t').endAt(nowS()-2*864e5).limitToFirst(25).once('value');s.forEach(c=>{rtdb.ref('lchat/'+c.key).remove().catch(()=>{})})}catch(e){}}
+function lcOk(v){return v&&typeof v.x==='string'&&typeof v.u==='string'&&v.x.length}
+function lcAdd(k,v){if(!lcOk(v)||LCH.rows.has(k))return;const hist=(v.t||0)<LCH.since,me=v.u===uid;LCH.msgs.push([k,v]);if(LCH.msgs.length>60)LCH.msgs.shift();
+  lcRow(k,v);if(hist)return;
+  if(PARK&&PARK.on){pkLine(k,v,true);const q=me?PARK.me:PARK.o[v.u];if(q&&!lcHide())lcBubble(q,cleanTx(v.x))}
+  else if(!me&&!LCH.open){LCH.unread++;lcDot();if(!lcHide()&&!$('menu').classList.contains('hide'))lcPop(v)}}
+function lcDel(k){const r=LCH.rows.get(k);if(r){r.remove();LCH.rows.delete(k)}LCH.msgs=LCH.msgs.filter(m=>m[0]!==k);document.querySelectorAll('.pkcl[data-k="'+k+'"]').forEach(e=>e.remove())}
+const lcTime=t=>new Date(t||nowS()).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const lcCol=c=>/^#[0-9a-fA-F]{6}$/.test(String(c||''))?c:'#ffd23a';
+function lcHead(v){return(v.w==='p'?'<i class="lcw" title="sent from the park">🏞</i>':'')+(v.c?'<span class="ctag" style="--cc:'+lcCol(v.cc)+'">['+esc(String(v.c).slice(0,5))+']</span>':'')+'<b class="lcn">'+esc(String(v.n||'Player').slice(0,20))+'</b>'}
+function lcRow(k,v){const L=$('lcl');if(!L)return;const d=document.createElement('div');d.className='lcm'+(v.u===uid?' me':'');d.dataset.k=k;
+  d.innerHTML='<div class="lcmh">'+lcHead(v)+'<small>'+lcTime(v.t)+'</small></div><div class="lct">'+esc(cleanTx(v.x))+'</div>';d.querySelector('.lcn').onclick=()=>{lcClose();openProfile(v.u)};
+  if(lcMod()||v.u===uid){const x=document.createElement('button');x.className='lcdel';x.title='Delete message';x.textContent='🗑';x.onclick=e=>{e.stopPropagation();rtdb.ref('lchat/'+k).remove().catch(er=>toast(er.code||er.message))};d.querySelector('.lcmh').append(x)}
+  const atEnd=L.scrollHeight-L.scrollTop-L.clientHeight<60;L.append(d);LCH.rows.set(k,d);while(L.children.length>60){const f=L.firstChild;LCH.rows.delete(f.dataset.k);f.remove()}if(atEnd||v.u===uid)L.scrollTop=L.scrollHeight}
+async function lcSend(x,w){x=cleanTx(x).replace(/\s+/g,' ').slice(0,150);if(!x)return false;if(!rtdb||!uid||!prof){toast('Log in to chat');return false}
+  if(prof.pending){toast('Your account is still being set up. Try again in a minute.');return false}
+  if(LCH.mute>nowS()){toast('You are muted from chat for '+Math.ceil((LCH.mute-nowS())/60000)+' more min');return false}
+  if(Date.now()-LCH.last<1500){toast('Slow down a little');return false}LCH.last=Date.now();
+  const k=rtdb.ref('lchat').push().key,m={u:uid,n:String(myName()).slice(0,20),x,t:TS(),w:w==='p'?'p':'m',i:prof.id|0};if(typeof MYCLAN!=='undefined'&&MYCLAN&&MYCLAN.tag){m.c=String(MYCLAN.tag).slice(0,5);m.cc=lcCol(MYCLAN.col)}
+  try{await withTO(rtdb.ref().update({['lchat/'+k]:m,['lchatT/'+uid]:TS()}),8000,'Sending');return true}
+  catch(e){LCH.last=0;toast(/PERMISSION/i.test(e.code||e.message||'')?(LCH.mute>nowS()?'You are muted from chat':'Chat needs the new database rules'):'Could not send: '+(e.code||e.message));return false}}
+function lcDot(){const d=$('lcdot');if(d)d.classList.toggle('hide',!LCH.unread)}
+// ----- the chat drawer (opened from the Chat tile on the menu) -----
+document.body.insertAdjacentHTML('beforeend','<div id="lcd" class="hide"><div class="lch"><b>💬 Lobby chat</b><small>menu + park</small><button id="lcx" title="Close">✕</button></div><div id="lcl"><p class="lce">No messages yet. Say hi! 👋</p></div>'+
+  '<div class="lcq">'+LCQ.map(q=>'<button>'+esc(q)+'</button>').join('')+'</div><div class="lcf"><input id="lcin" maxlength="150" placeholder="Message everyone… (Enter to send)" autocomplete="off"><button id="lcsend">Send</button></div>'+
+  '<p class="lcnote">Public chat for everyone on the menu and in the park. Be nice: mods can delete messages and mute players.</p></div><div id="lcpop"></div>');
+function lcOpen(){if(!prof)return toast('Log in to chat');lcStart();LCH.open=true;LCH.unread=0;lcDot();$('lcd').classList.remove('hide');requestAnimationFrame(()=>{$('lcd').classList.add('in');const L=$('lcl');L.scrollTop=L.scrollHeight});$('lcpop').textContent='';setTimeout(()=>{try{$('lcin').focus()}catch(e){}},80)}
+function lcClose(){LCH.open=false;const d=$('lcd');if(!d)return;d.classList.remove('in');setTimeout(()=>{if(!LCH.open)d.classList.add('hide')},220);try{$('lcin').blur()}catch(e){}}
+$('lcx').onclick=lcClose;
+const lcGo=async()=>{const i=$('lcin');if(await lcSend(i.value,'m'))i.value=''};$('lcsend').onclick=lcGo;
+$('lcin').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing){e.preventDefault();lcGo()}else if(e.key==='Escape'){e.preventDefault();lcClose()}});$('lcin').addEventListener('keyup',e=>e.stopPropagation());
+$('lcd').querySelectorAll('.lcq button').forEach(b=>b.onclick=()=>lcSend(b.textContent,'m'));
+try{emoAC($('lcin'))}catch(e){}
+{const L=$('lcl'),o=new MutationObserver(()=>{const e=L.querySelector('.lce');if(e&&L.querySelector('.lcm'))e.remove()});o.observe(L,{childList:true})}
+// new messages pop up at the bottom of the menu while the drawer is closed
+function lcPop(v){const P0=$('lcpop'),d=document.createElement('div');d.className='lcp';d.innerHTML=lcHead(v)+': '+esc(cleanTx(v.x));d.onclick=lcOpen;P0.append(d);while(P0.children.length>3)P0.firstChild.remove();setTimeout(()=>d.classList.add('old'),7000);setTimeout(()=>d.remove(),7800)}
+// the Chat tile
+{const t=document.querySelector('#menu .mtiles');if(t){const b=document.createElement('button');b.id='lcb';b.className='mtile';b.innerHTML='Chat<i id="lcdot" class="nd hide"></i>';b.style.setProperty('--ac','#4ab0ff');const fr=$('clanb')||$('frb');if(fr)fr.after(b);else t.prepend(b);b.onclick=lcOpen}}
+// leaving the menu closes the drawer and clears the pop-ups
+new MutationObserver(()=>{if($('menu').classList.contains('hide')){if(LCH.open)lcClose();$('lcpop').textContent=''}}).observe($('menu'),{attributes:true,attributeFilter:['class']});
+// ----- in the park: the same look as the in-game chat, plus speech bubbles over heads -----
+$('parkui').insertAdjacentHTML('beforeend','<div id="pkchat"><div id="pkclog"></div><div id="pkcin" class="hide"><input id="pkctx" maxlength="150" placeholder="Say something to everyone… (Enter to send, Esc to close)" autocomplete="off"><div id="pkcq">'+LCQ.map(q=>'<button>'+esc(q)+'</button>').join('')+'</div></div><div id="pkchint"><button id="pkcb">💬 Chat</button> or press Enter</div></div>');
+function pkLine(k,v,fresh){if(lcHide())return;const L=$('pkclog'),d=document.createElement('div');d.className='pkcl gcl'+(v.u===uid?' me':'');d.dataset.k=k;d.innerHTML=lcHead(v)+': '+esc(cleanTx(v.x));L.append(d);while(L.children.length>7)L.firstChild.remove();
+  if(fresh){setTimeout(()=>d.classList.add('old'),9000);try{const A=mkAud();if(A&&v.u!==uid)aTone(A,mid(84),0,.12,'sine',.035)}catch(e){}}else d.classList.add('old');if(PKC.open)d.classList.add('peek')}
+const PKC={open:false};
+function pkChatOpen(){if(!PARK||!PARK.on||lcHide())return;lcStart();PKC.open=true;$('pkcin').classList.remove('hide');document.querySelectorAll('#pkclog .gcl').forEach(e=>e.classList.add('peek'));try{escAt=performance.now();document.exitPointerLock()}catch(e){}keys={};setTimeout(()=>$('pkctx').focus(),0)}
+function pkChatClose(relock){PKC.open=false;$('pkcin').classList.add('hide');$('pkctx').value='';$('pkctx').blur();document.querySelectorAll('#pkclog .peek').forEach(e=>e.classList.remove('peek'));if(relock&&PARK&&PARK.on)try{lock()}catch(e){}}
+const pkGo=async()=>{const i=$('pkctx'),x=i.value;if(!cleanTx(x)){pkChatClose(true);return}if(await lcSend(x,'p'))pkChatClose(true)};
+$('pkctx').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing){e.preventDefault();pkGo()}else if(e.key==='Escape'){e.preventDefault();pkChatClose(true)}});$('pkctx').addEventListener('keyup',e=>e.stopPropagation());
+$('pkcq').querySelectorAll('button').forEach(b=>b.onmousedown=e=>{e.preventDefault();lcSend(b.textContent,'p').then(ok=>{if(ok)pkChatClose(true)})});
+$('pkcb').onclick=e=>{e.stopPropagation();PKC.open?pkChatClose(false):pkChatOpen()};
+try{emoAC($('pkctx'))}catch(e){}
+addEventListener('keydown',e=>{if(!PARK||!PARK.on||PKC.open||e.key!=='Enter')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName))return;if(typeof conOpen!=='undefined'&&conOpen)return;e.preventDefault();e.stopImmediatePropagation();pkChatOpen()},true);
+// show the last few messages when you walk into the park
+{const _po=parkOpen;parkOpen=function(){const r=_po.apply(this,arguments);try{if(PARK&&PARK.on){lcStart();$('pkclog').textContent='';$('pkchat').style.display=lcHide()?'none':'block';LCH.msgs.slice(-4).forEach(([k,v])=>pkLine(k,v,false))}}catch(e){}return r}}
+{const _pc=parkClose;parkClose=function(){try{pkChatClose(false)}catch(e){}return _pc.apply(this,arguments)}}
+// speech bubble above a player's head for 6 seconds
+function lcBubble(q,text){if(!q||!q.g)return;if(q.bub){q.g.remove(q.bub);q.bub.material.map.dispose();q.bub.material.dispose();q.bub=null}
+  const cv=document.createElement('canvas');cv.width=512;cv.height=176;const g=cv.getContext('2d');g.font='600 34px system-ui,sans-serif';const fit=t=>g.measureText(t).width<=440;
+  const lines=[];let cur='',cut=false;for(const w of String(text).split(/\s+/)){const t=cur?cur+' '+w:w;if(fit(t)){cur=t;continue}if(cur){lines.push(cur);cur=''}if(lines.length>=2){cut=true;break}let ww=w;while(!fit(ww)&&ww.length>1)ww=ww.slice(0,-1);cur=ww;if(ww!==w)cut=true}
+  if(cur&&lines.length<2)lines.push(cur);else if(cur)cut=true;if(!lines.length)lines.push('');if(cut){let l=lines[lines.length-1];while(!fit(l+'…')&&l.length>1)l=l.slice(0,-1);lines[lines.length-1]=l+'…'}
+  const w=Math.min(480,Math.max(...lines.map(l=>g.measureText(l).width))+44),h=lines.length*42+30,x0=(512-w)/2,y0=150-h;
+  g.fillStyle='rgba(255,255,255,.96)';g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=3;g.beginPath();g.roundRect?g.roundRect(x0,y0,w,h,22):g.rect(x0,y0,w,h);g.fill();g.stroke();
+  g.beginPath();g.moveTo(244,y0+h-1);g.lineTo(256,172);g.lineTo(270,y0+h-1);g.closePath();g.fill();g.fillStyle='#141020';g.textAlign='center';g.textBaseline='middle';lines.forEach((l,i)=>g.fillText(l,256,y0+15+21+i*42));
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthTest:false,fog:false}));s.scale.set(2.8,.96,1);s.position.set(0,3.15,0);s.renderOrder=10;q.g.add(s);q.bub=s;
+  const t0=performance.now(),fade=()=>{if(q.bub!==s)return;const e=(performance.now()-t0)/1000;if(e>6.6){q.g.remove(s);s.material.map.dispose();s.material.dispose();q.bub=null;return}s.material.opacity=e>6?1-(e-6)/.6:Math.min(1,e*6);requestAnimationFrame(fade)};fade()}
+// settings: one switch hides every chat
+try{const l=$('nochat').closest('label');if(l)l.lastChild.textContent='Hide chat (games, park and menu)'}catch(e){}
+$('nochat').addEventListener('change',()=>{const p=$('pkchat');if(p)p.style.display=set.noChat?'none':'block';if(set.noChat)$('lcpop').textContent=''});
+// staff: /clearchat · /chatmute name [minutes] · /chatunmute name
+{const _r=runCmd;runCmd=async function(line){const m=String(line||'').trim().match(/^\/(clearchat|chatmute|chatunmute)\b\s*(.*)$/i);if(!m)return _r.apply(this,arguments);if(!lcMod())throw new Error('Staff only');const c=m[1].toLowerCase(),a=m[2].trim();
+  if(c==='clearchat'){await rtdb.ref('lchat').remove();return'Lobby chat cleared'}
+  const mm=a.match(/^(.*?)(?:\s+(\d+))?$/),n=(mm[1]||'').trim(),t=await findUid(n);if(!t)throw new Error('No such player');
+  if(c==='chatunmute'){await rtdb.ref('chatmute/'+t).remove();return n+' can chat again'}const min=Math.max(1,Math.min(10080,+mm[2]||10));await rtdb.ref('chatmute/'+t).set(nowS()+min*60000);return n+' is muted from chat for '+min+' min'}}
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
+#lcb{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:8px;position:relative}#lcb::before{content:'💬'}
+#lcd{position:fixed;top:12px;right:12px;bottom:12px;width:min(390px,calc(100vw - 24px));z-index:9500;display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:18px;background:#120d24f2;border:1px solid #4ab0ff66;box-shadow:0 20px 60px #000a;backdrop-filter:blur(10px);transform:translateX(30px);opacity:0;transition:transform .2s,opacity .2s;font:14px system-ui,sans-serif;color:#ece6fa}
+#lcd.in{transform:none;opacity:1}#lcd.hide{display:none}
+.lch{display:flex;align-items:baseline;gap:8px}.lch b{font:800 18px 'Oswald',system-ui,sans-serif;letter-spacing:.06em}.lch small{color:#99a;flex:1}#lcx{width:34px!important;height:34px;padding:0!important;border-radius:10px!important;font-size:15px!important;flex:0 0 34px}
+#lcl{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px;padding-right:4px}.lce{color:#99a;text-align:center;margin:auto}
+.lcm{background:#ffffff0a;border-radius:12px;padding:7px 10px}.lcm.me{background:#4ab0ff1a}
+.lcmh{display:flex;align-items:center;gap:6px;font-size:12px}.lcmh small{margin-left:auto;color:#889}.lcn{color:#ffb070;cursor:pointer;font-size:13px}.lcm.me .lcn{color:#7ad0ff}.lcw{font-style:normal}
+.lcmh .ctag{font-size:11px!important;padding:0 5px!important;margin:0!important}
+.lct{margin-top:2px;word-break:break-word;line-height:1.35;color:#f4f0ff}
+.lcdel{width:auto!important;padding:0 4px!important;background:none!important;border:none!important;box-shadow:none!important;font-size:12px!important;opacity:.45;cursor:pointer}.lcdel:hover{opacity:1}
+.lcq{display:flex;flex-wrap:wrap;gap:5px}.lcq button,#pkcq button{width:auto!important;padding:4px 10px!important;font-size:11px!important;border-radius:999px!important;background:#ffffff1a!important;box-shadow:none!important;text-transform:none;letter-spacing:0}
+.lcf{display:flex;gap:6px;position:relative}#lcin{flex:1;min-width:0;padding:10px 12px;border-radius:12px;background:#0b0816;border:1px solid #4ab0ff88;color:#fff;font:inherit}#lcsend{width:auto!important;padding:8px 16px!important}
+.lcnote{margin:0;color:#889;font-size:11px;line-height:1.35}
+#lcpop{position:fixed;left:14px;bottom:14px;z-index:9400;display:flex;flex-direction:column;gap:5px;max-width:min(420px,70vw);pointer-events:none}
+.lcp{pointer-events:auto;cursor:pointer;padding:7px 12px;border-radius:12px;background:#0b0816e6;border:1px solid #4ab0ff55;color:#fff;font:600 13px system-ui,sans-serif;box-shadow:0 6px 18px #0008;animation:lcpin .25s ease both;transition:opacity .7s}.lcp.old{opacity:0}.lcp .lcn{color:#7ad0ff}.lcp .ctag{font-size:11px!important;padding:0 5px!important}
+@keyframes lcpin{from{transform:translateY(10px);opacity:0}}
+#pkchat{position:absolute;left:16px;bottom:84px;width:min(400px,46vw);pointer-events:none;font:600 13px/1.35 system-ui,sans-serif}
+#pkclog{display:flex;flex-direction:column;gap:4px}#pkclog .lcn{color:#ffb070;cursor:default}#pkclog .me .lcn{color:#7ad0ff}#pkclog .ctag{font-size:11px!important;padding:0 5px!important}
+#pkcin{pointer-events:auto;margin-top:6px;position:relative}#pkctx{width:100%;padding:9px 12px;border-radius:12px;background:#0b0816ee;border:1px solid #4dff8899;color:#fff;font:inherit}#pkcq{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+#pkchint{margin-top:5px;font-size:11px;color:#ffffffaa;text-shadow:0 1px 2px #000;display:flex;align-items:center;gap:8px}
+#pkcb{pointer-events:auto;width:auto!important;padding:5px 11px!important;font-size:12px!important;border-radius:999px!important;position:relative}
+@media(max-width:700px){#pkchat{width:calc(100vw - 32px);bottom:120px}}`}));
 ;
 
 // avoid list travels with your queue entry so the other side dodges you too

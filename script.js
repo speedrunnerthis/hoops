@@ -12,7 +12,7 @@ const H={x:0,z:-6.2},RIM=3.05,R3=6.75,WIN=11,DUR=.5,SR=1.75;
 let R,S,CAM,P=[],ball,keys={},cy=0,cp=.25,running=false,paused=false,last=0,loose=null,flight=null,score=[0,0],t=0,ready=false,raf=0,togSpr=false,lastUnlock=0,mt;
 let NET=null,JN=null,pairing=false,OPP='BOT';
 let ISMOD=false,PCUR='menu',PRAW={},LASTSC=null,LASTNET=false,PQ=0,FXL=[],PRES={},NAMES={},INTRO=0,curInv=null,lastLog='',FACE=null,FLOORM=null,FT=null,chk=null,SHK=0,CUT=null,BF=null,BANIM=null,CR=null,GRASS=null,TREES=null,CITY=null,SEA=null,ARENA=null,bfT=null;
-const VER=2026121805;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
+const VER=2026121806;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
 let GT=0,ending=false;const ADM={frzUntil:0,fly:false,acc:-1,first:0,dis:{shots:0,jump:0,steals:0,blocks:0,dribble:0}};// admin effects on the local player
 
 // ===== UI added by this script (settings, Esc menu, queue list) =====
@@ -296,9 +296,9 @@ if(auth)auth.onAuthStateChanged(async u=>{if(!u)return;uid=u.uid;if(u.isAnonymou
   try{const bn=await db.doc('bans/'+uid).get();if(bn.exists){banScreen();return}}catch(e){}
   for(let i=0;i<6;i++){try{const s=await withTO(db.doc('users/'+uid).get(),8000,'Login');if(s.exists){prof=s.data();delete prof.cached;profSave();break}}catch(e){break}await new Promise(r=>setTimeout(r,500))}
   if(!prof){const c=profCached(uid);if(c&&c.id){prof=Object.assign(c,{cached:1});setTimeout(()=>toast('The database is over its daily limit: playing from your saved account. Admin tools still work.'),900);profRetry()}}
-  if(!prof){const nm0=localStorage.getItem('hoops.nm')||(u.email||'player').split('@')[0];try{await makeProfile(uid,nm0);const s=await db.doc('users/'+uid).get();if(s.exists)prof=s.data()}catch(e){console.error(e)}
+  if(!prof){const nm0=loginName(u);try{await makeProfile(uid,nm0);const s=await db.doc('users/'+uid).get();if(s.exists)prof=s.data()}catch(e){console.error(e)}
     if(!prof){prof={id:0,name:nm0,ankles:0,made:0,perfects:0,blocks:0,pending:true};setTimeout(()=>toast('The database is busy: your account is saved and finishes setting up automatically'),800);retryProfile()}}
-  if(prof){$('who').textContent=`#${prof.id}  ${prof.name}`;ecoLoad();ecoPull();adminInit();listenCmds();syncLB();listenInvites();ensureProfile();ensureSocial();startPresence();show('menu')}});
+  if(prof){$('who').textContent=prof.pending?'⏳ setting up  '+prof.name:`#${prof.id}  ${prof.name}`;ecoLoad();ecoPull();adminInit();listenCmds();syncLB();listenInvites();ensureProfile();ensureSocial();startPresence();show('menu')}});
 function stat(k){coin(k);qprog(k);if(!prof)return;prof[k]++;const inc={[k]:firebase.firestore.FieldValue.increment(1)};db.doc('users/'+uid).update(inc).catch(()=>{});db.doc('leaderboard/'+uid).update(inc).catch(()=>{})}
 $('stats').onclick=()=>{if(!prof){alert('Log in to track stats');return}
   $('grid').innerHTML=[['ankles','Ankles broken'],['made','Shots made'],['perfects','Perfect shots'],['blocks','Blocks']].map(([k,l])=>`<div><b>${prof[k]}</b><span>${l}</span></div>`).join('')+extraStats();show('statp')};
@@ -1757,7 +1757,7 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 
 // ===== appended: TOS, tutorial, staff tools, keybinds =====
 let ADMEND=0,rpT=0,ADMK=[];try{ADMK=JSON.parse(localStorage.getItem('hoops.admkeys')||'[]')}catch(e){}
-function retryProfile(){if(rpT)return;rpT=setInterval(async()=>{if(!prof||!prof.pending||!uid){clearInterval(rpT);rpT=0;return}try{await makeProfile(uid,prof.name);const s=await db.doc('users/'+uid).get();if(s.exists){prof=s.data();$('who').textContent='#'+prof.id+'  '+prof.name;ecoLoad();ecoPull();syncLB();ensureProfile();toast('Your account is fully set up');clearInterval(rpT);rpT=0}}catch(e){}},60000)}
+function retryProfile(){if(rpT)return;rpT=setInterval(async()=>{if(!prof||!prof.pending||!uid){clearInterval(rpT);rpT=0;return}try{await makeProfile(uid,prof.name);const s=await db.doc('users/'+uid).get();if(s.exists){prof=s.data();$('who').textContent='#'+prof.id+'  '+prof.name;ecoLoad();ecoPull();syncLB();ensureProfile();toast('Your account is fully set up');clearInterval(rpT);rpT=0}}catch(e){}},15000)}
 addEventListener('pagehide',()=>{try{ecoSave(2)}catch(e){}});
 (function(){const st=document.createElement('style');st.textContent=`
 #tos,#tut{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 20%,#2a0f5c 0,#0b0716 70%);overflow:auto;padding:12px}
@@ -3473,7 +3473,7 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 
 // ===== TEST SERVER: same game loaded from the "test" branch, invite-only, with bug reporting =====
 var TESTB=window.HOOPS_BRANCH==='test';
-const HOOPS_BUILD='2026-12-18e';
+const HOOPS_BUILD='2026-12-18f';
 let ISTESTER=false,TFPS=0;
 function goBuild(b){try{if(b==='test')localStorage.setItem('hoops.build','test');else localStorage.removeItem('hoops.build')}catch(e){}toast(b==='test'?'Opening the test server…':'Going back to the live game…');setTimeout(()=>location.reload(),400)}
 // ---------- menu button (owner + invited testers) ----------
@@ -7934,7 +7934,7 @@ WFX.rooksac={setup(C){wKeep(C,8.8);const g=C.g,[sc,op]=xScorer(),nm=String((sc&&
   let po;if(t<2.0)po={to:[-.05,0,0],ls:[0,0,.18],rs:[0,0,-.18],le:[-.2,0,0],re:[-.2,0,0]};
   else if(t<3.4)po={to:[.08,.15,0],rs:[-.75,0,-.35],re:[-2.35,0,0],ls:[-.7,0,-.25],le:[-1.6,0,0],lk:[.08,0,0],rk:[.08,0,0]};
   else if(t<4.6){const u=sm(cl((t-3.4)/.25,0,1));po={to:[-.1,-.3*u,0],rs:[lp(-.75,-1.65,u),0,lp(-.35,-.1,u)],re:[lp(-2.35,-.05,u),0,0],ls:[.1,0,.35],le:[-.6,0,0],lh:[-.2*u,0,0],lk:[.25*u,0,0]}}
-  else{const nod=t>7.4?Math.max(0,Math.sin((t-7.4)*5))*.12:0;po={to:[-.12+nod,.0,0],ls:[-1.15,0,-.6],le:[-1.85,0,0],rs:[-1.15,0,.6],re:[-1.85,0,0],lk:[.05,0,0],rk:[.05,0,0]}}
+  else{const nod=t>7.4?Math.max(0,Math.sin((t-7.4)*5))*.12:0;po={to:[-.12+nod,.0,0],ls:[-.7,0,-.5],le:[-2.05,0,0],rs:[-.62,0,.5],re:[-2.05,0,0],lk:[.05,0,0],rk:[.05,0,0]}}
   A.g.position.set(c.x,0,c.z);A.g.rotation.set(0,C.yaw+(t>7.25?-.35:0),0);poseTo(A,po,1-Math.exp(-dt*12));
   // captions
   const full='AND HE SACRIFICES THE R',os=12;let cap='';if(t>=2.4){const n=Math.min(full.length,Math.floor((t-2.4)/.9*full.length)+1);cap=full.slice(0,n);if(t>=3.3)cap=full+'O'.repeat(Math.min(os,Math.floor((t-3.3)/1.1*os)+1));if(t>=4.45)cap=full+'O'.repeat(os)+'K'}
@@ -7947,6 +7947,32 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 .rk-f{position:absolute;inset:0;background:radial-gradient(circle,#fffbe8 0%,#ffe9a0 45%,rgba(255,200,80,0) 80%);opacity:0}
 .rk-n{position:absolute;left:0;right:0;top:8%;text-align:center;opacity:0;font:900 clamp(30px,5.8vw,74px) 'Oswald',Impact,system-ui,sans-serif;color:#fff;text-shadow:0 0 18px #ffb02a,0 4px 0 #3a2400}
 .rk-n small{display:block;font:600 clamp(12px,1.6vw,18px) 'Oswald',system-ui,sans-serif;letter-spacing:.5em;margin-bottom:4px}.rk-n em{font-style:normal;color:#ffe27a}.rk-n i{display:block;font:700 normal clamp(12px,1.8vw,20px) 'Oswald',system-ui,sans-serif;letter-spacing:.5em;color:#e8dcb0;margin-top:2px}`}));
+;
+
+// ===== account fixes: a new account always gets ITS OWN name (never a name left in this browser by someone else) and never shows as #0 =====
+const LKEY=n=>String(n||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+// the name this login really belongs to: the one typed at sign-up if it matches the login, otherwise the login itself
+function loginName(u){u=u||(auth&&auth.currentUser)||{};const lk=String(u.email||'').split('@')[0];let n='';try{n=(localStorage.getItem('hoops.nm')||'').trim()}catch(e){}
+  if(lk&&LKEY(n)!==lk){n=lk;try{localStorage.setItem('hoops.nm',n)}catch(e){}}return String(n||lk||'player').slice(0,20)}
+// the database only accepts a profile whose name matches the login, so never try to create one with a different name
+{const _mp=makeProfile;makeProfile=async function(u,n){try{const cu=auth&&auth.currentUser;if(cu&&cu.uid===u&&cu.email&&LKEY(n)!==String(cu.email).split('@')[0])n=loginName(cu)}catch(e){}return _mp.call(this,u,n)}}
+// a session that is still setting up: correct the name right away and show "setting up" instead of #0
+function acctFixPending(){if(!prof||!prof.pending||!uid)return;const n=loginName();if(prof.name!==n)prof.name=n}
+{const _w=whoLine;whoLine=function(){if(prof&&prof.pending){acctFixPending();$('who').innerHTML='<span class="acpend">⏳ setting up</span>  '+esc(prof.name);return}return _w.apply(this,arguments)}}
+// once the account is fully set up, fix anything that was saved while it was still "#0"
+let ACHEAL='';
+async function acctHeal(){if(!prof||prof.pending||prof.cached||!prof.id||!uid||!rtdb||ACHEAL===uid)return;ACHEAL=uid;const n=String(prof.name).slice(0,20),i=prof.id;
+  try{whoLine()}catch(e){}try{dirPublish()}catch(e){}try{ensureProfile()}catch(e){}try{syncLB()}catch(e){}
+  for(const p of ['lbx/'+uid,'lbxm/'+(typeof mkey==='function'?mkey(new Date()):'_')+'/'+uid]){try{const v=(await rtdb.ref(p).once('value')).val();if(v&&(v.n!==n||v.i!==i))await rtdb.ref(p).update({n,i,t:TS()})}catch(e){}}
+  try{if(MYCLAN&&MYCLAN.mem&&MYCLAN.mem[uid]&&(MYCLAN.mem[uid].i!==i||MYCLAN.mem[uid].n!==n))NAMETAG[n]={tag:MYCLAN.tag,col:MYCLAN.col,c:MYCLAN.c}}catch(e){}}
+setInterval(()=>{try{if(prof&&prof.pending)whoLine();acctHeal()}catch(e){}},3000);
+// clans need a finished account (the clan list shows your player number)
+{const _co=clanOpen;clanOpen=function(){if(prof&&prof.pending)return toast('Your account is still being set up. Try again in a minute.');return _co.apply(this,arguments)}}
+// signing up: the same name rules as a name change (no brackets or symbols), checked before anything is saved
+{const b=$('reg'),_ro=b.onclick;b.onclick=async function(e){const n=($('u').value||'').trim();
+  if(!/^[A-Za-z0-9_.\- ]{3,16}$/.test(n)||!/[a-z0-9]/i.test(n)){$('err').textContent='Usernames need 3 to 16 letters or numbers (spaces, _ . and - are OK too).';return}
+  return _ro&&_ro.call(this,e)}}
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`.acpend{display:inline-block;padding:1px 8px;border-radius:8px;background:#ffd23a22;border:1px solid #ffd23a66;color:#ffd23a;font-size:.8em;letter-spacing:.04em}`}));
 ;
 
 // avoid list travels with your queue entry so the other side dodges you too

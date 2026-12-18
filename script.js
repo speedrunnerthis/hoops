@@ -12,7 +12,7 @@ const H={x:0,z:-6.2},RIM=3.05,R3=6.75,WIN=11,DUR=.5,SR=1.75;
 let R,S,CAM,P=[],ball,keys={},cy=0,cp=.25,running=false,paused=false,last=0,loose=null,flight=null,score=[0,0],t=0,ready=false,raf=0,togSpr=false,lastUnlock=0,mt;
 let NET=null,JN=null,pairing=false,OPP='BOT';
 let ISMOD=false,PCUR='menu',PRAW={},LASTSC=null,LASTNET=false,PQ=0,FXL=[],PRES={},NAMES={},INTRO=0,curInv=null,lastLog='',FACE=null,FLOORM=null,FT=null,chk=null,SHK=0,CUT=null,BF=null,BANIM=null,CR=null,GRASS=null,TREES=null,CITY=null,SEA=null,ARENA=null,bfT=null;
-const VER=2026121811;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
+const VER=2026121815;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
 let GT=0,ending=false;const ADM={frzUntil:0,fly:false,acc:-1,first:0,dis:{shots:0,jump:0,steals:0,blocks:0,dribble:0}};// admin effects on the local player
 
 // ===== UI added by this script (settings, Esc menu, queue list) =====
@@ -3473,7 +3473,7 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 
 // ===== TEST SERVER: same game loaded from the "test" branch, invite-only, with bug reporting =====
 var TESTB=window.HOOPS_BRANCH==='test';
-const HOOPS_BUILD='2026-12-18k';
+const HOOPS_BUILD='2026-12-18o';
 let ISTESTER=false,TFPS=0;
 function goBuild(b){try{if(b==='test')localStorage.setItem('hoops.build','test');else localStorage.removeItem('hoops.build')}catch(e){}toast(b==='test'?'Opening the test server…':'Going back to the live game…');setTimeout(()=>location.reload(),400)}
 // ---------- menu button (owner + invited testers) ----------
@@ -6062,13 +6062,13 @@ function introPlay(mu){if(!mu||!mu.d)return;introStop(true);try{const b64=mu.d.s
 {const _sv=showVS;showVS=function(){const r=_sv.apply(this,arguments);try{if(NET&&!SHOWC&&uid&&ownerIn()){const m0=NET.m||NET.base;introGet().then(mu=>{if(mu&&running&&NET&&(NET.m||NET.base)===m0)introPlay(mu)})}}catch(e){}return r}}
 {const _nc=netClose;netClose=function(){try{introStop()}catch(e){}return _nc.apply(this,arguments)}}
 // owner screen
-document.body.insertAdjacentHTML('beforeend',`<div id="ims" class="screen hide"><div class="card imcard"><h1>🎵 Intro music</h1><p class="sub">Plays for you <b>and</b> your opponent when you get matched online. Every other sound is muted while it plays.</p>
+document.body.insertAdjacentHTML('beforeend',`<div id="ims" class="screen hide"><div class="card imcard"><h1>🎵 Intro music</h1><p class="sub">Plays for you <b>and</b> your opponent when you get matched online, and for you when you play bots. Every other sound is muted while it plays.</p>
 <div id="imcur" class="imbox"></div><label class="imfile"><input type="file" id="imfile" accept="audio/*"><span>📁 Pick a song or sound file</span></label><div id="imname" class="help"></div>
 <div class="imrow"><span>Start at</span><input type="range" id="imst" min="0" max="0" step="0.5" value="0"><b id="imstv">0:00</b></div>
 <div class="imrow"><span>Length</span><input type="range" id="imln" min="4" max="30" step="1" value="12"><b id="imlnv">12s</b></div>
 <div class="imrow"><span>Volume</span><input type="range" id="imvo" min="0.2" max="1" step="0.05" value="1"><b id="imvov">100%</b></div>
 <div class="imb"><button id="impv" class="ghost">▶ Preview clip</button><button id="imsave">💾 Save as my intro</button></div><div id="improg" class="hide"><i></i><span></span></div>
-<label class="imon"><input type="checkbox" id="imon"> Play it in my online matches</label><div class="imb"><button id="imtest" class="ghost">▶ Play saved intro</button><button id="imdel" class="ghost">🗑 Remove</button></div>
+<label class="imon"><input type="checkbox" id="imon"> Play it in my matches (online and vs bots)</label><div class="imb"><button id="imtest" class="ghost">▶ Play saved intro</button><button id="imdel" class="ghost">🗑 Remove</button></div>
 <button id="imback">Back</button></div></div>`);SCR.push('ims');
 let IMB=null,IMF=null,IMP=null;
 const fmtS=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
@@ -6972,11 +6972,11 @@ function tmOnline(m,meta,park){if(!rtdb||!uid||!meta||!meta.r||!meta.r[uid])retu
   P.forEach(q=>{if(!q.rem)return;L('st/'+q.uid,'value',s=>{const v=s.val();if(!v)return;if(q.stale&&performance.now()<q.stale.until&&v.e===q.stale.e)return;
     const prev=q.tgt;netRecv(q,v);if(prev&&v.e===prev.e&&typeof v.t==='number'&&typeof prev.t==='number'&&v.t>prev.t){const d=(v.t-prev.t)/1000;try{tmSpd(q,Math.hypot(v.x-prev.x,v.z-prev.z),d)}catch(e){}}})});
   L('act','value',s=>{const v=s.val()||{};for(const u in v)if(u!==uid)tmOnAct(u,v[u])});
-  L('on','value',s=>{const v=s.val()||{};let changed=false;P.forEach(q=>{if(!q.uid||q===P[0])return;if(v[q.uid])N.on[q.uid]=1;else if(N.on[q.uid]&&!q.gone){q.gone=true;q.g.visible=false;changed=true;say(q.nm+' left');
+  L('on','value',s=>{const v=s.val()||{};let changed=false;tmOnSeen(N,v);P.forEach(q=>{if(!q.uid||q===P[0])return;if(v[q.uid])N.on[q.uid]=1;else if(false){q.gone=true;q.g.visible=false;changed=true;say(q.nm+' left');
       if(q.ball){q.ball=false;loose={x:q.x,y:1,z:q.z,vx:0,vy:1,vz:0}}}});
     if(changed&&!ending){const left=t2=>P.filter(q=>q.tm===t2&&!q.gone).length;if(!left(1-TEAM.my))endGame(true,'The other team left');}});
   // anyone who never shows up within 20 seconds counts as gone
-  setTimeout(()=>{if(TNET!==N)return;P.forEach(q=>{if(q.uid&&q!==P[0]&&!N.on[q.uid]){N.on[q.uid]=1}});rtdb.ref(N.base+'/on').once('value').then(s=>{const v=s.val()||{};P.forEach(q=>{if(q.uid&&q!==P[0]&&!v[q.uid]&&!q.gone){q.gone=true;q.g.visible=false;say(q.nm+' didn’t connect')}});if(!P.some(q=>q.tm!==TEAM.my&&!q.gone)&&running&&!ending)endGame(true,'The other team never connected',true)}).catch(()=>{})},20000);
+  setTimeout(()=>{if(TNET!==N)return;P.forEach(q=>{if(q.uid&&q!==P[0]&&!N.on[q.uid]){N.on[q.uid]=1}});rtdb.ref(N.base+'/on').once('value').then(s=>{const v=s.val()||{};P.forEach(q=>{if(q.uid&&q!==P[0]&&!v[q.uid]&&!q.gone&&!(q.tgt&&typeof q.tgt.t==='number'&&nowS()-q.tgt.t<5000)){q.gone=true;q.g.visible=false;say(q.nm+' didn’t connect')}});if(!P.some(q=>q.tm!==TEAM.my&&!q.gone)&&running&&!ending)endGame(true,'The other team never connected',true)}).catch(()=>{})},30000);
   try{rplStart()}catch(e){}}
 function tmClose(){const N=TNET;if(!N)return;TNET=null;clearTimeout(N.dk);N.refs.forEach(([r,ev])=>r.off(ev));try{const r=rtdb.ref(N.base+'/on/'+uid);r.onDisconnect().cancel();r.remove().then(()=>rtdb.ref(N.base+'/on').once('value')).then(s=>{if(!s.exists())rtdb.ref(N.base).remove().catch(()=>{})}).catch(()=>{})}catch(e){}}
 {const _eg=endGame;endGame=function(w,msg,neutral){const was=running&&TNET;const r=_eg.apply(this,arguments);if(was){LASTNET=false;tmClose()}return r}}
@@ -7013,9 +7013,9 @@ function pBuild(){if(PARK&&PARK.g)return;const g=new THREE.Group();g.visible=fal
     [[-5.6,-5.4],[5.6,-5.4],[-5.6,4.4],[5.6,4.4]].forEach(([dx,dz])=>{const lp2=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,4,8),M(0x333344));lp2.position.set(c.x+dx,2,c.z+dz);g.add(lp2);const bl=new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),new THREE.MeshBasicMaterial({color:0xfff2c0}));bl.position.set(c.x+dx,4.05,c.z+dz);g.add(bl)});
     const sg=pSign(c.n+'v'+c.n,'0/'+(c.n*2)+' players','#ffd23a');sg.position.set(c.x,5.4,c.z-5.3);g.add(sg);PARK.signs[c.id]=sg;
     for(let i=0;i<c.n*2;i++){const p=pSlotPos(c,i),col=PCOL[p.tm],rg=new THREE.Group();rg.position.set(p.x,.03,p.z);
-      const ring=new THREE.Mesh(new THREE.RingGeometry(.58,.8,48),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide,fog:false}));ring.rotation.x=-Math.PI/2;
-      const disc=new THREE.Mesh(new THREE.CircleGeometry(.58,40),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.3,depthWrite:false,fog:false}));disc.rotation.x=-Math.PI/2;disc.position.y=.005;
-      const beam=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,1.8,32,1,true),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uC:{value:new THREE.Color(col)},uA:{value:.6}},
+      const ring=new THREE.Mesh(new THREE.RingGeometry(.8,1.08,56),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide,fog:false}));ring.rotation.x=-Math.PI/2;
+      const disc=new THREE.Mesh(new THREE.CircleGeometry(.8,48),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.3,depthWrite:false,fog:false}));disc.rotation.x=-Math.PI/2;disc.position.y=.005;
+      const beam=new THREE.Mesh(new THREE.CylinderGeometry(.95,.95,1.9,36,1,true),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uC:{value:new THREE.Color(col)},uA:{value:.6}},
         vertexShader:'varying float vY;void main(){vY=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float vY;uniform vec3 uC;uniform float uA;void main(){float a=(1.-vY);gl_FragColor=vec4(mix(uC,vec3(1.),.15*a),a*a*uA);}'}));beam.position.y=.9;
       rg.add(ring,disc,beam);g.add(rg);PARK.rings[c.id+'_'+i]={g:rg,ring,disc,beam,c,i,p}}});
   // trees, bushes, benches
@@ -7056,7 +7056,7 @@ function pClaim(key){if(PARK.claiming)return;PARK.claiming=1;const r=rtdb.ref('p
   r.transaction(cur=>{if(cur&&cur.u&&cur.u!==uid&&nowS()-(cur.t||0)<30000)return;return{u:uid,n:String(myName()).slice(0,20),t:firebase.database.ServerValue.TIMESTAMP,av:avStr().slice(0,700),ti:String(ECO.eq.title||'').slice(0,30),c:String(ECO.eq.cel||''),e:String(ECO.eq.eff||'')}})
    .then(res=>{PARK.claiming=0;if(res&&res.committed&&PARK.on){PARK.mySlot=key;r.onDisconnect().remove();PARK.hb=performance.now();say2('You joined '+key.split('/')[0].replace('o','1v1 ').replace('t2','2v2').replace('t3','3v3'))}}).catch(()=>{PARK.claiming=0})}
 function say2(t){const e=$('pkmsg');if(!e)return;e.textContent=t;e.classList.remove('in');void e.offsetWidth;e.classList.add('in')}
-function pCircleTick(dt){const me=PARK.me;let here=null;for(const k in PARK.rings){const R=PARK.rings[k];if(Math.hypot(me.x-R.p.x,me.z-R.p.z)<.75){here=R.c.id+'/'+R.i;break}}
+function pCircleTick(dt){const me=PARK.me;let here=null;for(const k in PARK.rings){const R=PARK.rings[k];if(Math.hypot(me.x-R.p.x,me.z-R.p.z)<1.02){here=R.c.id+'/'+R.i;break}}
   if(PARK.mySlot&&PARK.mySlot!==here)pRelease();if(here&&!PARK.mySlot){const R=PARK.rings[here.replace('/','_')];if(R&&!R.taken)pClaim(here)}
   if(PARK.mySlot&&performance.now()-(PARK.hb||0)>10000){PARK.hb=performance.now();rtdb.ref('park/c/'+PARK.mySlot+'/t').set(TS()).catch(()=>{})}
   // countdown when my court is full
@@ -8278,6 +8278,57 @@ function celNat(q,dt){const c=q&&q.cel,id=c&&c.id;if(!id||!(CELNAT.has(id)||CELD
   else{// dances: a soft bend in both knees under the groove and a little chest pop on the beat
     q.legs.forEach(l=>celLeg(l,-.06*e,.12*e));q.torso.rotation.x+=.045*Math.sin(T0*20)*e}
   const e1=Math.max(ext(q.legs[0]),ext(q.legs[1]));q.hips.position.y+=e1-e0}
+;
+
+// ===== 🎵 the owner's intro music also plays in bot matches (1v1 and 2v2 / 3v3 vs bots) =====
+let IMTOK=0;
+{const _sv=showVS;showVS=function(){const r=_sv.apply(this,arguments);try{if(!NET&&!TNET&&!SHOWC&&!SPEC&&uid&&(uid===OWNUID||isOwner())){const tok=++IMTOK;introGet().then(mu=>{if(mu&&running&&!NET&&!TNET&&tok===IMTOK)introPlay(mu)})}}catch(e){}return r}}
+{const _sl=stopLoop;stopLoop=function(){IMTOK++;try{introStop()}catch(e){}return _sl.apply(this,arguments)}}
+;
+
+// ===== 2v2 / 3v3 online: nobody turns invisible after a connection hiccup, other players look closer to real time =====
+// someone counts as gone only after 8 seconds away, and comes straight back (visible) when they reconnect
+function tmGone(q,why){const N=TNET;if(!N||!q||q.gone)return;q.gone=true;q.g.visible=false;say(q.nm+why);if(q.ball){q.ball=false;loose={x:q.x,y:1,z:q.z,vx:0,vy:1,vz:0}}
+  if(running&&!ending&&TEAM){const left=t2=>P.filter(x=>x.tm===t2&&!x.gone).length;if(!left(1-TEAM.my))endGame(true,'The other team left')}}
+function tmRevive(q){if(!q||!q.gone)return;q.gone=false;q.g.visible=true;q.stale=null;clearTimeout(q.goT);q.goT=0;say(q.nm+' is back')}
+function tmOnSeen(N,v){N.onv=v;P.forEach(q=>{if(!q.uid||q===P[0])return;if(v[q.uid]){N.on[q.uid]=1;clearTimeout(q.goT);q.goT=0;if(q.gone)tmRevive(q)}
+  else if(N.on[q.uid]&&!q.gone&&!q.goT){const chk=()=>{q.goT=0;if(TNET!==N||ending||q.gone)return;if(N.onv&&N.onv[q.uid])return;if(q.tgt&&typeof q.tgt.t==='number'&&nowS()-q.tgt.t<3000){q.goT=setTimeout(chk,4000);return}tmGone(q,' left')};q.goT=setTimeout(chk,8000)}})}
+// my own "I'm here" flag is written again every time my connection comes back (it used to vanish for good after one Wi-Fi drop)
+{const _to=tmOnline;tmOnline=function(){const r=_to.apply(this,arguments);try{const N=TNET;if(N&&rtdb&&uid&&!N.cf){const me=rtdb.ref(N.base+'/on/'+uid),c=rtdb.ref('.info/connected');
+      N.cf=s=>{if(TNET!==N){c.off('value',N.cf);return}if(s.val()===true){me.onDisconnect().remove();me.set(true).catch(()=>{})}};c.on('value',N.cf);N.cref=c}}catch(e){}return r}}
+{const _tc=tmClose;tmClose=function(){const N=TNET;try{if(N&&!ending)tmAct('left')}catch(e){}try{if(N&&N.cref&&N.cf)N.cref.off('value',N.cf)}catch(e){}if(N)P.forEach(q=>{clearTimeout(q.goT);q.goT=0});return _tc.apply(this,arguments)}}
+// a player whose moves are still arriving is clearly still here
+{const _nr=netRecv;netRecv=function(q,v){if(TNET&&q&&q.gone&&v&&typeof v.t==='number'&&nowS()-v.t<4000)tmRevive(q);return _nr.apply(this,arguments)}}
+// a cutscene shows everyone again at the end: keep players who really left hidden
+{const _ec=endCut;endCut=function(){const r=_ec.apply(this,arguments);try{if(TNET)P.forEach(q=>{if(q.gone)q.g.visible=false})}catch(e){}return r}}
+// send my movement a bit more often, with my speed and the time I sent it, so everyone can place me where I am NOW instead of where I was
+tmNetTick=function(p,dt){const N=TNET;N.acc=(N.acc||0)+dt;const L0=N.lp||{x:p.x,z:p.z};if(dt>0){N.vx=lp(N.vx||0,(p.x-L0.x)/dt,.5);N.vz=lp(N.vz||0,(p.z-L0.z)/dt,.5)}N.lp={x:p.x,z:p.z};
+  const moving=Math.hypot(N.vx||0,N.vz||0)>.3;if(N.acc<(moving?.06:.075))return;
+  const o={x:rd(p.x),z:rd(p.z),y:rd(Math.min(1.2,p.y)),yaw:rd(wr(p.yaw)),e:N.e,d:p.dc%100000,s:p.sp?1:0,c:p.ch?1:0,vx:moving?Math.round(N.vx*100)/100:0,vz:moving?Math.round(N.vz*100)/100:0},l=N.ls;
+  if(l&&Math.abs(o.x-l.x)<.01&&Math.abs(o.z-l.z)<.01&&Math.abs(o.y-l.y)<.01&&Math.abs(o.yaw-l.yaw)<.02&&o.e===l.e&&o.d===l.d&&o.s===l.s&&o.c===l.c&&o.vx===l.vx&&o.vz===l.vz&&N.acc<.45)return;
+  N.acc=0;N.ls=o;rtdb.ref(N.base+'/st/'+uid).set(Object.assign({t:TS(),ts:Math.round(nowS())},o)).catch(()=>{})};
+{const _np=netPred;netPred=function(q,r){if(TNET&&r&&typeof r.vx==='number'&&typeof r.ts==='number'){if(Math.hypot(r.vx,r.vz)<.3)return r;const age=cl((nowS()-r.ts)/1000,0,.16);
+    return{x:cl(r.x+r.vx*age,-7.5,7.5),z:cl(r.z+r.vz*age,-6,8)}}return _np.apply(this,arguments)}}
+// leaving on purpose tells everyone right away (only a dropped connection gets the 8-second grace)
+{const _oa=tmOnAct;tmOnAct=function(u,v){if(v&&v.k==='left'&&TNET){const N=TNET,k='a'+u;if((v.n|0)>(N[k]|0)&&nowS()-(v.t||0)<15000){N[k]=v.n|0;const q=tmQ(u);if(q)tmGone(q,' left');return}}return _oa.apply(this,arguments)}}
+;
+
+// ===== the camera never gets stuck after a game: a goal cutscene that was still playing when the match ended is finished properly =====
+{const _sl=stopLoop;stopLoop=function(){const r=_sl.apply(this,arguments);try{if(CUT)endCut()}catch(e){console.warn('end cut',e);CUT=null}return r}}
+function camReset(){try{if(CUT)endCut()}catch(e){CUT=null}SHK=0;if(CAM){CAM.up.set(0,1,0);const f=+set.fov||65;if(CAM.fov!==f){CAM.fov=f;CAM.updateProjectionMatrix()}}}
+{const _po=parkOpen;parkOpen=function(){if(!(PARK&&PARK.on)&&!running)camReset();return _po.apply(this,arguments)}}
+// safety net: if anything ever leaves a cutscene running in the park, end it on the spot
+{const _pl=parkLoop;parkLoop=function(n){if(CUT&&PARK&&PARK.on)camReset();return _pl.apply(this,arguments)}}
+;
+
+// ===== court circles free up the moment a park game starts =====
+// the old release asked the database "is this circle still mine?" right after the park stopped listening, got "nothing there" back,
+// and gave up without deleting it, so the court kept showing those players as waiting until their spot timed out (~30 seconds)
+pRelease=function(){const s=PARK&&PARK.mySlot;if(!s)return;PARK.mySlot=null;
+  try{const r=rtdb.ref('park/c/'+s);r.onDisconnect().cancel();r.remove().catch(()=>{})}catch(e){}
+  try{const [c,i]=s.split('/'),sl=PARK.slots&&PARK.slots[c];if(sl&&sl[i]&&sl[i].u===uid){delete sl[i];pSlotsUI()}}catch(e){}}
+// when I come back to the park, clear any circle still holding my name from before (a reload, a crash, an older version)
+{const _po=parkOpen;parkOpen=function(){const r=_po.apply(this,arguments);try{if(PARK&&PARK.on){PARK.swept=0;rtdb.ref('park/c').once('value').then(s=>{if(!PARK.on||PARK.swept)return;PARK.swept=1;const v=s.val()||{};for(const c in v)for(const i in v[c]||{}){const x=v[c][i];if(x&&x.u===uid&&PARK.mySlot!==c+'/'+i)rtdb.ref('park/c/'+c+'/'+i).remove().catch(()=>{})}}).catch(()=>{})}}catch(e){}return r}}
 ;
 
 // avoid list travels with your queue entry so the other side dodges you too

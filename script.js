@@ -12,7 +12,7 @@ const H={x:0,z:-6.2},RIM=3.05,R3=6.75,WIN=11,DUR=.5,SR=1.75;
 let R,S,CAM,P=[],ball,keys={},cy=0,cp=.25,running=false,paused=false,last=0,loose=null,flight=null,score=[0,0],t=0,ready=false,raf=0,togSpr=false,lastUnlock=0,mt;
 let NET=null,JN=null,pairing=false,OPP='BOT';
 let ISMOD=false,PCUR='menu',PRAW={},LASTSC=null,LASTNET=false,PQ=0,FXL=[],PRES={},NAMES={},INTRO=0,curInv=null,lastLog='',FACE=null,FLOORM=null,FT=null,chk=null,SHK=0,CUT=null,BF=null,BANIM=null,CR=null,GRASS=null,TREES=null,CITY=null,SEA=null,ARENA=null,bfT=null;
-const VER=2026121807;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
+const VER=2026121810;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
 let GT=0,ending=false;const ADM={frzUntil:0,fly:false,acc:-1,first:0,dis:{shots:0,jump:0,steals:0,blocks:0,dribble:0}};// admin effects on the local player
 
 // ===== UI added by this script (settings, Esc menu, queue list) =====
@@ -324,7 +324,7 @@ const myName=()=>(prof?String(prof.name):'Guest '+(uid||'').slice(0,3).toUpperCa
 const BEAT=20000,LIVE=75000,DEAD=82000,dodge={};
 let inQ=false,sw=[],SO=0,SG=0,QS=null,hbT=0,connected=false;
 try{rtdb&&rtdb.ref('.info/connected').on('value',s=>{connected=!!s.val();if(!connected&&NET)NET.dropped=true;if(connected&&NET)NET.onAt=performance.now()},()=>{})}catch(e){}
-function setPresence(id){if(!rtdb||!uid||id==='auth')return;const r=rtdb.ref('presence/'+uid);PCUR=id==='queue'?'queue':id===null?'bot':'menu';r.onDisconnect().remove();r.set({s:PCUR,t:TS()}).catch(()=>r.set({s:PCUR}).catch(()=>{}))}
+function setPresence(id){if(!rtdb||!uid||id==='auth')return;const r=rtdb.ref('presence/'+uid);PCUR=id==='queue'?'queue':id===null?'bot':'menu';r.onDisconnect().remove();r.set(Object.assign({s:PCUR,t:TS()},presId())).catch(()=>r.set({s:PCUR,t:TS()}).catch(()=>r.set({s:PCUR}).catch(()=>{})))}
 const lastSeen=v=>v.hb||v.t||0;
 function waiting(){const a=[],now=nowS();
   if(QS)QS.forEach(c=>{const v=c.val();if(v&&v.name&&typeof v.t==='number'&&!v.match&&(TESTB?(c.key===uid||v.inv==='TEST'):(!v.inv||c.key===uid))&&(c.key===uid||now-lastSeen(v)<LIVE))a.push({k:c.key,v})});
@@ -1115,7 +1115,7 @@ async function openProfile(u){if(!db||!uid||!prof){toast('Log in to view profile
   try{const[p,so,lb]=await Promise.all([withTO(db.doc('profiles/'+u).get(),12000,'Loading the profile'),withTO(SOC(uid).get(),12000,'Loading friends').catch(e=>{console.warn(e);return null}),withTO(db.doc('leaderboard/'+u).get(),12000,'Loading stats').catch(e=>{console.warn(e);return null})]);if(tk!==PFTOK)return;
     renderProfile(u,p.exists?p.data():{name:'Player'},so&&so.exists?so.data():{friends:[],inReq:[],outReq:[]},lb&&lb.exists?lb.data():null);addSpecBtn(u);if(!so||!lb)toast('Part of this profile did not load')}
   catch(e){if(tk!==PFTOK)return;console.warn(e);const cc=UL.find(x=>x.u===u)||(u===uid&&prof?{name:prof.name,id:prof.id}:null);if(cc){renderProfile(u,cc,{friends:[],inReq:[],outReq:[]},null);$('pfs').textContent='⚠ Showing a saved copy: '+(e&&e.message||'database did not answer');return}$('pfn').textContent='Profile didn’t load';$('pfs').textContent=e&&e.message||'';const bx=$('pfbtn');bx.textContent='';const b=document.createElement('button');b.className='pfab prim';b.innerHTML='<span>Retry</span>';b.onclick=()=>openProfile(u);bx.append(b)}}
-async function listNames(box,ids,mk){box.textContent='';for(const id of ids.slice(0,30)){let d={name:'Player'};try{const s=await db.doc('profiles/'+id).get();if(s.exists)d=s.data()}catch(e){}const row=document.createElement('div');row.className='lbr';const n=document.createElement('span');n.textContent=(d.id?'#'+d.id+'  ':'')+(d.name||'Player');n.style.cursor='pointer';n.onclick=()=>openProfile(id);row.append(n);mk(row,id,d);box.append(row)}}
+async function listNames(box,ids,mk){box.textContent='';for(const id of ids.slice(0,30)){let d={name:nmShow(id),id:idOf(id)};try{const s=await db.doc('profiles/'+id).get();if(s.exists)d=s.data()}catch(e){}const row=document.createElement('div');row.className='lbr';const n=document.createElement('span');n.textContent=(d.id?'#'+d.id+'  ':'')+(d.name||'Player');n.style.cursor='pointer';n.onclick=()=>openProfile(id);row.append(n);mk(row,id,d);box.append(row)}}
 function renderProfile(u,d,me,st){const own=u===uid,name=d.name||'Player';nuSet(name,u);$('pfb').style.backgroundImage=okImg(d.banner)?'url('+d.banner+')':'';$('pfa').style.backgroundImage=okImg(d.pfp)?'url('+d.pfp+')':'';
   $('pfn').textContent=(d.id?'#'+d.id+' ':'')+name+(BDI[d.bd]?'  '+BDI[d.bd]:'');$('pfs').innerHTML=st&&+st.elo?rkChip(+st.elo,st.rw,st.rl):'';fillStats(st,d);
   $('pfsr').style.display=own?'flex':'none';const bx=$('pfbtn'),lst=$('pfl'),adm=$('pfadm');bx.textContent='';adm.textContent='';lst.textContent='';
@@ -1256,7 +1256,7 @@ function startPresence(){if(!rtdb||startPresence.on)return;startPresence.on=1;$(
 const PMISS=new Set();
 function fetchMissing(){if(!db)return;const miss=Object.keys(PRES).filter(k=>!UL.some(p=>p.u===k)&&!PMISS.has(k)).slice(0,12);miss.forEach(k=>PMISS.add(k));miss.forEach(async k=>{try{const d=await db.doc('profiles/'+k).get();if(d.exists){UL.push(Object.assign({u:k},d.data()));renderSide()}}catch(e){}})}
 function renderSide(){const box=$('sidel');if(!box)return;const q=($('sideq').value||'').toLowerCase(),on=[],off=[],seen=new Set();
-  UL.forEach(p=>{seen.add(p.u);nuSet(p.name,p.u);(PRES[p.u]?on:off).push(p)});Object.keys(PRES).forEach(k=>{if(!seen.has(k))on.push({u:k,name:k===uid?myName():'Player'})});fetchMissing();
+  UL.forEach(p=>{seen.add(p.u);nuSet(p.name,p.u);(PRES[p.u]?on:off).push(p)});Object.keys(PRES).forEach(k=>{if(!seen.has(k))on.push({u:k,name:k===uid?myName():nmShow(k),id:idOf(k)})});fetchMissing();
   const sec=(title,arr,isOn)=>{const h=document.createElement('div');h.className='sh';h.textContent=title+' ('+arr.length+')';box.append(h);
     arr.sort((a,b)=>(a.id||1e9)-(b.id||1e9)).forEach(p=>{if(q&&!String(p.name||'').toLowerCase().includes(q))return;const r=document.createElement('div'),av=document.createElement('i'),n=document.createElement('span'),st=document.createElement('em');r.className='su'+(isOn?' on':'');
       if(okImg(p.pfp))av.style.backgroundImage='url('+p.pfp+')';n.textContent=(p.id?'#'+p.id+'  ':'')+(p.name||'Player')+(BDI[p.bd]?'  '+BDI[p.bd]:'');st.textContent=isOn?(PRES[p.u]==='bot'?'in game':PRES[p.u]==='queue'?'in queue':'online'):'offline';
@@ -1728,7 +1728,7 @@ function fillStats(st,d){const t=$('pft');t.textContent='';const rows=[['Shots',
 // presence: entries older than ~2.5 minutes (closed tabs, dead guest sessions) are ignored; everyone refreshes a timestamp every 25s
 function calcPres(){const out={};let g=0;for(const k in PRAW){const v=PRAW[k]||{};if(k!==uid&&!(v.t&&nowS()-v.t<150000))continue;out[k]=v.s||'menu';if(v.s==='bot')g++}PRES=out;SO=Object.keys(out).length;SG=g}
 function setPraw(x){PRAW={};x.forEach(c=>{PRAW[c.key]=c.val()||{}});calcPres()}
-function beatPresence(){if(!rtdb||!uid||!connected)return;const r=rtdb.ref('presence/'+uid);r.update({s:PCUR,t:TS()}).catch(()=>{});
+function beatPresence(){if(!rtdb||!uid||!connected)return;const r=rtdb.ref('presence/'+uid);r.update(Object.assign({s:PCUR,t:TS()},presId())).catch(()=>r.update({s:PCUR,t:TS()}).catch(()=>{}));
   if(isAdmin()&&PRAW[uid]&&PRAW[uid].t)for(const k in PRAW){const v=PRAW[k]||{};if(k!==uid&&(!v.t||nowS()-v.t>600000))rtdb.ref('presence/'+k).remove().catch(()=>{})}}
 setInterval(beatPresence,60000);setInterval(()=>{calcPres();renderSide();if(QS)renderQueue()},15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)beatPresence()});
@@ -3473,7 +3473,7 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 
 // ===== TEST SERVER: same game loaded from the "test" branch, invite-only, with bug reporting =====
 var TESTB=window.HOOPS_BRANCH==='test';
-const HOOPS_BUILD='2026-12-18g';
+const HOOPS_BUILD='2026-12-18j';
 let ISTESTER=false,TFPS=0;
 function goBuild(b){try{if(b==='test')localStorage.setItem('hoops.build','test');else localStorage.removeItem('hoops.build')}catch(e){}toast(b==='test'?'Opening the test server…':'Going back to the live game…');setTimeout(()=>location.reload(),400)}
 // ---------- menu button (owner + invited testers) ----------
@@ -8083,6 +8083,116 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 #pkchint{margin-top:5px;font-size:11px;color:#ffffffaa;text-shadow:0 1px 2px #000;display:flex;align-items:center;gap:8px}
 #pkcb{pointer-events:auto;width:auto!important;padding:5px 11px!important;font-size:12px!important;border-radius:999px!important;position:relative}
 @media(max-width:700px){#pkchat{width:calc(100vw - 32px);bottom:120px}}`}));
+;
+
+// ===== 🏆 tournaments: the owner (and admins) can swap any two players' places in the current round of a bracket =====
+let TSW=null;// {id, pick:{r,m,s}}
+function tswLatest(T){return tRounds(T).length-1}
+{const _rt=renderTours;renderTours=function(){_rt.apply(this,arguments);try{tswDecorate()}catch(e){console.warn('swap',e)}}}
+function tswDecorate(){if(!isAdmin())return;const ids=Object.keys(TOURS).sort((a,b)=>TOURS[b].t-TOURS[a].t),cards=[...$('tlist').querySelectorAll('.tcard')];
+  if(TSW&&(!TOURS[TSW.id]||TOURS[TSW.id].st!=='live'))TSW=null;
+  ids.forEach((id,ix)=>{const T=TOURS[id],d=cards[ix],act=d&&d.querySelector('.tact');if(!act||!T||T.st!=='live')return;const on=!!(TSW&&TSW.id===id);
+    const b=document.createElement('button');b.className='tswb'+(on?' on':'');b.textContent=on?'✓ Done swapping':'⇄ Swap places';b.onclick=()=>{TSW=on?null:{id,pick:null};renderTours()};act.prepend(b);
+    if(!on)return;const li=tswLatest(T),h=document.createElement('p');h.className='tswh';
+    h.innerHTML=TSW.pick?'Now click who <b>'+esc(tName(T,(T.r[li][TSW.pick.m]||{})[TSW.pick.s]))+'</b> should swap places with (or click them again to cancel).':'Click a player in the current round, then the player to swap them with. BYE spots can be swapped too, to move who gets the free pass.';b.after(h);d.classList.add('tswmode');
+    d.querySelectorAll('.tm[data-r="'+li+'"]').forEach(el=>{const mk=el.dataset.m;[...el.children].filter(c=>c.tagName==='DIV').slice(0,2).forEach((sd,k)=>{const side=k?'b':'a';sd.classList.add('tsws');
+      if(TSW.pick&&TSW.pick.m===mk&&TSW.pick.s===side)sd.classList.add('pick');sd.title='Swap this spot';sd.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();tswClick(id,li,mk,side)},true)})})})}
+async function tswClick(id,r,mk,side){if(!TSW||TSW.id!==id)return;const p=TSW.pick;if(!p){TSW.pick={r,m:mk,s:side};renderTours();return}
+  TSW.pick=null;if(p.m!==mk||p.s!==side)await tswDo(id,p,{r,m:mk,s:side});renderTours()}
+async function tswDo(id,s1,s2){const T=TOURS[id];if(!isAdmin())return toast('Only the owner and admins can swap places');if(!T||T.st!=='live')return;
+  if(s1.r!==tswLatest(T)||s2.r!==s1.r)return toast('Only the current round can be changed');const R=(T.r||{})[s1.r]||{};if(!R[s1.m]||!R[s2.m])return;
+  const m1=Object.assign({},R[s1.m]),m2=s1.m===s2.m?m1:Object.assign({},R[s2.m]),v1=m1[s1.s],v2=m2[s2.s];if(v1===v2)return;
+  const played=[R[s1.m],R[s2.m]].some(m=>m.w&&m.a!=='BYE'&&m.b!=='BYE');
+  if(played&&!confirm('One of these matches already has a winner. Swapping resets it, so it has to be played again. Swap anyway?'))return;
+  m1[s1.s]=v2;m2[s2.s]=v1;
+  const fix=m=>{delete m.w;if(m.a==='BYE'&&m.b==='BYE')return false;if(m.b==='BYE')m.w=m.a;else if(m.a==='BYE')m.w=m.b;return true};
+  if(!fix(m1)||(m2!==m1&&!fix(m2)))return toast('That would leave a match with nobody in it');
+  const up={['r/'+s1.r+'/'+s1.m]:m1};if(m2!==m1)up['r/'+s1.r+'/'+s2.m]=m2;
+  try{await withTO(rtdb.ref('tour/'+id).update(up),10000,'Swapping');T.r[s1.r][s1.m]=m1;T.r[s1.r][s2.m]=m2;toast('⇄ Swapped '+tName(T,v1)+' and '+tName(T,v2))}catch(e){toast('Could not swap: '+(e.code||e.message));return}
+  setTimeout(()=>tourAdvance(id),600)}
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
+.tswb{width:auto!important;padding:8px 16px!important;margin:0 6px 8px 0!important;background:#4ab0ff22!important;border:1px solid #4ab0ff88!important;color:#bfe4ff!important;box-shadow:none!important}.tswb.on{background:#4ab0ff!important;color:#06121e!important}
+.tswh{margin:0 0 8px;font-size:12px;color:#bfe4ff}.tswh b{color:#fff}
+.tswmode .tsws{cursor:pointer;outline:1px dashed #4ab0ff77;outline-offset:-1px;transition:background .12s}.tswmode .tsws:hover{background:#4ab0ff26}.tswmode .tsws.pick{background:#4ab0ff55;outline:2px solid #4ab0ff;color:#fff}`}));
+;
+
+// ===== 🔎 finding players: any capitalisation, extra spaces, #id, renamed players, and players who don't have a public profile yet =====
+function pfLocal(u){if(u===uid&&prof&&prof.name&&!prof.pending)return{n:prof.name,i:+prof.id||0};const d=DIR[u];if(d&&d.n)return{n:d.n,i:+d.i||0};const p=UL.find(x=>x.u===u);if(p&&p.name)return{n:p.name,i:+p.id||0};if(typeof NAMES[u]==='string')return{n:NAMES[u],i:0};return null}
+async function pfSearch(q){q=String(q||'').trim().replace(/\s+/g,' ');if(!q)return[];const hits=new Map(),add=(u,n,i)=>{if(!u||u==='BYE')return;const h=hits.get(u)||{u,n:null,i:0};if(!h.n&&n)h.n=String(n);if(!h.i&&+i)h.i=+i;hits.set(u,h)};
+  try{await dirLoad()}catch(e){}
+  const idm=q.match(/^#?\s*(\d+)$/);
+  if(idm){const N=+idm[1];for(const k in DIR)if(+DIR[k].i===N)add(k,DIR[k].n,N);UL.forEach(p=>{if(+p.id===N)add(p.u,p.name,N)});if(prof&&+prof.id===N)add(uid,prof.name,N);
+    if(!hits.size)for(const col of ['profiles','leaderboard']){try{const s=await withTO(db.collection(col).where('id','==',N).limit(3).get(),8000,'Searching');s.forEach(d=>add(d.id,d.data().name,N))}catch(e){}if(hits.size)break}}
+  else{const lo=q.toLowerCase(),k=LKEY(q),same=n=>{n=String(n||'').trim();return!!n&&(n.toLowerCase()===lo||(!!k&&LKEY(n)===k))};
+    for(const u in DIR)if(same(DIR[u].n))add(u,DIR[u].n,DIR[u].i);UL.forEach(p=>{if(same(p.name))add(p.u,p.name,p.id)});for(const u in NAMES)if(same(NAMES[u]))add(u,NAMES[u],0);if(prof&&same(prof.name))add(uid,prof.name,prof.id);
+    // a renamed player can still be found by their old name or the name they log in with
+    if(!hits.size&&k&&rtdb){try{const a=(await withTO(rtdb.ref('alias/'+k).once('value'),6000,'Searching')).val();if(a&&a.u)add(a.u,null,0)}catch(e){}}
+    if(!hits.size){const vs=[...new Set([q,lo,q.charAt(0).toUpperCase()+q.slice(1).toLowerCase(),q.toUpperCase()])];
+      outer:for(const col of ['profiles','leaderboard'])for(const v of vs){try{const s=await withTO(db.collection(col).where('name','==',v).limit(3).get(),8000,'Searching');s.forEach(d=>add(d.id,d.data().name,d.data().id))}catch(e){}if(hits.size)break outer}}}
+  for(const h of hits.values())if(!h.n||!h.i){const x=pfLocal(h.u);if(x){h.n=h.n||x.n;h.i=h.i||x.i}}
+  return[...hits.values()]}
+function pfSuggest(q){const lo=String(q||'').trim().toLowerCase(),k=LKEY(q),out=new Map(),t=(u,n,i)=>{const s=String(n||'');if(s&&!out.has(u)&&(s.toLowerCase().includes(lo)||(k.length>=3&&LKEY(s).includes(k))))out.set(u,{u,n:s,i:+i||0})};
+  for(const u in DIR)t(u,DIR[u].n,DIR[u].i);UL.forEach(p=>t(p.u,p.name,p.id));return[...out.values()].sort((a,b)=>a.n.length-b.n.length).slice(0,8)}
+$('pfsr').insertAdjacentHTML('afterend','<div id="pfres" class="hide"></div>');
+function pfShow(title,list){const b=$('pfres');if(!list.length){b.classList.add('hide');b.textContent='';return}b.classList.remove('hide');b.innerHTML='<small>'+esc(title)+'</small>';
+  list.forEach(h=>{const x=document.createElement('button');x.className='pfhit';x.innerHTML=(h.i?'<em>#'+h.i+'</em> ':'')+esc(h.n||'Player');x.onclick=()=>{pfShow('',[]);openProfile(h.u)};b.append(x)})}
+async function pfFind(){const q=$('pfq').value.trim();if(!q)return;const g=$('pfg');g.disabled=true;pfShow('',[]);
+  try{const hits=await pfSearch(q);if(hits.length===1){openProfile(hits[0].u);return}
+    if(hits.length>1){pfShow('More than one player matches. Pick one:',hits);return}
+    const sug=/^#?\d+$/.test(q)?[]:pfSuggest(q);if(sug.length)pfShow('No exact match. Did you mean:',sug);else toast('No player found called '+q+(/^#?\d+$/.test(q)?'':'. Try their #number'))}
+  catch(e){toast('Search unavailable: '+(e.message||e.code||'error'))}finally{g.disabled=false}}
+$('pfg').onclick=pfFind;$('pfq').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();pfFind()}});
+// a player whose public profile doesn't exist yet still shows their real name and number
+{const _rp=renderProfile;renderProfile=function(u,d,me,st){if(!d||(!d.id&&(!d.name||d.name==='Player'))){const x=pfLocal(u);if(x)d=Object.assign({},d||{},{name:x.n,id:x.i||undefined})}const r=_rp.call(this,u,d,me,st);try{pfShow('',[])}catch(e){}return r}}
+// staff commands use the same search when a name isn't found the old way
+{const _fu=findUid;findUid=async function(n){try{return await _fu.apply(this,arguments)}catch(e){if(!/No account|No player/.test(e.message||''))throw e;const h=await pfSearch(n);if(h.length===1)return h[0].u;if(h.length>1)throw new Error('More than one player matches '+n+'. Use their number instead, like #'+(h[0].i||12));throw e}}}
+// every couple of days, make sure your own public profile exists and matches your account (so others can find you)
+async function pfHeal(){if(!db||!uid||!prof||prof.pending||prof.cached||!prof.id)return;const k='hoops.ep2.'+uid;try{if(Date.now()-(+localStorage.getItem(k)||0)<2*864e5)return}catch(e){}
+  try{const r=db.doc('profiles/'+uid),s=await withTO(r.get(),10000,'Profile');if(!s.exists)await r.set({name:prof.name,id:prof.id});else{const d=s.data()||{};if(d.name!==prof.name||d.id!==prof.id)await r.set({name:prof.name,id:prof.id},{merge:true})}
+    try{localStorage.setItem('hoops.ep.'+uid,'1');localStorage.setItem(k,String(Date.now()))}catch(e){}}catch(e){console.warn('profile check',e)}}
+{const _lc=listenCmds;listenCmds=function(){_lc.apply(this,arguments);setTimeout(pfHeal,20000)}}
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
+#pfres{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 4px}#pfres.hide{display:none}#pfres small{width:100%;color:#aab;font-size:12px}
+.pfhit{width:auto!important;padding:6px 12px!important;font-size:13px!important;border-radius:999px!important;background:#ffffff14!important;box-shadow:none!important;text-transform:none;letter-spacing:0}.pfhit em{font-style:normal;color:#ffd23a;margin-right:2px}`}));
+;
+
+// ===== 🏷️ no more "Player": every account shows its real name and number everywhere, and staff tools always hit the right account =====
+const PH=n=>/^(player|\?|…|unknown player|)$/i.test(String(n==null?'':n).trim());
+const GHOST={},NMQ=new Set();
+// your own name and number travel with your online status, so everyone can see who you are even before the player list has you
+function presId(){if(!prof)return{};return{n:String(prof.pending?loginName():prof.name).slice(0,20),i:prof.pending?0:(+prof.id||0)}}
+// best known name for an account (null when nobody knows yet)
+function nmOf(u){if(!u)return null;if(u===uid&&prof)return String(prof.name);const d=DIR[u];if(d&&!PH(d.n))return String(d.n);const p=UL.find(x=>x.u===u);if(p&&!PH(p.name))return String(p.name);
+  const pr=PRAW[u];if(pr&&!PH(pr.n))return String(pr.n);if(typeof NAMES[u]==='string'&&!PH(NAMES[u]))return NAMES[u];return null}
+function idOf(u){if(u===uid&&prof)return +prof.id||0;const d=DIR[u];if(d&&+d.i)return +d.i;const p=UL.find(x=>x.u===u);if(p&&+p.id)return +p.id;const pr=PRAW[u];if(pr&&+pr.i)return +pr.i;return 0}
+const nmShow=u=>nmOf(u)||(GHOST[u]?'⏳ unfinished account':'Unknown player');
+// placeholder names never count as a real name when looking players up
+{const _ns=nuSet;nuSet=function(n,u){if(PH(n))return;return _ns.apply(this,arguments)}}
+for(const k in NAMEUID)if(PH(k))delete NAMEUID[k];
+{const _dm=dmName;dmName=function(k){const n=_dm.apply(this,arguments);return PH(n)?(nmOf(k)||n):n}}
+// the owner's game quietly fills in names for anyone the player list doesn't know yet (only the owner can read accounts)
+async function nmHeal(force){if(!isOwner()||!db||!rtdb||(nmHeal.busy&&!force))return;nmHeal.busy=1;
+  try{const cand=new Set();Object.keys(PRAW||{}).forEach(k=>cand.add(k));(LCH&&LCH.msgs||[]).forEach(([,v])=>cand.add(v.u));UL.forEach(p=>{if(PH(p.name))cand.add(p.u)});for(const k in DIR)if(PH(DIR[k].n)||!+DIR[k].i)cand.add(k);
+    if(!nmHeal.lb){nmHeal.lb=1;try{const s=(await withTO(rtdb.ref('lbx').once('value'),10000,'Names')).val()||{};for(const k in s)if(PH(s[k].n)||!+s[k].i)cand.add(k)}catch(e){}}
+    let n=0;for(const u of cand){if(n>=15)break;if(!u||u===uid||NMQ.has(u)||(DIR[u]&&!PH(DIR[u].n)&&+DIR[u].i))continue;NMQ.add(u);n++;await nmFix(u)}}
+  finally{nmHeal.busy=0}}
+async function nmFix(u){try{const s=await withTO(db.doc('users/'+u).get(),10000,'Names');if(!s.exists){GHOST[u]=1;return null}const d=s.data(),e={n:String(d.name||'').slice(0,20),i:+d.id||0};if(!e.n||!e.i)return null;
+    DIR[u]=Object.assign({},DIR[u]||{},e);NAMES[u]=e.n;nuSet(e.n,u);const p=UL.find(x=>x.u===u);if(p){p.name=e.n;p.id=e.i}else UL.push({u,name:e.n,id:e.i});
+    rtdb.ref('dir/'+u).set(e).catch(()=>{});rtdb.ref('lbx/'+u).once('value').then(x=>{const v=x.val();if(v&&(PH(v.n)||v.n!==e.n||+v.i!==e.i))rtdb.ref('lbx/'+u).update({n:e.n,i:e.i,t:TS()}).catch(()=>{})}).catch(()=>{});
+    try{renderSide()}catch(x){}return e}catch(x){return null}}
+setInterval(()=>{try{nmHeal()}catch(e){}},90000);{const _lc=listenCmds;listenCmds=function(){_lc.apply(this,arguments);setTimeout(()=>{try{nmHeal()}catch(e){}},12000)}}
+// profiles: never show "Player". If the owner opens an account nobody knows, look it up and fix it for everyone
+let PFU=null;
+{const _rp=renderProfile;renderProfile=function(u,d,me,st){PFU=u;d=Object.assign({},d||{});if(PH(d.name)){const n=nmOf(u);if(n){d.name=n;d.id=d.id||idOf(u)||undefined}}
+    const unknown=PH(d.name);if(unknown)d.name='uid:'+u;const r=_rp.call(this,u,d,me,st);
+    if(unknown){const h=$('pfn');if(h)h.textContent=GHOST[u]?'⏳ Unfinished account':'Loading name…';
+      if(isOwner()&&!GHOST[u]&&!renderProfile['lk'+u]){renderProfile['lk'+u]=1;nmFix(u).then(e=>{if(PFU!==u||$('pf').classList.contains('hide'))return;if(e)openProfile(u);else if(GHOST[u]){const h2=$('pfn');if(h2)h2.textContent='⏳ Unfinished account'}})}}
+    return r}}
+// staff tools on a profile always act on THAT account (by its id, not by a name that someone else might share)
+let PFRUN=null;
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('#pfadm button');if(b&&PFU){const nm=nmOf(PFU);PFRUN={uid:PFU,names:[nm,'uid:'+PFU].filter(Boolean),t:Date.now()}}},true);
+{const _fu=findUid;findUid=async function(n){const s=String(n==null?'':n).trim();const m=s.match(/^uid:([A-Za-z0-9_-]{6,64})$/);if(m)return m[1];
+  if(PFRUN&&Date.now()-PFRUN.t<20000&&PFRUN.names.includes(s))return PFRUN.uid;if(PH(s))throw new Error('Pick the player by their #number instead');return _fu.apply(this,arguments)}}
 ;
 
 // avoid list travels with your queue entry so the other side dodges you too

@@ -12,7 +12,7 @@ const H={x:0,z:-6.2},RIM=3.05,R3=6.75,WIN=11,DUR=.5,SR=1.75;
 let R,S,CAM,P=[],ball,keys={},cy=0,cp=.25,running=false,paused=false,last=0,loose=null,flight=null,score=[0,0],t=0,ready=false,raf=0,togSpr=false,lastUnlock=0,mt;
 let NET=null,JN=null,pairing=false,OPP='BOT';
 let ISMOD=false,PCUR='menu',PRAW={},LASTSC=null,LASTNET=false,PQ=0,FXL=[],PRES={},NAMES={},INTRO=0,curInv=null,lastLog='',FACE=null,FLOORM=null,FT=null,chk=null,SHK=0,CUT=null,BF=null,BANIM=null,CR=null,GRASS=null,TREES=null,CITY=null,SEA=null,ARENA=null,bfT=null;
-const VER=2026121906;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
+const VER=2026121907;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
 let GT=0,ending=false;const ADM={frzUntil:0,fly:false,acc:-1,first:0,dis:{shots:0,jump:0,steals:0,blocks:0,dribble:0}};// admin effects on the local player
 
 // ===== UI added by this script (settings, Esc menu, queue list) =====
@@ -3473,7 +3473,7 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 
 // ===== TEST SERVER: same game loaded from the "test" branch, invite-only, with bug reporting =====
 var TESTB=window.HOOPS_BRANCH==='test';
-const HOOPS_BUILD='2026-12-19f';
+const HOOPS_BUILD='2026-12-19g';
 let ISTESTER=false,TFPS=0;
 function goBuild(b){try{if(b==='test')localStorage.setItem('hoops.build','test');else localStorage.removeItem('hoops.build')}catch(e){}toast(b==='test'?'Opening the test server…':'Going back to the live game…');setTimeout(()=>location.reload(),400)}
 // ---------- menu button (owner + invited testers) ----------
@@ -9838,6 +9838,49 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 {const _ct=pCircleTick;pCircleTick=function(dt){try{pwCollide()}catch(e){}return _ct.apply(this,arguments)}}
 {const _pk=parkClose;parkClose=function(){try{if(WM.X)wmEnd(WM.X)}catch(e){}const r=_pk.apply(this,arguments);
   try{for(const id in PWL){PWL[id].a=0;PWL[id].r=0;PWL[id].g.visible=false}const e=$('pkwall');if(e)e.classList.remove('on');if(SPT){SPT.l.fill(0);const X=SPT.o.geometry.attributes.position;X.array.fill(-99);X.needsUpdate=true}pcfxSweep()}catch(e){}return r}}
+;
+
+// ===== 💚 donations: the owner's Cash App on the main menu, readable without clicking; tap for copy / open =====
+const DONATE={tag:'$freestatixx',url:'https://cash.app/$freestatixx'};
+{const t=document.querySelector('#menu .mtiles');if(t){const b=document.createElement('button');b.id='donb';b.className='mtile';b.type='button';
+  b.innerHTML='<span class="dn-tx"><span class="dn-k">💚 Support 54’s Hoops</span><b class="dn-t">'+DONATE.tag+'</b><span class="dn-s">Cash App · tap to donate</span></span>';
+  b.style.setProperty('--ac','#00d632');const out=$('out');if(out)out.before(b);else t.append(b);b.onclick=()=>donOpen()}}
+document.body.insertAdjacentHTML('beforeend','<div id="donov" class="hide" role="dialog" aria-modal="true" aria-labelledby="donh"><div class="dncard"><button class="dnx" aria-label="Close">✕</button>'+
+  '<div class="dnic">$</div><h2 id="donh">Support 54’s Hoops</h2><p class="dnp">Donations help keep the game running and getting new updates. Totally optional, and thank you!</p>'+
+  '<div class="dntag">'+DONATE.tag+'</div><div class="dnb"><button id="dncp" type="button">📋 Copy</button><a id="dnop" href="'+DONATE.url+'" target="_blank" rel="noopener">Open Cash App</a></div>'+
+  '<p class="dnf">Send it to <b>'+DONATE.tag+'</b> on Cash App.</p></div></div>');
+function donOpen(){const o=$('donov');o.classList.remove('hide');try{document.exitPointerLock()}catch(e){}setTimeout(()=>{try{$('dncp').focus()}catch(e){}},30)}
+function donClose(){$('donov').classList.add('hide')}
+$('donov').addEventListener('click',e=>{if(e.target.id==='donov'||e.target.classList.contains('dnx'))donClose()});
+addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('donov').classList.contains('hide'))donClose()});
+$('dncp').onclick=()=>{const done=()=>{toast('📋 Copied '+DONATE.tag);const b=$('dncp');b.textContent='✓ Copied';setTimeout(()=>{b.textContent='📋 Copy'},1600)};
+  try{navigator.clipboard.writeText(DONATE.tag).then(done).catch(()=>{fb()})}catch(e){fb()}
+  function fb(){try{const i=document.createElement('input');i.value=DONATE.tag;document.body.append(i);i.select();document.execCommand('copy');i.remove();done()}catch(e){toast('Cash App: '+DONATE.tag)}}};
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
+#menu .card.mtiles{grid-auto-flow:row dense}
+#menu .card.mtiles>#donb{order:14;grid-column:span 3;display:flex!important;align-items:center!important;flex-direction:row!important;justify-content:center;gap:18px!important;text-align:left;
+  background:radial-gradient(120% 140% at 0% 0%,#1d7a3a55,transparent 60%),linear-gradient(135deg,#06331a,#0b4a25 55%,#063019)!important;border:1px solid #00d63266!important;box-shadow:0 0 0 1px #00d63222 inset,0 10px 28px -12px #00d63288}
+#menu .card.mtiles>#donb::before{content:'$';background:linear-gradient(160deg,#18e44a,#00b82a)!important;color:#fff;font-weight:900;font-family:'Oswald',system-ui,sans-serif;box-shadow:0 6px 18px -4px #00d632aa;flex:none}
+#menu .card.mtiles>#donb:hover{border-color:#00d632cc!important;box-shadow:0 0 0 1px #00d63255 inset,0 12px 30px -10px #00d632aa}
+#donb .dn-tx{display:flex;flex-direction:column;gap:3px;min-width:0;line-height:1.1}
+#donb .dn-k{font-size:12px;letter-spacing:.12em;color:#b8f5c8;text-transform:uppercase}
+#donb .dn-t{font:900 26px 'Oswald',system-ui,sans-serif;letter-spacing:.02em;color:#fff;text-transform:none;text-shadow:0 0 14px #00d63266;white-space:nowrap}
+#donb .dn-s{font-size:11px;letter-spacing:.08em;color:#8fdca6;text-transform:none;font-weight:600}
+@media (max-width:560px){#menu .card.mtiles>#donb{grid-column:1/-1}#donb .dn-t{font-size:22px}}
+#donov{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:#03060acc;backdrop-filter:blur(6px);padding:16px}#donov.hide{display:none}
+#donov .dncard{position:relative;width:min(92vw,400px);background:linear-gradient(180deg,#0c2a18,#081a10);border:1px solid #00d63255;border-radius:22px;padding:26px 22px 20px;text-align:center;color:#e8fff0;box-shadow:0 30px 80px -20px #000,0 0 60px -20px #00d63266;animation:dnin .28s cubic-bezier(.2,1.3,.4,1)}
+@keyframes dnin{from{transform:translateY(14px) scale(.96);opacity:0}}
+#donov .dnx{position:absolute;top:10px;right:10px;width:32px!important;height:32px;padding:0!important;border-radius:50%;background:#ffffff12!important;box-shadow:none!important;color:#cfe;font-size:14px!important}
+#donov .dnic{width:64px;height:64px;margin:0 auto 10px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(160deg,#18e44a,#00b82a);font:900 38px 'Oswald',system-ui,sans-serif;color:#fff;box-shadow:0 10px 26px -6px #00d632aa}
+#donov h2{margin:0 0 6px;font:900 24px 'Oswald',system-ui,sans-serif;letter-spacing:.04em}
+#donov .dnp{margin:0 0 14px;font-size:14px;color:#b9dcc4;line-height:1.45}
+#donov .dntag{font:900 34px 'Oswald',system-ui,sans-serif;color:#fff;background:#00d6321a;border:1px dashed #00d63288;border-radius:14px;padding:10px 12px;margin-bottom:14px;user-select:all;word-break:break-all}
+#donov .dnb{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#donov .dnb>*{text-transform:none!important;letter-spacing:.02em!important;display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:14px;font:800 14px system-ui,sans-serif;text-decoration:none;padding:0 10px!important}
+#donov #dncp{background:#ffffff14!important;color:#fff;border:1px solid #ffffff22;box-shadow:none!important}
+#donov #dnop{background:linear-gradient(160deg,#18e44a,#00b82a);color:#04210f}
+#donov .dnf{margin:12px 0 0;font-size:12px;color:#8fb9a0}
+@media (max-width:380px){#donov .dnb{grid-template-columns:1fr}}`}));
 ;
 
 // avoid list travels with your queue entry so the other side dodges you too

@@ -12,7 +12,7 @@ const H={x:0,z:-6.2},RIM=3.05,R3=6.75,WIN=11,DUR=.5,SR=1.75;
 let R,S,CAM,P=[],ball,keys={},cy=0,cp=.25,running=false,paused=false,last=0,loose=null,flight=null,score=[0,0],t=0,ready=false,raf=0,togSpr=false,lastUnlock=0,mt;
 let NET=null,JN=null,pairing=false,OPP='BOT';
 let ISMOD=false,PCUR='menu',PRAW={},LASTSC=null,LASTNET=false,PQ=0,FXL=[],PRES={},NAMES={},INTRO=0,curInv=null,lastLog='',FACE=null,FLOORM=null,FT=null,chk=null,SHK=0,CUT=null,BF=null,BANIM=null,CR=null,GRASS=null,TREES=null,CITY=null,SEA=null,ARENA=null,bfT=null;
-const VER=2026121903;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
+const VER=2026121904;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
 let GT=0,ending=false;const ADM={frzUntil:0,fly:false,acc:-1,first:0,dis:{shots:0,jump:0,steals:0,blocks:0,dribble:0}};// admin effects on the local player
 
 // ===== UI added by this script (settings, Esc menu, queue list) =====
@@ -3473,7 +3473,7 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 
 // ===== TEST SERVER: same game loaded from the "test" branch, invite-only, with bug reporting =====
 var TESTB=window.HOOPS_BRANCH==='test';
-const HOOPS_BUILD='2026-12-19c';
+const HOOPS_BUILD='2026-12-19d';
 let ISTESTER=false,TFPS=0;
 function goBuild(b){try{if(b==='test')localStorage.setItem('hoops.build','test');else localStorage.removeItem('hoops.build')}catch(e){}toast(b==='test'?'Opening the test server…':'Going back to the live game…');setTimeout(()=>location.reload(),400)}
 // ---------- menu button (owner + invited testers) ----------
@@ -9269,6 +9269,83 @@ function tFit(id,fn){return g=>{let c=TFIT[id];if(!c){c=document.createElement('
       const cx=c.getContext('2d'),w=R-L,s=w>296?296/w:1;cx.save();cx.translate(160,34);cx.scale(s,s);cx.translate(-360,-34);cx.drawImage(o,0,0);cx.restore()}catch(e){fn(c.getContext('2d'))}TFIT[id]=c}g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(c,0,0);g.restore()}}
 function tFitAll(){for(const id in TSTY){const f=TSTY[id];if(typeof f==='function'&&!f._fit){const w=tFit(id,f);w._fit=1;TSTY[id]=w}}}
 tFitAll();setInterval(tFitAll,5000);
+;
+
+// ===== 🔐 a new login / sign-up page =====
+(()=>{const A=$('auth');if(!A)return;const old=A.querySelector('.card');const U=$('u'),PW=$('p'),LG=$('login'),RG=$('reg'),ER=$('err'),GU=$('guest');
+  const chips=[['🏀','Ranked 1v1'],['👥','2v2 & 3v3 online'],['🏞️','The Park'],['✨','40+ goal effects'],['🛡️','Clans'],['🏆','Tournaments'],['🎟️','Season Pass']];
+  const pts=Array.from({length:26},()=>'<i style="left:'+(Math.random()*100).toFixed(1)+'%;animation-delay:'+(-Math.random()*14).toFixed(1)+'s;animation-duration:'+(9+Math.random()*9).toFixed(1)+'s;--s:'+(2+Math.random()*4).toFixed(1)+'px"></i>').join('');
+  const court='<svg class="au-court" viewBox="0 0 940 500" preserveAspectRatio="xMidYMax slice"><g fill="none" stroke="currentColor" stroke-width="5"><rect x="20" y="20" width="900" height="470" rx="6"/><line x1="470" y1="20" x2="470" y2="490"/><circle cx="470" cy="255" r="72"/><circle cx="470" cy="255" r="22"/>'+
+    '<rect x="20" y="175" width="190" height="160"/><circle cx="210" cy="255" r="60"/><path d="M20 55 H80 A230 230 0 0 1 80 455 H20"/><rect x="730" y="175" width="190" height="160"/><circle cx="730" cy="255" r="60"/><path d="M920 55 H860 A230 230 0 0 0 860 455 H920"/></g></svg>';
+  const ball='<div class="au-ball"><div class="au-bs"><svg viewBox="0 0 100 100"><g fill="none" stroke="#2a1206" stroke-width="3.2" stroke-linecap="round"><circle cx="50" cy="50" r="47"/><path d="M3 50 H97"/><path d="M50 3 V97"/><path d="M17 17 Q50 50 17 83"/><path d="M83 17 Q50 50 83 83"/></g></svg></div></div><div class="au-shadow"></div>';
+  A.insertAdjacentHTML('afterbegin','<div class="au-bg"><div class="au-spot a"></div><div class="au-spot b"></div>'+court+'<div class="au-pts">'+pts+'</div></div>'+
+    '<div class="au-wrap"><section class="au-hero"><div class="au-logo">'+ball+'<div class="au-word"><span>54’s</span><b>HOOPS</b></div></div><p class="au-tag">Fast, free basketball you play right in your browser. Hoop online, run the park, flex your effects.</p>'+
+    '<div class="au-chips">'+chips.map(c=>'<span><i>'+c[0]+'</i>'+c[1]+'</span>').join('')+'</div></section>'+
+    '<section class="au-card"><div class="au-tabs"><button data-m="login" class="on">Log in</button><button data-m="create">Create account</button><i class="au-ind"></i></div>'+
+    '<h2 id="au-h">Welcome back</h2><p id="au-s" class="au-sub">Log in to pick up where you left off.</p>'+
+    '<label class="au-f"><span class="au-ic">👤</span><span class="au-slot" data-s="u"></span></label><small class="au-hint" id="au-hu">3–16 letters or numbers. This is the name everyone sees.</small>'+
+    '<label class="au-f"><span class="au-ic">🔒</span><span class="au-slot" data-s="p"></span><button type="button" class="au-eye" title="Show password">👁</button></label><small class="au-caps hide">⇪ Caps Lock is on</small>'+
+    '<label class="au-f au-cf"><span class="au-ic">🔁</span><input id="au-p2" type="password" placeholder="Type the password again" autocomplete="new-password"></label><small class="au-hint" id="au-hp">At least 6 characters. Don’t use a password from another site.</small>'+
+    '<span class="au-slot" data-s="err"></span><span class="au-slot au-btns" data-s="b"></span><p class="au-foot" id="au-ft">New here? <a href="#" data-m="create">Create a free account</a></p></section></div>');
+  const slot=k=>A.querySelector('.au-slot[data-s="'+k+'"]');slot('u').replaceWith(U);slot('p').replaceWith(PW);slot('err').replaceWith(ER);const bs=slot('b');bs.append(LG,RG);if(GU)bs.append(GU);
+  if(old)old.style.display='none';U.placeholder='Username';PW.placeholder='Password';U.setAttribute('spellcheck','false');U.setAttribute('autocapitalize','off');
+  const card=A.querySelector('.au-card'),P2=$('au-p2'),eye=A.querySelector('.au-eye'),caps=A.querySelector('.au-caps');let M='login';
+  function mode(m){M=m;card.classList.toggle('create',m==='create');A.querySelectorAll('.au-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+    $('au-h').textContent=m==='create'?'Join the court':'Welcome back';$('au-s').textContent=m==='create'?'Make an account to save your coins, items, stats and rank.':'Log in to pick up where you left off.';
+    LG.textContent='Log in';RG.textContent='Create my account';LG.style.display=m==='login'?'':'none';RG.style.display=m==='create'?'':'none';PW.autocomplete=m==='create'?'new-password':'current-password';
+    const ft=$('au-ft');ft.innerHTML=m==='create'?'Already have an account? <a href="#" data-m="login">Log in</a>':'New here? <a href="#" data-m="create">Create a free account</a>';ft.querySelector('a').onclick=e=>{e.preventDefault();mode(e.target.dataset.m)};
+    ER.textContent='';setTimeout(()=>(U.value?PW:U).focus(),30)}
+  A.querySelectorAll('.au-tabs button').forEach(b=>b.onclick=()=>mode(b.dataset.m));
+  eye.onclick=()=>{const s=PW.type==='password';PW.type=P2.type=s?'text':'password';eye.textContent=s?'🙈':'👁';eye.title=s?'Hide password':'Show password'};
+  [PW,P2].forEach(e=>e.addEventListener('keyup',ev=>{try{caps.classList.toggle('hide',!ev.getModifierState('CapsLock'))}catch(x){}}));
+  // Enter logs in on the log-in tab and signs up on the sign-up tab
+  document.addEventListener('keydown',ev=>{if(ev.key!=='Enter'||A.classList.contains('hide'))return;const t=ev.target;if(t!==U&&t!==PW&&t!==P2)return;ev.preventDefault();ev.stopPropagation();if(M==='create'&&t===U){PW.focus();return}if(M==='create'&&t===PW){P2.focus();return}(M==='create'?RG:LG).click()},true);
+  // sign-up checks: both passwords match and are long enough
+  {const _r=RG.onclick;RG.onclick=async function(e){if(M==='create'){if((PW.value||'').length<6){ER.textContent='Your password needs at least 6 characters.';return}if(P2.value!==PW.value){ER.textContent='The two passwords don’t match.';return}}return _r&&_r.call(this,e)}}
+  // a spinner on the button while it works
+  [LG,RG].forEach(b=>{b.addEventListener('click',()=>{if(b.style.display==='none')return;b.classList.add('busy');clearTimeout(b._bt);b._bt=setTimeout(()=>b.classList.remove('busy'),7000)},true)});
+  new MutationObserver(()=>{if(ER.textContent){LG.classList.remove('busy');RG.classList.remove('busy');card.classList.remove('shake');void card.offsetWidth;card.classList.add('shake')}}).observe(ER,{childList:true,characterData:true,subtree:true});
+  new MutationObserver(()=>{if(A.classList.contains('hide')){LG.classList.remove('busy');RG.classList.remove('busy')}}).observe(A,{attributes:true,attributeFilter:['class']});
+  let seen=false;try{seen=!!localStorage.getItem('hoops.nm')||!!localStorage.getItem('hoops.au')}catch(e){}mode(seen?'login':'create');
+  try{if(auth)auth.onAuthStateChanged(u=>{if(u)try{localStorage.setItem('hoops.au','1')}catch(e){}})}catch(e){}})();
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
+#auth{display:block!important;padding:0!important;overflow:auto;overflow-x:hidden;background:radial-gradient(ellipse at 20% 10%,#3a1a5a 0%,transparent 55%),radial-gradient(ellipse at 85% 90%,#5a1f08 0%,transparent 55%),linear-gradient(180deg,#0b0818,#06050d)!important}#auth.hide{display:none!important}
+#auth>.card{display:none!important}
+.au-bg{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.au-court{position:absolute;left:-10%;right:-10%;bottom:-6%;width:120%;height:62%;color:#ff8a3a;opacity:.22;transform:perspective(900px) rotateX(58deg);transform-origin:50% 100%;filter:drop-shadow(0 0 10px #ff7a2a);animation:auCourt 7s ease-in-out infinite alternate}
+@keyframes auCourt{to{opacity:.34;filter:drop-shadow(0 0 18px #ffb02a)}}
+.au-spot{position:absolute;top:-30%;width:60vw;height:140vh;background:conic-gradient(from 180deg at 50% 0%,transparent 42%,#ffffff10 48%,#ffd8a822 50%,#ffffff10 52%,transparent 58%);transform-origin:50% 0;animation:auSpot 9s ease-in-out infinite alternate}
+.au-spot.a{left:-5%}.au-spot.b{right:-5%;animation-delay:-4.5s;animation-direction:alternate-reverse}@keyframes auSpot{from{transform:rotate(-18deg)}to{transform:rotate(18deg)}}
+.au-pts i{position:absolute;bottom:-10px;width:var(--s);height:var(--s);border-radius:50%;background:#ffb860;box-shadow:0 0 8px #ff8a2a;opacity:.7;animation:auUp linear infinite}@keyframes auUp{to{transform:translateY(-110vh) translateX(30px);opacity:0}}
+.au-wrap{position:relative;min-height:100%;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(320px,440px);align-items:center;gap:clamp(20px,5vw,80px);padding:clamp(16px,4vh,48px) clamp(18px,6vw,90px);box-sizing:border-box;max-width:1300px;margin:0 auto}
+.au-hero{color:#fff;min-width:0}.au-card{min-width:0;box-sizing:border-box}.au-logo{display:flex;align-items:center;gap:clamp(10px,2vw,26px)}
+.au-ball{position:relative;width:clamp(74px,11vw,150px);aspect-ratio:1;flex:none;animation:auBounce 1.1s cubic-bezier(.45,0,.55,1) infinite alternate}
+.au-bs{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 32% 28%,#ffc27a 0%,#ff8a2a 28%,#d8531a 62%,#7a2a08 100%);box-shadow:inset -10px -14px 26px #4a1804aa,0 0 40px #ff7a2a66;animation:auSpin 6s linear infinite}.au-bs svg{position:absolute;inset:0;width:100%;height:100%;opacity:.85}
+@keyframes auSpin{to{transform:rotate(360deg)}}@keyframes auBounce{from{transform:translateY(-14px)}to{transform:translateY(10px) scale(1.02,.97)}}
+.au-shadow{display:none}
+.au-word{display:flex;flex-direction:column;line-height:.86}.au-word span{font:italic 700 clamp(26px,4vw,52px) Oswald,'Arial Black',sans-serif;color:#ffd23a;text-shadow:0 0 18px #ff9a2a88;margin-left:.08em}
+.au-word b{white-space:nowrap;font:400 clamp(70px,10vw,150px) 'Bebas Neue',Impact,'Arial Black',sans-serif;letter-spacing:.03em;background:linear-gradient(180deg,#fff 0%,#ffe2b8 45%,#ff8a2a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 0 #3a1404) drop-shadow(0 0 28px #ff6a1a66)}
+.au-tag{margin:clamp(10px,2vh,22px) 0;max-width:560px;font-size:clamp(15px,1.5vw,19px);line-height:1.5;color:#e4dcf5}
+.au-chips{display:flex;flex-wrap:wrap;gap:8px;max-width:600px}.au-chips span{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;background:#ffffff0f;border:1px solid #ffffff1f;font:600 13px Oswald,system-ui,sans-serif;letter-spacing:.5px;color:#f4eefe;backdrop-filter:blur(4px)}.au-chips i{font-style:normal}
+.au-card{position:relative;padding:clamp(20px,3.2vh,30px) clamp(20px,2.4vw,30px);border-radius:26px;background:linear-gradient(160deg,#ffffff16,#ffffff08);border:1px solid #ffffff26;box-shadow:0 30px 80px #000c,inset 0 1px 0 #ffffff26;backdrop-filter:blur(18px);display:flex;flex-direction:column;gap:10px;text-align:left}
+.au-card::before{content:'';position:absolute;inset:-1px;border-radius:26px;padding:1px;background:linear-gradient(140deg,#ff8a2a,#ffd23a00 40%,#b06aff00 60%,#b06aff);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;opacity:.8}
+.au-card.shake{animation:auShake .4s}@keyframes auShake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.au-tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:14px;background:#00000040;border:1px solid #ffffff14;margin-bottom:6px}
+.au-tabs button{position:relative;z-index:1;margin:0!important;padding:10px 6px!important;border-radius:10px!important;background:none!important;border:0!important;box-shadow:none!important;color:#b9b0d8!important;font:600 14px Oswald,system-ui,sans-serif!important;letter-spacing:1px!important;transform:none!important;min-height:0!important}
+.au-tabs button.on{color:#1a0c02!important}.au-ind{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:10px;background:linear-gradient(180deg,#ffd27a,#ff8a2a);box-shadow:0 4px 14px #ff7a2a66;transition:transform .3s cubic-bezier(.3,1.3,.5,1)}.au-card.create .au-ind{transform:translateX(100%)}
+#au-h{margin:2px 0 0;font:400 clamp(30px,4vh,40px) 'Bebas Neue',Oswald,sans-serif;letter-spacing:2px;color:#fff}.au-sub{margin:0 0 4px;color:#c9c0e6;font-size:14px}
+.au-f{position:relative;display:flex;align-items:center;border-radius:14px;background:#0a0814cc;border:1.5px solid #ffffff1c;transition:border-color .2s,box-shadow .2s}
+.au-f:focus-within{border-color:#ff9a3a;box-shadow:0 0 0 4px #ff8a2a26}.au-ic{width:44px;flex:none;text-align:center;font-size:17px;opacity:.85}
+.au-f input{flex:1;min-width:0;margin:0!important;padding:14px 12px 14px 0!important;border:0!important;background:none!important;box-shadow:none!important;color:#fff!important;font:500 16px system-ui,sans-serif!important;outline:none!important;width:auto!important}
+.au-f input::placeholder{color:#8d84ad}.au-eye{flex:none;width:44px!important;min-height:0!important;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;font-size:17px!important;cursor:pointer;opacity:.75;transform:none!important}.au-eye:hover{opacity:1}
+.au-cf,#au-hu,#au-hp{display:none}.au-card.create .au-cf{display:flex}.au-card.create #au-hu,.au-card.create #au-hp{display:block}
+.au-hint{margin:-4px 4px 0;color:#9d94c0;font-size:12px}.au-caps{margin:-4px 4px 0;color:#ffd23a;font-size:12px;font-weight:700}.au-caps.hide{display:none}
+#auth #err{min-height:0;margin:0;color:#ff8a8a;font-size:14px;font-weight:600;text-align:left}#auth #err:empty{display:none}#auth #err:not(:empty){padding:9px 12px;border-radius:12px;background:#ff3a3a1a;border:1px solid #ff5a5a55}
+.au-btns{display:flex;flex-direction:column;gap:8px;margin-top:4px}.au-btns #login,.au-btns #reg{width:100%!important;margin:0!important;padding:15px!important;font-size:17px!important;letter-spacing:2px!important;border-radius:14px!important}
+.au-btns button.busy{pointer-events:none;color:transparent!important;position:relative}.au-btns button.busy::after{content:'';position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px;border-radius:50%;border:3px solid #fff8;border-top-color:#fff;animation:auSpin .7s linear infinite}
+.au-foot{margin:4px 0 0;text-align:center;color:#b9b0d8;font-size:14px}.au-foot a{color:#ffb05a;font-weight:700;text-decoration:none}.au-foot a:hover{text-decoration:underline}
+@media (max-width:860px){.au-wrap{grid-template-columns:minmax(0,1fr);gap:18px;padding-top:24px}.au-word b{font-size:clamp(54px,17vw,110px)}.au-word span{font-size:clamp(20px,6vw,36px)}.au-ball{width:clamp(54px,15vw,90px)}.au-tag{font-size:14px}.au-chips span{font-size:12px;padding:5px 10px}.au-hero{text-align:center}.au-logo{justify-content:center}.au-tag{margin-left:auto;margin-right:auto}.au-chips{justify-content:center;margin:0 auto}.au-card{max-width:460px;width:100%;margin:0 auto}}
+@media (max-height:640px) and (min-width:861px){.au-chips{display:none}.au-word b{white-space:nowrap;font-size:clamp(60px,10vw,130px)}}`}));
 ;
 
 // avoid list travels with your queue entry so the other side dodges you too

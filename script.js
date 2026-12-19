@@ -12,7 +12,7 @@ const H={x:0,z:-6.2},RIM=3.05,R3=6.75,WIN=11,DUR=.5,SR=1.75;
 let R,S,CAM,P=[],ball,keys={},cy=0,cp=.25,running=false,paused=false,last=0,loose=null,flight=null,score=[0,0],t=0,ready=false,raf=0,togSpr=false,lastUnlock=0,mt;
 let NET=null,JN=null,pairing=false,OPP='BOT';
 let ISMOD=false,PCUR='menu',PRAW={},LASTSC=null,LASTNET=false,PQ=0,FXL=[],PRES={},NAMES={},INTRO=0,curInv=null,lastLog='',FACE=null,FLOORM=null,FT=null,chk=null,SHK=0,CUT=null,BF=null,BANIM=null,CR=null,GRASS=null,TREES=null,CITY=null,SEA=null,ARENA=null,bfT=null;
-const VER=2026121901;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
+const VER=2026121902;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
 let GT=0,ending=false;const ADM={frzUntil:0,fly:false,acc:-1,first:0,dis:{shots:0,jump:0,steals:0,blocks:0,dribble:0}};// admin effects on the local player
 
 // ===== UI added by this script (settings, Esc menu, queue list) =====
@@ -3473,7 +3473,7 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 
 // ===== TEST SERVER: same game loaded from the "test" branch, invite-only, with bug reporting =====
 var TESTB=window.HOOPS_BRANCH==='test';
-const HOOPS_BUILD='2026-12-19a';
+const HOOPS_BUILD='2026-12-19b';
 let ISTESTER=false,TFPS=0;
 function goBuild(b){try{if(b==='test')localStorage.setItem('hoops.build','test');else localStorage.removeItem('hoops.build')}catch(e){}toast(b==='test'?'Opening the test server…':'Going back to the live game…');setTimeout(()=>location.reload(),400)}
 // ---------- menu button (owner + invited testers) ----------
@@ -8754,6 +8754,263 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 .db-card small{display:block;font:700 clamp(12px,1.7vw,20px) Oswald,system-ui,sans-serif;letter-spacing:.6em;color:#fff;text-shadow:0 2px 0 #000;margin-bottom:-.2em}
 .db-w{position:absolute;right:5%;bottom:13%;font:italic 900 clamp(18px,3vw,38px) Impact,'Arial Black',sans-serif;color:#ffd23a;-webkit-text-stroke:1.5px #000;text-shadow:3px 3px 0 #000;opacity:0}
 .db-f{position:absolute;inset:0;background:radial-gradient(circle,#fff 0%,#ffe6b0 40%,rgba(255,180,90,0) 75%);opacity:0}`}));
+;
+
+// ===== ⭐ PLAYER LEVEL + XP · 📅 DAILY LOGIN STREAK · 🪙 2x COINS EVERY WEEKEND =====
+ECO_F.push('xp','ps','dl');
+const lvNeed=L=>300+60*L;
+function lvOf(xp){let L=1,x=Math.max(0,xp|0);while(x>=lvNeed(L)&&L<999){x-=lvNeed(L);L++}return{L,cur:x,need:lvNeed(L)}}
+const myLv=()=>lvOf(ECO.xp||0).L,LVN={},LVC={};
+const LVCOL=L=>L>=100?['#ff5af0','#5ad8ff','#ffe45a']:L>=75?['#fff2a8','#ffc23a','#b07a00']:L>=50?['#ff8a8a','#ff2a2a','#7a0010']:L>=40?['#ffc48a','#ff7a1a','#7a3000']:L>=30?['#e0b0ff','#9a4aff','#3a1070']:L>=20?['#a8d8ff','#2a8aff','#0a3a7a']:L>=10?['#b0ffc8','#2ad86a','#0a5a2a']:['#e8ecf4','#8a96aa','#3a4252'];
+// level badge drawn to the left of every name tag
+{const _lb=label;label=function(t,c,title){const s=_lb.apply(this,arguments);const L=LVN[t];if(!L||!s||!s.material||!s.material.map||!s.material.map.image)return s;
+  try{const src=s.material.map.image,W=src.width,Hh=src.height,PAD=80,cv=document.createElement('canvas');cv.width=W+PAD*2;cv.height=Hh;const g=cv.getContext('2d');g.drawImage(src,PAD,0);
+    let left=W;try{const d=src.getContext('2d').getImageData(0,58,W,52).data;for(let x=0;x<W&&left===W;x++)for(let y=0;y<52;y++)if(d[(y*W+x)*4+3]>60){left=x;break}}catch(e){left=40}
+    const bw=String(L).length>2?70:58,bx=Math.max(4,PAD+left-bw-6),by=64,bh=40,C=LVCOL(L),gr=g.createLinearGradient(0,by,0,by+bh);gr.addColorStop(0,C[0]);gr.addColorStop(1,C[1]);
+    g.beginPath();g.moveTo(bx+10,by);g.lineTo(bx+bw-10,by);g.lineTo(bx+bw,by+bh/2);g.lineTo(bx+bw-10,by+bh);g.lineTo(bx+10,by+bh);g.lineTo(bx,by+bh/2);g.closePath();g.fillStyle=gr;g.fill();g.lineWidth=3;g.strokeStyle=C[2];g.stroke();
+    g.font='900 26px Oswald,Impact,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.6)';g.strokeText(String(L),bx+bw/2,by+bh/2+1);g.fillStyle='#fff';g.fillText(String(L),bx+bw/2,by+bh/2+1);
+    s.material.map.dispose();s.material.map=new THREE.CanvasTexture(cv);s.material.needsUpdate=true;s.scale.x*=cv.width/W;s.userData.args=s.userData.args||[t,c,title]}catch(e){}return s}}
+async function lvFetch(u){if(!u||!rtdb)return 0;if(u===uid)return myLv();const c=LVC[u];if(c&&Date.now()-c.t<300000)return c.v;let v=0;try{v=+(await rtdb.ref('lvl/'+u).once('value')).val()||0}catch(e){}LVC[u]={t:Date.now(),v};return v}
+function lvTag(q,u){if(!q||!u)return;lvFetch(u).then(L=>{if(L&&q.nm&&LVN[q.nm]!==L){LVN[q.nm]=L;try{relabel(q)}catch(e){}}})}
+function lvPub(){if(!rtdb||!uid||!prof||prof.pending)return;const L=myLv();LVN[myName()]=L;if(lvPub.l===L)return;lvPub.l=L;rtdb.ref('lvl/'+uid).set(L).catch(()=>{lvPub.l=0})}
+// XP
+function xpPop(n){const h=$('lvh');if(!h)return;const e=document.createElement('span');e.className='xpg';e.textContent='+'+n+' XP';h.append(e);setTimeout(()=>e.remove(),1300)}
+function addXP(n){n=Math.round(n);if(!(n>0)||!prof||prof.pending)return;const b=myLv();ECO.xp=(ECO.xp||0)+n;try{if(typeof passXP==='function')passXP(n)}catch(e){}const a=myLv();xpPop(n);lvUI();if(a>b)lvUp(b,a);ecoSave()}
+function lvUp(b,a){let c=0;for(let L=b+1;L<=a;L++)c+=L*100;ECO.coins+=c;$('cn').textContent=ECO.coins;lvPub();try{relabel(P[0])}catch(e){}
+  const d=document.createElement('div');d.id='lvup';d.innerHTML='<b>LEVEL UP!</b><div class="lvn">'+a+'</div><small>+'+c.toLocaleString()+' 🪙</small>';document.body.append(d);setTimeout(()=>d.classList.add('out'),2600);setTimeout(()=>d.remove(),3200);
+  try{const A=mkAud();if(A){[72,76,79,84].forEach((m,i)=>aTone(A,mid(m),i*.09,.25,'square',.04));bell(A,96,.36,.05);setTimeout(()=>audEnd(A),3000)}}catch(e){}}
+function lvUI(){const o=lvOf(ECO.xp||0);document.querySelectorAll('.lvbox').forEach(e=>{e.querySelector('b').textContent='Lv '+o.L;e.querySelector('u').style.width=(o.cur/o.need*100).toFixed(1)+'%';const s=e.querySelector('small');if(s)s.textContent=o.cur.toLocaleString()+' / '+o.need.toLocaleString()+' XP';e.style.setProperty('--lc',LVCOL(o.L)[1])})}
+{const w=$('who');if(w)w.insertAdjacentHTML('afterend','<div class="lvbox" id="lvm"><b>Lv 1</b><i><u></u></i><small></small></div>');$('coins').insertAdjacentHTML('afterend','<div class="lvbox mini" id="lvh"><b>Lv 1</b><i><u></u></i></div>')}
+const XPS={made:8,perfects:4,blocks:10,ankles:14};
+{const _s=stat;stat=function(k){const r=_s.apply(this,arguments);try{if(running&&!SPEC&&!SHOWC&&XPS[k])addXP(XPS[k])}catch(e){}return r}}
+{const _s2=st2;st2=function(k,n){const r=_s2.apply(this,arguments);try{if(running&&!SPEC&&!SHOWC){if(k==='steals')addXP(6);else if(k==='t3m')addXP(5)}}catch(e){}return r}}
+{const _eg=endGame;endGame=function(w,msg,neutral){const was=running&&!SPEC&&!SHOWC&&!neutral,net=!!(NET||TNET),diff=cl(set.diff|0,0,5);const r=_eg.apply(this,arguments);
+  try{if(was){const x=(40+(w?60:0))*(net?1.4:.5+diff*.1);addXP(x)}}catch(e){}return r}}
+// daily login streak (resets if you miss a day; day 7 is the big one, then it starts again)
+const DLR=[250,400,600,800,1000,1500,3000];
+const dlDay=d=>{d=d||new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+function dlState(){const D=ECO.dl||{d:'',s:0},y=new Date();y.setDate(y.getDate()-1);const today=dlDay();if(D.d===today)return{done:true,s:D.s};return{done:false,s:D.d===dlDay(y)?(D.s|0)+1:1}}
+function dlOpen(){if($('dlpop')||!prof||prof.pending||!ECOX.ready)return;const st=dlState();if(st.done)return;const idx=(st.s-1)%7,dbl=dblNow();
+  const d=document.createElement('div');d.id='dlpop';d.innerHTML='<div class="dlc"><h2>📅 Daily reward</h2><p>'+(st.s>1?'🔥 <b>'+st.s+'-day streak!</b> Keep logging in every day.':'Log in every day to build a streak. Miss a day and it starts over.')+'</p><div class="dlg">'+
+    DLR.map((c,i)=>'<div class="dld'+(i<idx?' got':i===idx?' now':'')+(i===6?' big':'')+'"><small>Day '+(i+1)+'</small><b>'+(i===6?'🎁':'🪙')+'</b><span>'+(c*(dbl?2:1)).toLocaleString()+'</span></div>').join('')+'</div>'+(dbl?'<p class="dl2">🪙 2x coins is on: double reward!</p>':'')+'<button id="dlgo">Claim +'+(DLR[idx]*(dbl?2:1)).toLocaleString()+' 🪙 and +150 XP</button></div>';
+  document.body.append(d);d.querySelector('#dlgo').onclick=()=>{const s2=dlState();if(s2.done){d.remove();return}ECO.dl={d:dlDay(),s:s2.s};const c=DLR[(s2.s-1)%7]*(dblNow()?2:1);ECO.coins+=c;$('cn').textContent=ECO.coins;ecoSave(2);addXP(150);toast('📅 Day '+s2.s+' reward: +'+c.toLocaleString()+' coins');d.classList.add('out');setTimeout(()=>d.remove(),300)}}
+setInterval(()=>{try{if(!$('menu').classList.contains('hide')&&!running)dlOpen()}catch(e){}},3000);
+// 2x coins every weekend: Saturday 12:00 AM to Monday 12:00 AM in each player's own time zone (the owner can switch it off)
+let MDBL=false,WKND=1;
+const isWkend=()=>{const d=new Date().getDay();return d===6||d===0};
+function dblNow(){return MDBL||(WKND!==0&&isWkend())}
+function wkLeft(){const d=new Date(),e=new Date(d);e.setHours(24,0,0,0);if(d.getDay()===6)e.setDate(e.getDate()+1);const ms=e-d,h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4);return h?h+'h '+m+'m':m+'m'}
+function dblUI(){DBL=dblNow();const on=DBL,b=$('dblb');if(b){b.classList.toggle('hide',!on);b.innerHTML=on?(MDBL?'🪙 <b>2x COINS</b> is on for everyone':'🪙 <b>2x COINS WEEKEND</b> · ends in '+wkLeft()):''}const h=$('dblh');if(h)h.classList.toggle('hide',!on)}
+{const m=$('lvm');if(m)m.insertAdjacentHTML('afterend','<div id="dblb" class="hide"></div>');$('coins').insertAdjacentHTML('beforeend','<i id="dblh" class="hide">2x</i>')}
+{const _c=coin;coin=function(k){DBL=dblNow();return _c.apply(this,arguments)}}
+setInterval(dblUI,20000);
+{const _sm=startMeta;startMeta=function(){const r=_sm.apply(this,arguments);try{if(rtdb&&!startMeta.wk){startMeta.wk=1;rtdb.ref('meta/dbl').on('value',s=>{MDBL=!!s.val();dblUI()},()=>{});rtdb.ref('meta/wknd').on('value',s=>{const v=s.val();WKND=v===0?0:1;dblUI()},()=>{})}}catch(e){}return r}}
+// keep everything in step once the account loads
+{const _ep=ecoPull;ecoPull=async function(){const r=await _ep.apply(this,arguments);try{if(ECOX.ready){lvUI();lvPub();dblUI()}}catch(e){}return r}}
+setInterval(()=>{try{lvUI();if(prof&&ECOX.ready)lvPub()}catch(e){}},15000);
+// level on everyone's name tag: in games, in the park, and on profiles
+{const _sg=startGame;startGame=function(){try{if(prof)LVN[myName()]=myLv()}catch(e){}const r=_sg.apply(this,arguments);try{P.forEach(q=>{const u=q===P[0]?null:(q.uid||(NET&&q===P[1]?NET.opp:''));if(u)lvTag(q,u)})}catch(e){}return r}}
+{const _pu=pUpd;pUpd=function(k,v){const had=PARK&&PARK.o&&PARK.o[k];const r=_pu.apply(this,arguments);try{if(!had&&PARK.o[k])lvTag(PARK.o[k],k)}catch(e){}return r}}
+{const _pf=pvFig;pvFig=function(W,u){const q=_pf.apply(this,arguments);try{lvTag(q,u)}catch(e){}return q}}
+{const _po=parkOpen;parkOpen=function(){try{if(prof)LVN[myName()]=myLv()}catch(e){}return _po.apply(this,arguments)}}
+{const _rp=renderProfile;renderProfile=function(u,d,me,st){const r=_rp.apply(this,arguments);try{const n=$('pfn');if(n&&u){let c=n.querySelector('.pflv');if(!c){c=document.createElement('span');c.className='pflv';n.append(c)}c.textContent='';lvFetch(u).then(L=>{if(L){c.textContent='Lv '+L;c.style.background=LVCOL(L)[1]}})}}catch(e){}return r}}
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
+#lvm,#dblb,#bossb{grid-column:1/-1}
+.lvbox{--lc:#8a96aa;display:flex;align-items:center;gap:8px;margin:6px 0 2px;font:700 14px Oswald,system-ui,sans-serif;color:#fff}
+.lvbox b{background:var(--lc);padding:2px 9px;border-radius:8px;white-space:nowrap;text-shadow:0 1px 0 #0006}
+.lvbox i{flex:1;height:9px;border-radius:9px;background:#ffffff1c;overflow:hidden;min-width:60px}.lvbox u{display:block;height:100%;background:linear-gradient(90deg,var(--lc),#fff);border-radius:9px;transition:width .4s}
+.lvbox small{font-weight:600;font-size:12px;color:#cfc8ee;white-space:nowrap}
+#lvh{position:fixed;top:56px;right:14px;width:150px;margin:0;z-index:5;pointer-events:none}#lvh b{font-size:12px}
+.xpg{position:absolute;right:0;top:18px;font:800 13px Oswald,system-ui;color:#9affb8;text-shadow:0 1px 3px #000;animation:xpg 1.3s ease-out forwards}@keyframes xpg{to{transform:translateY(-26px);opacity:0}}
+#lvup{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:9800;text-align:center;pointer-events:none;animation:lvin .5s cubic-bezier(.2,1.6,.4,1)}#lvup.out{opacity:0;transition:opacity .5s}
+#lvup b{display:block;font:900 clamp(28px,5vw,56px) Oswald,Impact,sans-serif;color:#fff6b0;text-shadow:0 0 18px #ffb02a,0 4px 0 #6a3a00;letter-spacing:.08em}
+#lvup .lvn{font:900 clamp(60px,11vw,130px) Oswald,Impact,sans-serif;color:#fff;text-shadow:0 0 30px #7affc8,0 6px 0 #0a5a3a;line-height:1}#lvup small{font:800 22px Oswald,sans-serif;color:#ffd23a;text-shadow:0 2px 4px #000}
+@keyframes lvin{from{transform:translateX(-50%) scale(.3);opacity:0}}
+#dlpop{position:fixed;inset:0;z-index:9700;background:#0009;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(3px)}#dlpop.out{opacity:0;transition:opacity .3s}
+#dlpop .dlc{width:min(94vw,640px);background:linear-gradient(160deg,#2a1f4a,#150f26);border:1px solid #ffffff26;border-radius:22px;padding:22px;text-align:center;box-shadow:0 20px 60px #000b}
+#dlpop h2{margin:0 0 6px;font:400 38px 'Bebas Neue',Oswald,sans-serif;letter-spacing:3px}#dlpop p{color:#d8d0f5;margin:6px 0 14px}
+.dlg{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}.dld{background:#ffffff10;border:2px solid #ffffff1a;border-radius:14px;padding:8px 2px;display:flex;flex-direction:column;gap:3px;align-items:center}
+.dld small{font-size:11px;color:#b9b0dd}.dld b{font-size:22px}.dld span{font:700 13px Oswald,sans-serif}.dld.got{opacity:.45}.dld.now{border-color:#ffd23a;background:#ffd23a22;box-shadow:0 0 18px #ffb02a66;transform:scale(1.06)}.dld.big b{font-size:26px}
+.dl2{color:#ffd23a!important;font-weight:700}#dlgo{margin-top:6px;width:100%}
+#dblb{margin:8px 0 2px;padding:8px 12px;border-radius:12px;background:linear-gradient(90deg,#ffb02a33,#ffd23a22);border:1px solid #ffd23a66;color:#ffe9a8;font-size:13px}
+#dblh{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;background:#ffd23a;color:#3a2400;font:900 12px Oswald,sans-serif;font-style:normal}
+.pflv{display:inline-block;margin-left:10px;padding:2px 10px;border-radius:9px;font:800 .55em Oswald,sans-serif;vertical-align:middle;color:#fff}`}));
+;
+
+// ===== 🎟 SEASON PASS — 50 tiers, free + premium track, the owner runs it for everybody =====
+const PTN=50;let PASS={on:0};
+Object.assign(TITLES,{p_grind:['Grinder',0],p_vet:['Veteran',0],p_champ:['Pass Champion',0],p_elite:['Elite',0],p_mythic:['Mythic',0]});
+TSTY.p_grind=wTitle('⚙ GRINDER',['#f0f4ff','#9ab4e0','#4a6a9a'],'#6a9aff','#14203a');TSTY.p_vet=wTitle('🎖 VETERAN',['#fff0c8','#d8a85a','#7a4a12'],'#ffb02a','#2a1806');
+TSTY.p_champ=wTitle('🏆 PASS CHAMPION',['#fffbe0','#ffd23a','#c27a00'],'#ffc23a','#3a2400');TSTY.p_elite=wTitle('💠 ELITE',['#e0fbff','#5ad8ff','#1a5aa8'],'#3ab8ff','#0a1a3a');TSTY.p_mythic=wTitle('🜲 MYTHIC',['#ffe0ff','#d86aff','#6a1aa8'],'#c04aff','#200a3a');
+Object.assign(SKNS,{pb_ember:['Ember',0,'#2a0a00','#ff7a1a'],pb_storm:['Stormcloud',0,'#2a3040','#9ad8ff'],pb_gild:['Gilded',0,'#f2c84a','#6a4a00'],pb_void:['Void',0,'#050508','#b06aff'],pb_crown:['Crown Jewel',0,'#5a0a2a','#ffd23a']});
+['p_grind','p_vet','p_champ','p_elite','p_mythic','pb_ember','pb_storm','pb_gild','pb_void','pb_crown'].forEach(id=>META[id]=Object.assign({},META[id]||{},{lock:'🎟 Season Pass reward'}));
+function pDef(t,tr){const F={5:'c:1000',10:'i:p_grind',15:'c:1500',20:'i:pb_ember',25:'c:2500',30:'i:p_vet',35:'c:3500',40:'i:pb_storm',45:'c:4500',50:'i:p_champ'},Pm={1:'i:pb_gild',8:'c:3000',12:'i:p_elite',18:'c:4000',24:'i:pb_void',30:'c:6000',36:'i:p_mythic',42:'c:8000',50:'i:pb_crown'};
+  return tr==='f'?(F[t]||'c:'+(150+t*15)):(Pm[t]||'c:'+(400+t*40))}
+function pRw(t,tr){const r=PASS.rw&&PASS.rw[t]&&PASS.rw[t][tr];return typeof r==='string'&&/^(c:\d+|i:[a-z0-9_]+)$/.test(r)&&(r[0]==='c'||ITEM(r.slice(2)))?r:pDef(t,tr)}
+const pLive=()=>!!(PASS.on&&PASS.id&&(!PASS.end||nowS()<PASS.end));
+function passSt(){if(!PASS.id)return null;let s=ECO.ps;if(!s||s.s!==PASS.id)s=ECO.ps={s:PASS.id,xp:0,pr:0,cf:[],cp:[]};s.cf=s.cf||[];s.cp=s.cp||[];return s}
+const pTxp=()=>Math.max(50,+PASS.txp||600),pTier=()=>{const s=passSt();return s?Math.min(PTN,Math.floor(s.xp/pTxp())+(PASS.gift|0)):0};
+function passXP(n){if(!pLive())return;const s=passSt(),b=pTier();s.xp+=n*Math.max(1,+PASS.boost||1);const a=pTier();if(a>b){toast('🎟 Season Pass tier '+a+' reached!');passDot()}}
+function pCan(t,tr){const s=passSt();if(!s||!PASS.id||t>pTier())return false;if(tr==='p'&&!s.pr)return false;return!(tr==='f'?s.cf:s.cp).includes(t)}
+function pGive(r){const[k,v]=r.split(':');if(k==='c'){const n=+v||0;ECO.coins+=n;$('cn').textContent=ECO.coins;return'+'+n.toLocaleString()+' 🪙'}if(ITEM(v)){if(!ECO.own.includes(v))ECO.own.push(v);return nameOf(v)}return''}
+function pClaim1(t,tr){if(!pCan(t,tr))return'';const s=passSt();(tr==='f'?s.cf:s.cp).push(t);return pGive(pRw(t,tr))}
+function passDot(){const d=$('passdot');if(!d)return;let n=0;if(PASS.id)for(let t=1;t<=pTier();t++){if(pCan(t,'f'))n++;if(pCan(t,'p'))n++}d.classList.toggle('hide',!n);d.textContent=n>9?'9+':n||''}
+function pLeft(){if(!PASS.end)return'';const ms=PASS.end-nowS();if(ms<=0)return'Ended';const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5);return d?d+'d '+h+'h left':h+'h '+Math.floor(ms%36e5/6e4)+'m left'}
+const pIcon=id=>CATS.cel[id]?'🎉':CATS.eff[id]?'✨':CATS.ball[id]?'🏀':CATS.title[id]?'🏷️':CATS.badge[id]?'🎖️':'🎁';
+function pCell(t,tr){const r=pRw(t,tr),[k,v]=r.split(':'),s=passSt(),got=s&&(tr==='f'?s.cf:s.cp).includes(t),can=pCan(t,tr),lockP=tr==='p'&&!(s&&s.pr);
+  return'<div class="pcl '+tr+(got?' got':can?' can':t>pTier()?' lk':'')+(lockP?' lp':'')+'" data-t="'+t+'" data-tr="'+tr+'"><b>'+(k==='c'?'🪙':pIcon(v))+'</b><span>'+(k==='c'?(+v).toLocaleString():esc(nameOf(v)))+'</span>'+(got?'<i>✓</i>':can?'<em>Claim</em>':lockP?'<i>🔒</i>':'')+'</div>'}
+function passRender(){const box=$('pass');if(!box||box.classList.contains('hide'))return;const s=passSt(),hd=$('phd'),tk=$('ptrk');
+  if(!PASS.id){hd.innerHTML='<p class="pnone">No season is running right now. Check back soon!</p>';tk.innerHTML='';passOwner();return}
+  const tier=pTier(),txp=pTxp(),cur=tier>=PTN?txp:(s.xp%txp),live=pLive();
+  hd.innerHTML='<div class="psn"><b>'+esc(PASS.name||'Season')+'</b><small>'+(live?pLeft():'Season over · you can still claim what you reached')+(+PASS.boost>1?' · ⚡ '+PASS.boost+'x XP':'')+'</small></div>'+
+    '<div class="ptier"><span>TIER</span><b>'+tier+'</b><small>/ '+PTN+'</small></div><div class="pbar"><i style="width:'+(cur/txp*100).toFixed(1)+'%"></i><small>'+(tier>=PTN?'MAX TIER':Math.floor(cur).toLocaleString()+' / '+txp.toLocaleString()+' XP to tier '+(tier+1))+'</small></div>'+
+    (s.pr?'<div class="ppr on">⭐ PREMIUM unlocked</div>':'<button id="pbuy" class="ppr">⭐ Unlock Premium · '+(+PASS.price||30000).toLocaleString()+' 🪙</button>')+'<p class="phow">Earn XP by playing: makes, perfects, blocks, steals, ankle breaks, wins, and your daily reward.</p>';
+  let h='';for(let t=1;t<=PTN;t++)h+='<div class="pcol'+(t<=tier?' rch':'')+(t===tier?' cur':'')+'"><div class="pnum">'+t+'</div>'+pCell(t,'f')+pCell(t,'p')+'</div>';tk.innerHTML='<div class="plab"><span>FREE</span><span>⭐ PREMIUM</span></div><div class="pscr">'+h+'</div>';
+  const sc=tk.querySelector('.pscr');sc.scrollLeft=Math.max(0,(tier-2)*86);
+  tk.querySelectorAll('.pcl.can').forEach(c=>c.onclick=()=>{const g=pClaim1(+c.dataset.t,c.dataset.tr);if(g){toast('🎟 Claimed '+g);ecoSave(2);passRender();passDot()}});
+  const b=$('pbuy');if(b)b.onclick=()=>{const pr=+PASS.price||30000;if(ECO.coins<pr)return toast('You need '+pr.toLocaleString()+' coins');if(!confirm('Unlock the Premium track for '+pr.toLocaleString()+' coins?'))return;ECO.coins-=pr;$('cn').textContent=ECO.coins;passSt().pr=1;ecoSave(2);toast('⭐ Premium unlocked!');passRender();passDot()};
+  passOwner()}
+document.body.insertAdjacentHTML('beforeend','<div id="pass" class="screen hide"><div class="card wide pcard"><h1>🎟 Season Pass</h1><div id="phd"></div><div id="ptrk"></div><div class="pbtns"><button id="pall">Claim all</button><button id="pback" class="ghost">Back</button></div><div id="pown" class="hide"></div></div></div>');
+SCR.push('pass');$('pback').onclick=()=>show('menu');
+$('pall').onclick=()=>{const got=[];for(let t=1;t<=pTier();t++)['f','p'].forEach(tr=>{const g=pClaim1(t,tr);if(g)got.push(g)});if(!got.length)return toast('Nothing to claim yet');ecoSave(2);toast('🎟 Claimed '+got.length+' rewards');passRender();passDot()};
+{const t=document.querySelector('#menu .mtiles');if(t){const b=document.createElement('button');b.id='passb';b.className='mtile';b.innerHTML='Season Pass<i id="passdot" class="nd hide"></i>';b.style.setProperty('--ac','#ffd23a');t.prepend(b);b.onclick=()=>{show('pass');passRender()}}}
+setInterval(()=>{try{passDot();if(!$('pass').classList.contains('hide'))passRender()}catch(e){}},30000);
+{const _sm=startMeta;startMeta=function(){const r=_sm.apply(this,arguments);try{if(rtdb&&!startMeta.ps){startMeta.ps=1;rtdb.ref('meta/pass').on('value',s=>{PASS=s.val()||{on:0};passDot();passRender()},()=>{})}}catch(e){}return r}}
+// ----- owner controls (only the owner sees this part of the screen) -----
+const pW=o=>rtdb.ref('meta/pass').update(Object.assign({t:TS()},o));
+function passOwner(){const o=$('pown');if(!o)return;if(!isOwner()){o.classList.add('hide');return}o.classList.remove('hide');if(o.dataset.built==='1'){pOwnSync();return}o.dataset.built='1';
+  const items=[].concat(...Object.keys(CATS).map(c=>Object.keys(CATS[c]).map(id=>[id,CATS[c][id][0],c]))).filter(x=>x[0]!=='none'&&x[0]!=='tnone');
+  o.innerHTML='<h3>👑 Owner controls <small>only you see this · changes apply to everybody</small></h3>'+
+   '<div class="pog"><label>Season name<input id="po_n" maxlength="40"></label><label>Length (days)<input id="po_d" type="number" min="1" max="365"></label><label>Premium price<input id="po_p" type="number" min="0"></label><label>XP per tier<input id="po_x" type="number" min="50"></label><label>XP boost<select id="po_b"><option value="1">1x</option><option value="1.5">1.5x</option><option value="2">2x</option><option value="3">3x</option><option value="5">5x</option></select></label><label>Free tiers for everyone<input id="po_g" type="number" min="0" max="50"></label></div>'+
+   '<div class="pob"><button id="po_save">Save settings</button><button id="po_new">🆕 Start a NEW season (resets everyone)</button><button id="po_on" class="ghost"></button></div>'+
+   '<h4>Edit a reward</h4><div class="pog"><label>Tier<input id="pr_t" type="number" min="1" max="50" value="1"></label><label>Track<select id="pr_tr"><option value="f">Free</option><option value="p">Premium</option></select></label><label>Type<select id="pr_k"><option value="c">Coins</option><option value="i">Item</option></select></label><label id="pr_cl">Coins<input id="pr_c" type="number" min="0" value="1000"></label><label id="pr_il" class="hide">Item<select id="pr_i">'+items.map(x=>'<option value="'+x[0]+'">'+esc(x[1])+' ('+x[2]+')</option>').join('')+'</select></label></div>'+
+   '<div class="pob"><button id="pr_save">Save reward</button><button id="pr_def" class="ghost">Reset ALL rewards to default</button></div>'+
+   '<h4>Events</h4><div class="pob"><button id="ev_wk"></button><button id="ev_dbl"></button></div><div class="pog"><label>Boss prize (coins)<input id="bo_p" type="number" min="0" value="50000"></label></div><div class="pob"><button id="bo_go"></button></div><p id="po_st" class="phow"></p>';
+  const $o=id=>o.querySelector('#'+id),st=m=>{$o('po_st').textContent=m};
+  $o('pr_k').onchange=()=>{const i=$o('pr_k').value==='i';$o('pr_il').classList.toggle('hide',!i);$o('pr_cl').classList.toggle('hide',i)};
+  $o('po_save').onclick=()=>{if(!PASS.id)return st('Start a season first');const d=Math.max(1,+$o('po_d').value||30);pW({name:$o('po_n').value.slice(0,40)||'Season',end:(PASS.st||Date.now())+d*864e5,days:d,price:Math.max(0,+$o('po_p').value|0),txp:Math.max(50,+$o('po_x').value|0),boost:+$o('po_b').value||1,gift:cl(+$o('po_g').value|0,0,50)}).then(()=>st('Saved ✓ everyone sees it now')).catch(e=>st('Could not save: '+(e.code||e.message)))};
+  $o('po_new').onclick=()=>{const d=Math.max(1,+$o('po_d').value||30),n=$o('po_n').value.slice(0,40)||'Season '+((+PASS.num||0)+1);if(!confirm('Start "'+n+'"? Everyone’s pass progress resets to tier 0 (items they already claimed stay).'))return;const now=Date.now();
+    rtdb.ref('meta/pass').set({on:1,id:'s'+now.toString(36),num:(+PASS.num||0)+1,name:n,st:now,end:now+d*864e5,days:d,price:Math.max(0,+$o('po_p').value|0)||30000,txp:Math.max(50,+$o('po_x').value|0)||600,boost:+$o('po_b').value||1,gift:0,rw:PASS.rw||null,t:TS()}).then(()=>st('🆕 '+n+' started')).catch(e=>st('Could not start: '+(e.code||e.message)))};
+  $o('po_on').onclick=()=>{if(!PASS.id)return st('Start a season first');pW({on:PASS.on?0:1}).then(()=>st(PASS.on?'Season turned on':'Season ended (players can still claim what they reached)')).catch(e=>st(e.code||e.message))};
+  $o('pr_save').onclick=()=>{if(!PASS.id)return st('Start a season first');const t=cl(+$o('pr_t').value|0,1,PTN),tr=$o('pr_tr').value,v=$o('pr_k').value==='c'?'c:'+Math.max(0,+$o('pr_c').value|0):'i:'+$o('pr_i').value;rtdb.ref('meta/pass/rw/'+t+'/'+tr).set(v).then(()=>{rtdb.ref('meta/pass/t').set(TS()).catch(()=>{});st('Tier '+t+' '+(tr==='f'?'free':'premium')+' reward is now '+(v[0]==='c'?v.slice(2)+' coins':nameOf(v.slice(2))))}).catch(e=>st('Could not save: '+(e.code||e.message)))};
+  $o('pr_def').onclick=()=>{if(!confirm('Put every tier back to the default rewards?'))return;pW({rw:null}).then(()=>st('Rewards reset')).catch(e=>st(e.code||e.message))};
+  $o('ev_wk').onclick=()=>{rtdb.ref('meta/wknd').set(WKND===0?1:0).then(()=>st(WKND===0?'Weekend 2x coins is OFF':'Weekend 2x coins is ON (every Saturday 12 AM → Monday 12 AM, each player’s time zone)')).catch(e=>st(e.code||e.message))};
+  $o('ev_dbl').onclick=()=>{rtdb.ref('meta/dbl').set(MDBL?null:1).then(()=>st(MDBL?'2x coins is ON for everyone right now':'Manual 2x coins ended')).catch(e=>st(e.code||e.message))};
+  $o('bo_go').onclick=()=>{if(typeof bossToggle==='function')bossToggle(+$o('bo_p').value|0).then(m=>st(m)).catch(e=>st(e.code||e.message))};
+  pOwnSync(true)}
+function pOwnSync(fill){const o=$('pown');if(!o||o.classList.contains('hide'))return;const $o=id=>o.querySelector('#'+id);
+  if(fill||!o.contains(document.activeElement)){$o('po_n').value=PASS.name||'';$o('po_d').value=PASS.days||30;$o('po_p').value=PASS.price||30000;$o('po_x').value=PASS.txp||600;$o('po_b').value=String(PASS.boost||1);$o('po_g').value=PASS.gift|0}
+  $o('po_on').textContent=PASS.on?'⏹ End season now':'▶ Turn season back on';$o('po_on').style.display=PASS.id?'':'none';
+  $o('ev_wk').textContent=WKND===0?'🪙 Turn weekend 2x coins ON':'🪙 Weekend 2x coins is ON · turn off';$o('ev_dbl').textContent=MDBL?'⏹ End 2x coins now':'🪙 Start 2x coins right now';
+  $o('bo_go').textContent=(typeof BOSS!=='undefined'&&BOSS.on)?'⏹ End the boss event':'👹 Start a boss event'}
+setInterval(()=>{try{pOwnSync()}catch(e){}},2000);
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
+#menu .card.mtiles>#passb::before{content:'🎟️'}#passb{position:relative}
+.pcard{width:min(98vw,1100px)!important;max-height:94vh;overflow:auto;text-align:left;gap:12px!important}.pcard h1{text-align:center}
+#phd{display:grid;grid-template-columns:1fr auto;gap:10px 16px;align-items:center}.psn b{display:block;font:400 34px 'Bebas Neue',Oswald,sans-serif;letter-spacing:2px;color:#ffd23a}.psn small{color:#cfc6f0}
+.ptier{display:flex;align-items:baseline;gap:6px;justify-self:end}.ptier span{font:700 13px Oswald;color:#b9b0dd;letter-spacing:2px}.ptier b{font:900 54px Oswald,Impact;color:#fff;line-height:1}.ptier small{color:#b9b0dd;font-size:18px}
+.pbar{grid-column:1/-1;position:relative;height:24px;border-radius:12px;background:#ffffff14;overflow:hidden}.pbar i{display:block;height:100%;background:linear-gradient(90deg,#ff7a2a,#ffd23a);border-radius:12px}.pbar small{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 13px Oswald;color:#fff;text-shadow:0 1px 3px #000}
+.ppr{grid-column:1/-1;justify-self:center}.ppr.on{padding:8px 16px;border-radius:12px;background:linear-gradient(90deg,#ffd23a33,#ff7a2a33);border:1px solid #ffd23a88;color:#ffe9a8;font:800 15px Oswald;letter-spacing:1px}
+.phow{grid-column:1/-1;margin:0;color:#a99fd0;font-size:13px;text-align:center}.pnone{text-align:center;color:#d0c8f0;font-size:18px;grid-column:1/-1}
+#ptrk{display:flex;gap:8px}.plab{display:flex;flex-direction:column;justify-content:flex-end;gap:8px;padding-bottom:2px}.plab span{height:96px;display:flex;align-items:center;font:800 12px Oswald;letter-spacing:2px;color:#cfc6f0;writing-mode:vertical-rl;transform:rotate(180deg)}
+.pscr{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scroll-behavior:smooth}.pcol{flex:none;width:78px;display:flex;flex-direction:column;gap:8px}
+.pnum{text-align:center;font:800 15px Oswald;color:#8a82b0;padding:3px 0;border-radius:8px}.pcol.rch .pnum{color:#fff;background:#ff7a2a55}.pcol.cur .pnum{background:#ffd23a;color:#3a2400}
+.pcl{position:relative;height:96px;border-radius:14px;background:#ffffff0d;border:2px solid #ffffff18;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;padding:4px;font-size:11px;color:#e8e2ff}
+.pcl.p{background:linear-gradient(180deg,#ffd23a18,#ff7a2a10);border-color:#ffd23a33}.pcl b{font-size:24px}.pcl span{line-height:1.15;word-break:break-word}
+.pcl.can{border-color:#7affb0;box-shadow:0 0 14px #3ddc6a88;cursor:pointer;animation:pglow 1.2s infinite alternate}@keyframes pglow{to{box-shadow:0 0 22px #3ddc6acc}}
+.pcl em{position:absolute;bottom:-1px;left:-1px;right:-1px;font-style:normal;font:800 11px Oswald;background:#3ddc6a;color:#06300f;border-radius:0 0 12px 12px;padding:1px 0}
+.pcl.got{opacity:.5}.pcl i{position:absolute;top:4px;right:6px;font-style:normal;font-size:13px}.pcl.lk{filter:grayscale(.5) brightness(.8)}
+.pbtns{display:flex;gap:10px;justify-content:center}
+#pown{margin-top:8px;padding:14px;border-radius:16px;background:#ffd23a0d;border:1px dashed #ffd23a66}#pown h3{margin:0 0 8px;color:#ffd23a}#pown h3 small{font-weight:400;color:#cfc6f0;font-size:12px;margin-left:6px}#pown h4{margin:12px 0 6px;color:#fff}
+.pog{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.pog label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#cfc6f0}.pog input,.pog select{padding:8px;border-radius:10px;font:inherit;font-size:14px}
+.pob{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.pob button{flex:1 1 200px}`}));
+;
+
+// ===== 👹 BOSS EVENT — the owner becomes a giant boss on the park's Boss Court; beat the boss for the prize =====
+let BOSS={on:0},BOSSLAST=null;const BOSSC='o2',BOSSS=1.45;
+Object.assign(TITLES,{t_boss:['Boss Slayer',0]});TSTY.t_boss=wTitle('⚔ BOSS SLAYER',['#ffe0e0','#ff4a4a','#7a0010'],'#ff2a2a','#200004');META.t_boss=Object.assign({},META.t_boss||{},{lock:'Beat the boss in a Boss Event'});
+async function bossToggle(prize){if(!isOwner())throw new Error('Owner only');if(BOSS.on){await rtdb.ref('meta/boss').update({on:0,t:TS()});return'Boss event ended'}
+  const p=Math.max(0,+prize||50000);await rtdb.ref('meta/boss').set({on:1,u:uid,n:String(myName()).slice(0,20),prize:p,w:0,l:0,t:TS()});return'👹 Boss event started: beat '+myName()+' on the park’s Boss Court for '+p.toLocaleString()+' coins'}
+{const _x=extraCmd;extraCmd=async function(c,w){if(c==='boss'){const a=(w[0]||'').toLowerCase();if(a==='off'&&!BOSS.on)return conLog('No boss event is running')||true;if(a==='on'&&BOSS.on)return conLog('A boss event is already running')||true;conLog(await bossToggle(+w[1]||+w[0]||50000));return true}
+  if(c==='weekend'){if(!isOwner())throw new Error('Owner only');const on=(w[0]||'').toLowerCase()!=='off';await rtdb.ref('meta/wknd').set(on?1:0);conLog(on?'Weekend 2x coins ON':'Weekend 2x coins OFF');return true}return _x.apply(this,arguments)}}
+try{HELP.push('/boss on [prize]   /boss off   (owner: giant boss event at the park)   /weekend on|off   (owner: automatic 2x coins every weekend)')}catch(e){}
+function bossUI(){const b=$('bossb');if(b){b.classList.toggle('hide',!BOSS.on);if(BOSS.on)b.innerHTML='<div><b>👹 BOSS EVENT LIVE</b><span>Beat <u>'+esc(BOSS.n||'the boss')+'</u> on the park’s Boss Court for <u>'+(+BOSS.prize||0).toLocaleString()+' 🪙</u> and the Boss Slayer title · boss record '+(BOSS.w|0)+'-'+(BOSS.l|0)+'</span></div><button id="bossgo">Go to the park</button>';const g=$('bossgo');if(g)g.onclick=()=>parkOpen()}
+  try{bossSign(true)}catch(e){}}
+{const m=$('dblb');if(m)m.insertAdjacentHTML('afterend','<div id="bossb" class="hide"></div>')}
+{const _sm=startMeta;startMeta=function(){const r=_sm.apply(this,arguments);try{if(rtdb&&!startMeta.bo){startMeta.bo=1;rtdb.ref('meta/boss').on('value',s=>{const was=BOSS.on;BOSS=s.val()||{on:0};const L=BOSS.last;
+      if(L&&L.t&&BOSSLAST!==null&&L.t!==BOSSLAST&&nowS()-L.t<60000)toast(L.won?'⚔️ '+L.n+' BEAT THE BOSS!':'👹 The boss crushed '+L.n);BOSSLAST=L&&L.t||0;if(was&&!BOSS.on)toast('👹 The boss event is over');else if(!was&&BOSS.on&&BOSSLAST!==null)toast('👹 A BOSS EVENT just started! Go to the park');bossUI()},()=>{})}}catch(e){}return r}}
+// park: the Boss Court (spot 1 is the boss's, spot 2 is for challengers)
+function bossSign(force){if(!PARK||!PARK.signs||!PARK.on)return;const c=PCOURTS.find(x=>x.id===BOSSC),sg=PARK.signs[BOSSC];if(!c||!sg)return;if(typeof PV!=='undefined'&&PV[BOSSC]&&!PV[BOSSC].end)return;
+  if(!BOSS.on){if(PARK.bsk){PARK.bsk='';c.k=-1;try{pSlotsUI()}catch(e){}}return}const key=BOSS.n+'|'+BOSS.prize+'|'+c.k;if(!force&&PARK.bsk===key)return;PARK.bsk=key;const nt=pSign('👹 BOSS COURT','beat '+String(BOSS.n||'the boss').slice(0,12)+' · +'+(+BOSS.prize||0).toLocaleString()+' 🪙','#ff3a3a');sg.material.map.dispose();sg.material.map=nt.material.map;sg.material.needsUpdate=true;nt.material.dispose()}
+{const _ps=pSlotsUI;pSlotsUI=function(){const r=_ps.apply(this,arguments);try{if(BOSS.on){PARK.bsk='';bossSign(true)}}catch(e){}return r}}
+{const _pc=pClaim;pClaim=function(key){if(BOSS.on&&key===BOSSC+'/0'&&uid!==BOSS.u){if(performance.now()-(PARK.bhint||0)>3000){PARK.bhint=performance.now();say2('👹 That spot is the boss’s. Stand on the other circle to challenge!')}return}return _pc.apply(this,arguments)}}
+{const _po=parkOpen;parkOpen=function(){const r=_po.apply(this,arguments);try{if(PARK&&PARK.on){if(BOSS.on&&uid===BOSS.u&&PARK.me){const p=pSlotPos(PCOURTS.find(x=>x.id===BOSSC),0);PARK.me.x=p.x;PARK.me.z=p.z;PARK.me.yaw=PARK.me.ty=0;say2('👹 You are the BOSS. Wait here for challengers.')}PARK.bsk='';setTimeout(()=>bossSign(true),400)}}catch(e){}return r}}
+// in the match: the boss is giant, glows red and has longer reach for blocks
+function bossify(q){if(!q||q.bossS)return;q.bossS=BOSSS;q.g.scale.setScalar(BOSSS);const a=new THREE.Sprite(new THREE.SpriteMaterial({map:gtStar(),color:0xff2a2a,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.55}));a.scale.setScalar(2.4);a.position.y=1;q.g.add(a);q.baura=a;
+  try{const v=q.lab.visible;q.g.remove(q.lab);q.lab=label('👹 '+String(q.nm).replace(/^👹 /,''),0xff4a4a,null);q.lab.visible=v;q.g.add(q.lab)}catch(e){}}
+{const _bn=beginNet;beginNet=function(){const r=_bn.apply(this,arguments);try{if(BOSS.on&&NET&&(uid===BOSS.u||NET.opp===BOSS.u)){NET.boss=BOSS.u;const me=uid===BOSS.u;bossify(me?P[0]:P[1]);setTimeout(()=>say(me?'👹 YOU ARE THE BOSS':'👹 BOSS BATTLE! Win for '+(+BOSS.prize||0).toLocaleString()+' coins'),900)}}catch(e){}return r}}
+{const _cu=camUpdate;camUpdate=function(p,dt){try{if(NET&&NET.boss&&ball){const o=P.find(q=>q.ball&&q.bossS);if(o){ball.position.x=o.x+(ball.position.x-o.x)*o.bossS;ball.position.y=(o.y||0)+(ball.position.y-(o.y||0))*o.bossS;ball.position.z=o.z+(ball.position.z-o.z)*o.bossS}
+      P.forEach(q=>{if(q.baura)q.baura.material.opacity=.4+.2*Math.sin(performance.now()/180)})}}catch(e){}return _cu.apply(this,arguments)}}
+{const _cb=canBlock;canBlock=function(f){const r=_cb.apply(this,arguments);if(r)return r;try{const me=P[0];if(NET&&NET.boss===uid&&f&&f.by!==me&&!isFrozen()&&me.fall<=0&&me.y>.3&&Math.hypot(me.x-f.a.x,me.z-f.a.z)<3.6)return true}catch(e){}return r}}
+{const _eg=endGame;endGame=function(w,msg,neutral){const bm=running&&NET&&NET.boss,isB=bm===uid,opp=OPP;const r=_eg.apply(this,arguments);
+  try{if(bm&&!neutral){if(!isB&&w){const p=+BOSS.prize||0;ECO.coins+=p;$('cn').textContent=ECO.coins;if(!ECO.own.includes('t_boss'))ECO.own.push('t_boss');ecoSave(2);$('ptitle').textContent='⚔️ YOU BEAT THE BOSS!';$('psub').textContent='+'+p.toLocaleString()+' coins and the Boss Slayer title  ('+$('s0').textContent+' : '+$('s1').textContent+')'}
+      if(isB&&rtdb)rtdb.ref('meta/boss').update({w:(BOSS.w|0)+(w?1:0),l:(BOSS.l|0)+(w?0:1),last:{n:String(opp||'?').slice(0,20),won:!w,t:TS()},t:TS()}).catch(()=>{})}}catch(e){}return r}}
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
+#bossb{display:flex;align-items:center;gap:10px;margin:8px 0 2px;padding:10px 12px;border-radius:14px;background:linear-gradient(90deg,#ff2a2a33,#7a001055);border:1px solid #ff4a4a88;box-shadow:0 0 18px #ff2a2a44;animation:bpul 1.4s infinite alternate}
+#bossb div{flex:1;display:flex;flex-direction:column;gap:2px}#bossb b{font:900 16px Oswald,Impact,sans-serif;letter-spacing:1px;color:#ff9a9a}#bossb span{font-size:12px;color:#ffe0e0}#bossb u{text-decoration:none;font-weight:800;color:#fff}
+#bossb button{flex:none;padding:8px 12px;font-size:13px}@keyframes bpul{to{box-shadow:0 0 28px #ff2a2a88}}`}));
+;
+
+// ===== 🎬 PLAY OF THE GAME — after every match, a slow-motion replay of the best moment =====
+// Each screen records the last few seconds of the game; the biggest moment (3s, dunks, ankle breaks, blocks, the game winner) is kept and replayed at the end.
+const POTG={rec:[],t:0,acc:0,best:null,pend:null,clip:null,last:null,falls:[]};
+function pgReset(){POTG.rec=[];POTG.t=0;POTG.acc=0;POTG.best=null;POTG.pend=null;POTG.clip=null;POTG.last=null;POTG.falls=[]}
+function pgFrame(){const B=ball?[ball.position.x,ball.position.y,ball.position.z,ball.visible?1:0]:[0,-9,0,0];
+  return{t:POTG.t,b:B,p:P.map(q=>[q.x,q.z,q.y||0,q.yaw||0,q.ball?1:0,q.ch||0,q.m||0,q.dt||0,q.hand||0,q.dh0||0,q.fall||0,q.rel?1:0,q.mv?1:0,q.sp?1:0,q.cel?q.cel.id:'',q.cel?q.cel.t:0,q.cel?q.cel.D:0,q.g&&q.g.visible?1:0,q.fol||0])}}
+function pgCand(score,qi,label){if(qi<0||!(score>0))return;const b=POTG.pend||POTG.best;if(b&&score<b.score)return;POTG.pend={score,qi,label,t:POTG.t}}
+function pgFinal(){const p=POTG.pend;if(!p)return;const fr=POTG.rec.filter(f=>f.t>=p.t-4.2&&f.t<=p.t+2.6);if(fr.length>12){POTG.best=p;POTG.clip=Object.assign({fr},p)}POTG.pend=null}
+function pgTick(dt){if(!running||SPEC||SHOWC||!P.length)return;POTG.t+=dt;POTG.acc+=dt;
+  // ankle breaks: someone suddenly falls while another player has the ball
+  P.forEach((q,i)=>{const f=q.fall||0,w=POTG.falls[i]||0;if(f>2.2&&w<=.05){const h=P.findIndex(x=>x.ball&&x!==q);pgCand(6,h>=0?h:i,h>=0?'ANKLE BREAKER':'CROSSED UP')}POTG.falls[i]=f});
+  if(POTG.acc>=1/24){POTG.acc=0;POTG.rec.push(pgFrame());while(POTG.rec.length&&POTG.rec[0].t<POTG.t-9)POTG.rec.shift()}
+  if(POTG.pend&&POTG.t>=POTG.pend.t+2.6)pgFinal()}
+{const _f=fxTick;fxTick=function(dt){_f(dt);try{pgTick(dt)}catch(e){}}}
+{const _sg=startGame;startGame=function(){pgReset();return _sg.apply(this,arguments)}}
+{const _om=onMake;onMake=function(f){try{if(running&&f&&f.by){const qi=P.indexOf(f.by),pts=f.pts||2,dk=f.by.fin&&f.by.fin.k==='dunk';const d=Math.hypot((f.a?f.a.x:f.by.x)-H.x,(f.a?f.a.z:f.by.z)-H.z);
+      const sc=(pts>=3?4.5:2)+(dk?2.5:0)+(pts>=3&&d>8.2?1:0);POTG.last={qi,t:POTG.t,sc,label:dk?'DUNK':pts>=3?(d>8.2?'DEEP THREE':'THREE POINTER'):'BUCKET'};pgCand(sc,qi,POTG.last.label)}}catch(e){}return _om.apply(this,arguments)}}
+{const _s=say;say=function(s){try{if(running){const t=String(s);if(/block/i.test(t)){const f=P.slice().sort((a,b)=>Math.hypot(a.x-ball.position.x,a.z-ball.position.z)-Math.hypot(b.x-ball.position.x,b.z-ball.position.z));const q=f.find(x=>!x.ball)||f[0];pgCand(4,P.indexOf(q),'REJECTED')}
+      else if(/STEAL|stole/i.test(t)){const h=P.findIndex(x=>x.ball);if(h>=0)pgCand(2.5,h,'PICKED HIS POCKET')}}}catch(e){}return _s.apply(this,arguments)}}
+// the replay
+let PGR=null;
+function pgPlay(done){const C=POTG.clip;if(!C||!C.fr||C.fr.length<12||!R||!S||!CAM||!P.length){done();return}
+  const F=C.fr,t0=F[0].t,t1=F[F.length-1].t,key=C.t,q0=P[C.qi]||P[0],nm=String((q0&&q0.nm)||'').slice(0,20);try{document.exitPointerLock()}catch(e){}
+  const o=document.createElement('div');o.id='potg';o.innerHTML='<div class="pgb"><small>PLAY OF THE GAME</small><b>'+esc(nm)+'</b><i>'+esc(C.label)+'</i></div><button id="pgskip">Skip ▶</button><div class="pgv"></div>';document.body.append(o);
+  const vis0=P.map(q=>q.g.visible),cel0=P.map(q=>q.cel),fov0=CAM.fov;let rt=t0,last=performance.now(),ang=0,ended=false;try{if(CUT)endCut()}catch(e){CUT=null}
+  const fin=()=>{if(ended)return;ended=true;cancelAnimationFrame(PGR);PGR=null;o.classList.add('out');setTimeout(()=>o.remove(),300);P.forEach((q,i)=>{q.g.visible=vis0[i];q.cel=cel0[i]});CAM.fov=fov0;CAM.updateProjectionMatrix();done()};
+  o.querySelector('#pgskip').onclick=fin;const key2=e=>{if(e.code==='Escape'||e.code==='Space'||e.code==='Enter'){e.preventDefault();removeEventListener('keydown',key2);fin()}};addEventListener('keydown',key2);
+  const step=n=>{if(ended)return;PGR=requestAnimationFrame(step);const dt=Math.min(.05,(n-last)/1000);last=n;const near=Math.abs(rt-key)<.7,sp=near?.42:1;rt+=dt*sp;if(rt>=t1+.4){removeEventListener('keydown',key2);fin();return}
+    let i=0;while(i<F.length-2&&F[i+1].t<rt)i++;const a=F[i],b=F[i+1]||a,u=b.t>a.t?cl((rt-a.t)/(b.t-a.t),0,1):0;
+    P.forEach((q,k)=>{const A=a.p[k],Bq=b.p[k]||A;if(!A)return;q.x=lp(A[0],Bq[0],u);q.z=lp(A[1],Bq[1],u);q.y=lp(A[2],Bq[2],u);q.yaw=q.ty=A[3]+wr(Bq[3]-A[3])*u;q.ball=!!A[4];q.ch=A[5];q.m=A[6];q.dt=A[7];q.hand=A[8];q.dh0=A[9];q.fall=A[10];q.rel=A[11]?1:0;q.mv=A[12];q.sp=!!A[13];q.air=q.y>.05;q.fol=A[18]||0;
+      q.cel=A[14]&&CELS[A[14]]?{id:A[14],t:lp(A[15],Bq[15]||A[15],u),D:A[16]||1.5}:null;q.g.visible=!!A[17];try{poseBody(q,dt*sp,P[k===0?1:0]||null);poseArms(q,dt*sp)}catch(e){}});
+    if(ball){ball.position.set(lp(a.b[0],b.b[0],u),lp(a.b[1],b.b[1],u),lp(a.b[2],b.b[2],u));ball.visible=!!a.b[3]}
+    const f=P[C.qi]||P[0];ang+=dt*sp*.35;const base=Math.atan2(f.x-H.x,f.z-H.z)+.9,r=near?4.6:6.2,cx=f.x+Math.sin(base+ang)*r,cz=f.z+Math.cos(base+ang)*r;
+    CAM.position.lerp(V3(cx,near?2.1:2.8,cz),1-Math.exp(-dt*3));const lx=lp(f.x,H.x,.3),lz=lp(f.z,H.z,.3);CAM.lookAt(lx,1.5,lz);const tf=near?44:54;if(Math.abs(CAM.fov-tf)>.1){CAM.fov+=(tf-CAM.fov)*Math.min(1,dt*3);CAM.updateProjectionMatrix()}
+    o.querySelector('.pgv').classList.toggle('on',near);R.render(S,CAM)};
+  try{const A=mkAud();if(A){whoosh(A,0,.5,.1,true);[67,71,74,79].forEach((m,i)=>aTone(A,mid(m),.05+i*.08,.3,'triangle',.04));setTimeout(()=>audEnd(A),3000)}}catch(e){}
+  PGR=requestAnimationFrame(step)}
+{const _eg=endGame;endGame=function(w,msg,neutral){const go=running&&!SPEC&&!SHOWC&&!neutral;try{if(go){if(POTG.last&&POTG.t-POTG.last.t<7){const L=POTG.last,sc=L.sc+4;if(!POTG.best||sc>=POTG.best.score||(POTG.pend&&sc>=POTG.pend.score)){POTG.pend={score:sc,qi:L.qi,label:'GAME WINNER',t:L.t}}}if(POTG.pend)pgFinal()}}catch(e){}
+  const r=_eg.apply(this,arguments);
+  try{if(go&&POTG.clip&&!(typeof set!=='undefined'&&set.potg===false)){const pz=$('pause'),was=!pz.classList.contains('hide');pz.classList.add('hide');pgPlay(()=>{if(was&&!running)pz.classList.remove('hide')})}}catch(e){console.warn('potg',e)}return r}}
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
+#potg{position:fixed;inset:0;z-index:9600;pointer-events:none}#potg.out{opacity:0;transition:opacity .3s}
+#potg::before,#potg::after{content:'';position:absolute;left:0;right:0;height:9%;background:#000}#potg::before{top:0}#potg::after{bottom:0}
+#potg .pgb{position:absolute;left:4%;bottom:13%;display:flex;flex-direction:column;gap:2px;animation:pgin .6s cubic-bezier(.2,1.4,.4,1)}
+#potg .pgb small{font:800 clamp(12px,1.6vw,18px) Oswald,sans-serif;letter-spacing:.4em;color:#ffd23a;text-shadow:0 2px 4px #000}
+#potg .pgb b{font:900 clamp(30px,5.5vw,70px) Oswald,Impact,sans-serif;color:#fff;line-height:1;text-shadow:0 4px 0 #000,0 0 24px #ff7a2a}
+#potg .pgb i{font:italic 800 clamp(16px,2.4vw,30px) Oswald,sans-serif;color:#ff9a4a;text-shadow:0 2px 0 #000}
+#potg .pgv{position:absolute;inset:0;box-shadow:inset 0 0 140px #000c;opacity:0;transition:opacity .3s}#potg .pgv.on{opacity:1}
+#pgskip{position:absolute;right:3%;bottom:12%;pointer-events:auto;padding:8px 14px;font-size:14px}
+@keyframes pgin{from{transform:translateX(-40px);opacity:0}}`}));
 ;
 
 // avoid list travels with your queue entry so the other side dodges you too

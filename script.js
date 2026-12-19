@@ -12,7 +12,7 @@ const H={x:0,z:-6.2},RIM=3.05,R3=6.75,WIN=11,DUR=.5,SR=1.75;
 let R,S,CAM,P=[],ball,keys={},cy=0,cp=.25,running=false,paused=false,last=0,loose=null,flight=null,score=[0,0],t=0,ready=false,raf=0,togSpr=false,lastUnlock=0,mt;
 let NET=null,JN=null,pairing=false,OPP='BOT';
 let ISMOD=false,PCUR='menu',PRAW={},LASTSC=null,LASTNET=false,PQ=0,FXL=[],PRES={},NAMES={},INTRO=0,curInv=null,lastLog='',FACE=null,FLOORM=null,FT=null,chk=null,SHK=0,CUT=null,BF=null,BANIM=null,CR=null,GRASS=null,TREES=null,CITY=null,SEA=null,ARENA=null,bfT=null;
-const VER=2026121905;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
+const VER=2026121906;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
 let GT=0,ending=false;const ADM={frzUntil:0,fly:false,acc:-1,first:0,dis:{shots:0,jump:0,steals:0,blocks:0,dribble:0}};// admin effects on the local player
 
 // ===== UI added by this script (settings, Esc menu, queue list) =====
@@ -3473,7 +3473,7 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 
 // ===== TEST SERVER: same game loaded from the "test" branch, invite-only, with bug reporting =====
 var TESTB=window.HOOPS_BRANCH==='test';
-const HOOPS_BUILD='2026-12-19e';
+const HOOPS_BUILD='2026-12-19f';
 let ISTESTER=false,TFPS=0;
 function goBuild(b){try{if(b==='test')localStorage.setItem('hoops.build','test');else localStorage.removeItem('hoops.build')}catch(e){}toast(b==='test'?'Opening the test server…':'Going back to the live game…');setTimeout(()=>location.reload(),400)}
 // ---------- menu button (owner + invited testers) ----------
@@ -8340,28 +8340,30 @@ function pvFlight(a,lx,lz,mk,dur,fh){const d=Math.hypot(a.x-H.x,a.z-H.z),e=Math.
   else{kind='air';tx=cl(H.x+lx,-7.4,7.4);tz=cl(H.z+lz,-5.9,7.9);ty=.12}
   return{t:0,dur:+dur||.7,a,tx,ty,tz,make:!!mk,kind,lx:lx||0,lz:lz||0,h:+fh||(kind==='air'?1+Math.hypot(tx-a.x,tz-a.z)*.12:1.5+d*.12)}}
 function pvName(q,nm,ti){q.nm=nm;try{if(q.lab){q.g.remove(q.lab);q.lab.material.map.dispose();q.lab.material.dispose()}}catch(e){}q.lab=label(String(nm).slice(0,20),PCOL[q.tm|0],ti&&TSTY[ti]?ti:null);q.g.add(q.lab)}
-function pvFig(W,u,info){const nm=String(info.n||'…').slice(0,20),q=mk(pColOf(nm),nm,info.av||null,null);q.uid=u;q.tm=info.tm|0;q.cc=String(info.c||'');pvName(q,nm,info.ti);
+function pvFig(W,u,info){const nm=String(info.n||'…').slice(0,20),q=mk(pColOf(nm),nm,info.av||null,null);q.uid=u;q.tm=info.tm|0;q.cc=String(info.c||'');q.ce=String(info.e||'');try{WFX[q.ce]&&WFX[q.ce].preload&&WFX[q.ce].preload()}catch(e){}pvName(q,nm,info.ti);
   q.gx=0;q.gz=0;q.fresh=0;q.g.visible=false;if(LOWDEV()||PQ>=2)q.g.traverse(o=>{if(o.isMesh)o.castShadow=false});W.f[u]=q;return q}
 function pvState(W,q,v){if(!v||typeof v.x!=='number')return;if(!q.tgt){q.gx=v.x;q.gz=v.z;q.yaw=q.ty=v.yaw||0}q.tgt=v;q.fresh=performance.now();W.got=1}
-function pvCel(W,q){if(!q)return;const ks=Object.keys(CELS);q.cel={id:CELS[q.cc]?q.cc:ks[(Math.random()*ks.length)|0],t:0,D:1.3}}
+function pvCel(W,q){if(!q)return;const ks=Object.keys(CELS),id=CELS[q.cc]?q.cc:ks[(Math.random()*ks.length)|0];q.cel={id,t:0,D:Math.min(3.4,Math.max(1.7,(typeof CEL2D!=='undefined'&&CEL2D[id])||1.7)),pp:1};
+  // two-player celebrations: the nearest player on the other side plays along
+  const p2=typeof C2P!=='undefined'&&C2P[id];if(p2){const pt=Object.values(W.f).filter(x=>x!==q&&x.tgt&&(W.k===1||x.tm!==q.tm)).sort((a,b)=>Math.hypot(a.gx-q.gx,a.gz-q.gz)-Math.hypot(b.gx-q.gx,b.gz-q.gz))[0];if(pt){pt.cel={id:p2,t:0,D:q.cel.D,o:q,pp:1};q.cel.o=pt}}}
 function pvBall(W,R){if(!R||typeof R!=='object')return;if(W.rn!=null&&(R.n|0)<W.rn)return;W.rn=R.n|0;const F=W.f;for(const u in F){F[u].ball=false;F[u].rel=0}W.fl=null;W.ls=null;W.ps=null;const who=F[R.o];
   if(R.k==='h'){if(who){who.ball=true;who.dl=4;who.dt=0;who.hand=0;who.ch=0;who.m=0}}
   else if(R.k==='p'){const to=F[R.r];if(who&&to)W.ps={to,t:Math.min(.15,(nowS()-(R.t||0))/1000),dur:+R.d||.4,sx:who.gx,sz:who.gz};else if(to)to.ball=true}
   else if(R.k==='f'){if(who){who.ch=0;who.m=0;who.fol=1.2}if(nowS()-(R.t||0)>3000){W.ls={x:R.x,y:.12,z:R.z,vx:0,vy:0,vz:0};return}W.fl=pvFlight({x:R.x,y:R.y,z:R.z},R.lx,R.lz,R.mk,R.dur,R.fh);W.fl.by=who}
   else if(R.k==='l'){W.ls={x:R.x,y:R.y,z:R.z,vx:R.vx||0,vy:R.vy||0,vz:R.vz||0};simLoose(W.ls,(nowS()-(R.t||0))/1000)}
-  else if(R.k==='d'){W.ls={x:R.tx||0,y:RIM,z:R.tz||H.z,vx:0,vy:-1,vz:0,dead:1};pvCel(W,who)}}
+  else if(R.k==='d'){W.ls={x:R.tx||0,y:RIM,z:R.tz||H.z,vx:0,vy:-1,vz:0,dead:1};pvCel(W,who);if(who&&nowS()-(R.t||0)<5000)try{pvGoal(W,who)}catch(e){console.warn('park fx',e)}}}
 function pvOpen(c,g){const W={c,m:g.m,k:g.k|0,f:{},refs:[],sc:[0,0],win:(g.k|0)>1?15:WIN,t0:performance.now(),sk:'',bm:null};PV[c.id]=W;
   const L=(p,fn)=>{const r=rtdb.ref(W.base+'/'+p);W.refs.push(r);r.on('value',s=>{if(PV[c.id]===W&&!W.end)try{fn(s.val())}catch(e){console.warn('park watch',e)}},()=>{if(PV[c.id]===W)pvEnd(W,1)})};
   try{W.bm=ball.clone(true);W.bm.visible=false;S.add(W.bm)}catch(e){}
   if(W.k===1){W.base='matches/'+g.m;const us=String(g.m).split('_').slice(0,2);
     us.forEach((u,i)=>{const q=pvFig(W,u,{n:'…',tm:i});
       L('names/'+u,v=>{if(v){pvName(q,String(v),q.ti);if(!q.avSet)q.mat.shirt.color.setHex(pColOf(String(v)))}});
-      L('cos/'+u,v=>{if(!v)return;q.cc=String(v.c||'');if(typeof v.av==='string'&&v.av.length<900){applyAv(q,avParse(v.av));q.avSet=1}q.ti=v.ti;pvName(q,q.nm,v.ti)});
+      L('cos/'+u,v=>{if(!v)return;q.cc=String(v.c||'');q.ce=String(v.e||'');try{WFX[q.ce]&&WFX[q.ce].preload&&WFX[q.ce].preload()}catch(e){}if(typeof v.av==='string'&&v.av.length<900){applyAv(q,avParse(v.av));q.avSet=1}q.ti=v.ti;pvName(q,q.nm,v.ti)});
       L('state/'+u,v=>pvState(W,q,v));L('score/'+u,v=>{if(v){W.sc[i]=v.n|0;W.sk=''}})});
     L('ball',v=>pvBall(W,v));L('players',v=>{if(!v&&performance.now()-W.t0>1500)pvEnd(W)})}
   else{W.base='tm/'+g.m;
     rtdb.ref(W.base+'/meta').once('value').then(s=>{const M=s.val();if(PV[c.id]!==W||W.end)return;if(!M||!M.r){pvEnd(W,1);return}
-      Object.keys(M.r).forEach(u=>{const r=M.r[u]||{},q=pvFig(W,u,{n:r.n,av:r.av,ti:r.ti,c:r.c,tm:r.tm});L('st/'+u,v=>pvState(W,q,v))});
+      Object.keys(M.r).forEach(u=>{const r=M.r[u]||{},q=pvFig(W,u,{n:r.n,av:r.av,ti:r.ti,c:r.c,e:r.e,tm:r.tm});L('st/'+u,v=>pvState(W,q,v))});
       L('ball',v=>pvBall(W,v));L('score',v=>{if(v){W.sc=[+v[0]||0,+v[1]||0];W.sk=''}});L('on',v=>{if(v)W.hadOn=1;else if(W.hadOn)pvEnd(W)})}).catch(()=>pvEnd(W,1))}
   return W}
 function pvSign(W,txt,sub,col){const sg=PARK.signs&&PARK.signs[W.c.id];if(!sg)return;const key=txt+'|'+sub;if(W.sk===key)return;W.sk=key;const nt=pSign(txt,sub,col);sg.material.map.dispose();sg.material.map=nt.material.map;sg.material.needsUpdate=true;nt.material.dispose()}
@@ -8377,7 +8379,7 @@ function pvTick(dt){if(!PARK||!PARK.on||!PARK.me||!rtdb)return;const me=PARK.me,
     Object.keys(PV).forEach(id=>{const W=PV[id];if(W.end)return;const w=want.find(x=>x[1].id===id);if(!w||w[2].m!==W.m)pvClose(id)});
     want.forEach(([d,c,g])=>{if(!PV[c.id])pvOpen(c,g)})}
   for(const id in PV){const W=PV[id],c=W.c;
-    if(W.end){if(now-W.end>(W.quiet?0:4500)){pvClose(id);continue}}
+    if(W.end){if(now-W.end>(W.quiet?0:4500)&&!(WM.X&&WM.X.W===W)){pvClose(id);continue}}
     else{// nobody sending anything for a while: the game is over
       const F=Object.values(W.f),live=F.filter(q=>q.tgt&&nowS()-(q.tgt.t||0)<20000).length;
       if(now-W.t0>(W.got?20000:25000)&&!live)pvEnd(W,1);
@@ -8386,19 +8388,19 @@ function pvTick(dt){if(!PARK||!PARK.on||!PARK.me||!rtdb)return;const me=PARK.me,
     const a=W.sc[0],b=W.sc[1],waiting=c.k>0?' · '+c.k+' next':'';
     if(W.end&&!W.quiet)pvSign(W,'FINAL '+a+' – '+b,(Math.max(a,b)>=W.win&&a!==b?(a>b?'RED':'BLUE')+' WINS':'GAME OVER'),'#ffd23a');else if(!W.end)pvSign(W,a+' – '+b,'🔴 LIVE · '+W.k+'v'+W.k+waiting,'#ff4a4a');
     // players
-    let holder=null;
+    let holder=null;WVOL=wmVol(c);
     for(const u in W.f){const q=W.f[u],r=q.tgt;q.g.visible=!!r&&(W.end?now-W.end<4500:nowS()-(r.t||0)<20000);if(!r)continue;
       const k2=Math.min(1,dt*12),mx=r.x-q.gx,mz=r.z-q.gz;q.gx+=mx*k2;q.gz+=mz*k2;const p=pvMap(c,q.gx,q.gz);q.x=p.x;q.z=p.z;q.y=r.y||0;q.mv=Math.hypot(mx,mz)>.06?1:0;q.air=q.y>.05;q.ty=r.yaw||0;q.sp=!!r.s;
       if(q.rd!==undefined&&r.d!==q.rd){q.rd=r.d;if(q.ball){q.dh0=q.hand;q.hand=1-q.hand;q.dt=DUR}}else if(q.rd===undefined)q.rd=r.d;
       q.ch=r.c&&q.ball?1:0;q.m=q.ch?Math.min(1.1,q.m+dt*SR):0;q.dt=Math.max(0,q.dt-dt);q.fall=Math.max(0,q.fall-dt);q.fol=Math.max(0,q.fol-dt);q.stl=Math.max(0,q.stl-dt);
-      if(q.cel){q.cel.t+=dt;if(q.cel.t>=q.cel.D)q.cel=null}q.yaw+=wr(q.ty-q.yaw)*Math.min(1,dt*14);
-      if(q.g.visible){poseBody(q,dt,null);poseArms(q,dt)}if(q.ball&&q.g.visible)holder=q}
+      if(q.cel){q.cel.t+=dt;if(q.cel.t>=q.cel.D||(q.mv&&q.cel.t>1.1))q.cel=null}q.yaw+=wr(q.ty-q.yaw)*Math.min(1,dt*14);
+      if(q.g.visible){poseBody(q,dt,null);poseArms(q,dt)}if(q.ball&&q.g.visible)holder=q}WVOL=1;
     // the ball
     const B=W.bm;if(!B)continue;let bp=null;
     if(holder&&holder.bw)bp={x:holder.bw[0],y:holder.bw[1],z:holder.bw[2]};
     else if(W.ps){const T=W.ps;T.t+=dt;const k=Math.min(1,T.t/T.dur),b=T.to,gx=lp(T.sx,b.gx,k),gz=lp(T.sz,b.gz,k),p=pvMap(c,gx,gz);bp={x:p.x,y:1.15+Math.sin(Math.PI*k)*.35,z:p.z};if(k>=1){W.ps=null;b.ball=true;b.dl=4;b.dt=0;b.hand=0}}
     else if(W.fl){const f=W.fl,A=f.a;f.t+=dt/f.dur;const k=Math.min(1,f.t),gx=A.x+(f.tx-A.x)*k,gz=A.z+(f.tz-A.z)*k,p=pvMap(c,gx,gz);bp={x:p.x,y:A.y+(f.ty-A.y)*k+4*f.h*k*(1-k),z:p.z};
-      if(f.t>=1&&(f.wait=(f.wait||0)+dt)>=.25){W.fl=null;if(f.make){W.ls={x:f.tx,y:RIM,z:f.tz,vx:0,vy:-1,vz:0,dead:1};if(W.k>1)pvCel(W,f.by)}
+      if(f.t>=1&&(f.wait=(f.wait||0)+dt)>=.25){W.fl=null;if(f.make){W.ls={x:f.tx,y:RIM,z:f.tz,vx:0,vy:-1,vz:0,dead:1};if(W.k>1){pvCel(W,f.by);try{pvGoal(W,f.by)}catch(e){console.warn('park fx',e)}}}
         else if(f.kind==='rim'){const e=Math.hypot(f.lx,f.lz)||1;W.ls={x:f.tx,y:RIM,z:f.tz,vx:f.lx/e*2,vy:3,vz:f.lz/e*2}}else W.ls={x:f.tx,y:.12,z:f.tz,vx:(f.tx-A.x)*.3,vy:1.6,vz:(f.tz-A.z)*.3}}}
     else if(W.ls){stepLoose(W.ls,dt);const p=pvMap(c,W.ls.x,W.ls.z);bp={x:p.x,y:W.ls.y,z:p.z}}
     B.visible=!!bp&&!(W.end&&now-W.end>4500);if(bp)B.position.set(bp.x,bp.y,bp.z)}}
@@ -9263,10 +9265,11 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 ;
 
 // ===== 🏷️ titles always fit on name tags (long titles used to get cut off at the edges) =====
+// drawn where the caller puts them, so the owner's big name tag (which scales and centres the title) lines up again
 const TFIT={};
 function tFit(id,fn){return g=>{let c=TFIT[id];if(!c){c=document.createElement('canvas');c.width=320;c.height=112;try{const W=720,o=document.createElement('canvas');o.width=W;o.height=112;const x=o.getContext('2d');x.textAlign='center';x.textBaseline='middle';x.save();x.translate(200,0);fn(x);x.restore();
       const d=x.getImageData(0,0,W,72).data;let L=W,R=0;for(let y=0;y<72;y+=2)for(let i=0;i<W;i++)if(d[(y*W+i)*4+3]>200){if(i<L)L=i;if(i>R)R=i}
-      const cx=c.getContext('2d'),w=R-L,s=w>296?296/w:1;cx.save();cx.translate(160,34);cx.scale(s,s);cx.translate(-360,-34);cx.drawImage(o,0,0);cx.restore()}catch(e){fn(c.getContext('2d'))}TFIT[id]=c}g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(c,0,0);g.restore()}}
+      const cx=c.getContext('2d'),w=R-L,s=w>296?296/w:1;cx.save();cx.translate(160,34);cx.scale(s,s);cx.translate(-360,-34);cx.drawImage(o,0,0);cx.restore()}catch(e){fn(c.getContext('2d'))}TFIT[id]=c}g.drawImage(c,0,0)}}
 function tFitAll(){for(const id in TSTY){const f=TSTY[id];if(typeof f==='function'&&!f._fit){const w=tFit(id,f);w._fit=1;TSTY[id]=w}}}
 tFitAll();setInterval(tFitAll,5000);
 ;
@@ -9663,6 +9666,178 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 .ed-f{position:absolute;inset:0;background:radial-gradient(circle,#fff 0%,#e8d0ff 40%,rgba(180,120,255,0) 75%);opacity:0}
 .ed-e{position:absolute;left:0;right:0;top:10%;text-align:center;opacity:0;color:#fff}.ed-e small{display:block;font:700 clamp(12px,1.6vw,18px) Oswald,sans-serif;letter-spacing:.45em;color:#ffcf8a}
 .ed-e b{display:block;font:400 clamp(40px,7.5vw,100px) 'Bebas Neue',Oswald,Impact,sans-serif;letter-spacing:.05em;text-shadow:0 0 24px #ffb060,0 5px 0 #3a1404}.ed-e i{display:block;font:italic 600 clamp(14px,2vw,24px) Georgia,serif;color:#e0c8ff}`}));
+;
+
+// ===== 🎬 watching from the park: other players' goal effects play on their court (seen from where you stand, no cutscene camera),
+// celebrations animate and clean up after themselves, and courts with a game on get a see-through wall that turns red when you walk up =====
+const WM={X:null,in:0};let WVOL=1;
+{const _ma=mkAud;mkAud=function(){const A=_ma.apply(this,arguments);if(A){try{A.wb=A.m.gain.value;if(WVOL<1)A.m.gain.value=A.wb*WVOL}catch(e){}if(WM.X&&WM.in)WM.X.auds.push(A)}return A}}
+{const _ae=audEnd;audEnd=function(A){if(A)A.we=1;return _ae.apply(this,arguments)}}
+// anything an effect would put on screen (titles, captions, letterbox bars) goes in here instead, out of sight
+const WDOM=document.createElement('div');WDOM.id='wmdom';WDOM.setAttribute('aria-hidden','true');WDOM.style.cssText='display:none!important';document.body.append(WDOM);
+const WOLDC=['hell','poseidon','huss','hades','cosmic','olympus','gotham','love','love2','starfall','promise','thunder','nova'];
+function wmKind(id){if(!id||id==='none'||!FXS[id])return null;if(id==='holy')return'holy';if(id==='cursed')return'cursed';if(WFX[id]||WOLDC.includes(id))return'cut';return null}
+function wmVol(c){const me=PARK&&PARK.me;const d=me?Math.hypot(me.x-c.x,me.z-(c.z-.5)):24;return cl(1.1-d/30,.1,.8)}
+// run effect code inside its own little world: the court is mapped onto the park court (same 0.68 scale the players use),
+// and everything the effect changes outside its own objects (sky, fog, lights, camera, screen overlays, players) is put back afterwards
+function wmRun(X,fn){if(WM.in){try{fn()}catch(e){console.warn('park fx',X.id,e)}return}
+  WM.in=1;const K=X.K,G=X.wg,B=document.body,O3=THREE.Object3D.prototype;
+  const sv={P,LASTSC,CUT,SHK,INTRO,paused,running,ending,cy,cp};
+  const ch=S.children.slice(),chv=ch.map(o=>o.visible),fog=S.fog,fg=fog?[fog.color.getHex(),fog.near,fog.far]:null,bg=S.background;
+  const lt=X.lts.map(o=>[o.intensity,o.color.getHex(),o.groundColor?o.groundColor.getHex():0]);
+  const sky=SKY?[SKY.visible,SKY.material.color.getHex(),SKY.material.map]:null;
+  const FM=FLOORM&&FLOORM.material,fm=FM?[FM.color.getHex(),FM.emissive?FM.emissive.getHex():0,FM.map,FM.emissiveMap,FM.emissiveIntensity]:null;
+  const GM=GRASS&&GRASS.material,gr=GM&&GM.color?[GM.color.getHex(),GRASS.scale.x]:null;
+  const vo=[ARENA,CITY,TREES,SEA,STARS,MOON,LAMP,GRASS,ball],vv=vo.map(o=>o?o.visible:0);
+  const sunp=SUN?SUN.position.clone():null,tme=R.toneMappingExposure;
+  const cp0=CAM.position.clone(),cq0=CAM.quaternion.clone(),cf=[CAM.fov,CAM.near,CAM.far];
+  const bp=ball?[ball.position.clone(),ball.scale.clone(),ball.rotation.clone()]:null;
+  const bk=[...B.children].filter(e=>e!==WDOM).map(e=>[e,e.className,e.style.cssText]),bc=B.className,bs=B.style.cssText,cvE=$('c'),cvs=cvE?cvE.style.cssText:'',fd=$('fade'),fds=fd?[fd.style.cssText,fd.className]:null,fl=$('flash'),flc=fl?fl.className:'';
+  const F=X.figs.map(q=>[q,q.x,q.z]);
+  const ov={say,toast,flashScreen,burst,applyEnv,wCam,endCut},st0=window.setTimeout,raf0=window.requestAnimationFrame;
+  const own=k=>Object.prototype.hasOwnProperty.call(B,k)?B[k]:undefined,bo={append:own('append'),prepend:own('prepend'),appendChild:own('appendChild'),insertAdjacentHTML:own('insertAdjacentHTML'),insertAdjacentElement:own('insertAdjacentElement')};
+  const sA=Object.prototype.hasOwnProperty.call(S,'add')?S.add:undefined,sR=Object.prototype.hasOwnProperty.call(S,'remove')?S.remove:undefined;
+  try{
+    // the players stand where they are in their game (the effect's own coordinates)
+    X.figs.forEach(q=>{if(typeof q.gx==='number'){q.x=q.gx;q.z=q.gz}});
+    P=[X.q].concat(X.figs.filter(q=>q!==X.q));LASTSC=X.q;CUT=X.C||null;
+    // the camera as seen from inside the effect's space, so things that face the camera still face you
+    CAM.position.sub(G.position).divideScalar(K);CAM.updateMatrixWorld(true);
+    FXL.forEach((l,i)=>{const f=X.fl[i];if(f){l.position.copy(f.p);l.distance=f.d}});
+    X.hid.forEach(o=>{o.visible=o.userData.wv});
+    S.add=function(...o){const rest=o.filter(x=>x!==G);if(rest.length)G.add(...rest);if(rest.length<o.length)O3.add.call(S,G);return S};
+    S.remove=function(...o){o.forEach(x=>{if(x&&x.parent&&x.parent!==S)x.parent.remove(x);else O3.remove.call(S,x)});return S};
+    B.append=(...n)=>WDOM.append(...n);B.prepend=(...n)=>WDOM.prepend(...n);B.appendChild=n=>WDOM.appendChild(n);B.insertAdjacentHTML=(p,h)=>WDOM.insertAdjacentHTML('beforeend',h);B.insertAdjacentElement=(p,e)=>WDOM.appendChild(e);
+    say=()=>{};toast=()=>{};flashScreen=()=>{};applyEnv=()=>{};burst=id=>{try{spBurst(X.W.c,id)}catch(e){}};
+    wCam=(C,pose)=>{C.wPose=pose};endCut=()=>{X.done=1};
+    window.setTimeout=function(f,ms,...a){if(typeof f!=='function')return st0(f,ms);return st0(()=>{if(WM.X===X&&!X.ended)wmRun(X,()=>f(...a))},ms)};
+    window.requestAnimationFrame=function(f){return raf0(ts=>{if(WM.X===X&&!X.ended)wmRun(X,()=>f(ts))})};
+    fn()}
+  catch(e){if(!X.errn||X.errn<3){X.errn=(X.errn||0)+1;console.warn('park fx',X.id,e&&e.stack?e.stack.split('\n').slice(0,3).join(' | '):e)}}
+  finally{
+    if(!X.C&&CUT&&CUT!==sv.CUT)X.C=CUT;
+    window.setTimeout=st0;window.requestAnimationFrame=raf0;
+    say=ov.say;toast=ov.toast;flashScreen=ov.flashScreen;burst=ov.burst;applyEnv=ov.applyEnv;wCam=ov.wCam;endCut=ov.endCut;
+    for(const k in bo){if(bo[k]===undefined)delete B[k];else B[k]=bo[k]}
+    if(sA===undefined)delete S.add;else S.add=sA;if(sR===undefined)delete S.remove;else S.remove=sR;
+    try{
+      FXL.forEach((l,i)=>{X.fl[i]={p:l.position.clone(),d:l.distance};l.position.multiplyScalar(K).add(G.position);if(l.distance>0)l.distance*=K});
+      F.forEach(([q,x,z])=>{q.x=x;q.z=z});
+      P=sv.P;LASTSC=sv.LASTSC;CUT=sv.CUT;SHK=sv.SHK;INTRO=sv.INTRO;paused=sv.paused;running=sv.running;ending=sv.ending;cy=sv.cy;cp=sv.cp;
+      CAM.position.copy(cp0);CAM.quaternion.copy(cq0);if(CAM.fov!==cf[0]||CAM.near!==cf[1]||CAM.far!==cf[2]){CAM.fov=cf[0];CAM.near=cf[1];CAM.far=cf[2];CAM.updateProjectionMatrix()}CAM.updateMatrixWorld(true);
+      ch.forEach((o,i)=>{o.visible=chv[i]});
+      if(S.fog!==fog)S.fog=fog;if(fog&&fg){fog.color.setHex(fg[0]);fog.near=fg[1];fog.far=fg[2]}if(S.background!==bg)S.background=bg;
+      X.lts.forEach((o,i)=>{o.intensity=lt[i][0];o.color.setHex(lt[i][1]);if(o.groundColor)o.groundColor.setHex(lt[i][2])});
+      if(sky){SKY.visible=sky[0];SKY.material.color.setHex(sky[1]);if(SKY.material.map!==sky[2]){SKY.material.map=sky[2];SKY.material.needsUpdate=true}}
+      if(fm){FM.color.setHex(fm[0]);if(FM.emissive)FM.emissive.setHex(fm[1]);if(FM.map!==fm[2]||FM.emissiveMap!==fm[3]){FM.map=fm[2];FM.emissiveMap=fm[3];FM.needsUpdate=true}FM.emissiveIntensity=fm[4]}
+      if(gr){GM.color.setHex(gr[0]);GRASS.scale.setScalar(gr[1])}
+      vo.forEach((o,i)=>{if(o)o.visible=vv[i]});if(sunp)SUN.position.copy(sunp);R.toneMappingExposure=tme;
+      if(bp){ball.position.copy(bp[0]);ball.scale.copy(bp[1]);ball.rotation.copy(bp[2])}
+      B.className=bc;if(B.style.cssText!==bs)B.style.cssText=bs;bk.forEach(([e,c,st])=>{if(e.className!==c)e.className=c;if(e.style.cssText!==st)e.style.cssText=st});if(cvE&&cvE.style.cssText!==cvs)cvE.style.cssText=cvs;if(fd&&fds){fd.style.cssText=fds[0];fd.className=fds[1]}if(fl)fl.className=flc}
+    catch(e){console.warn('park fx restore',e)}
+    WM.in=0}}
+// big skies, domes and far-away scenery stay hidden (they would swallow the whole park); everything near the court shows
+const WMV=new THREE.Vector3(),WMV2=new THREE.Vector3(),WMQ=new THREE.Quaternion();
+function wmScan(X){const G=X.wg,K=X.K;G.updateMatrixWorld(true);const gx=G.position.x,gz=G.position.z;
+  G.traverse(o=>{if(!(o.isMesh||o.isSprite||o.isLine||o.isPoints))return;const u=o.userData;
+    if(u.wbig===undefined){let r=o.isSprite?.7:0;const ge=o.geometry;if(ge&&!o.isSprite){try{if(!ge.boundingSphere)ge.computeBoundingSphere();r=ge.boundingSphere?ge.boundingSphere.radius:0}catch(e){}}
+      o.getWorldScale(WMV);const s=Math.max(WMV.x,WMV.y,WMV.z)/K,mat=Array.isArray(o.material)?o.material[0]:o.material;
+      u.wbig=o.isPoints?r*s>48:(r*s>26||(!!mat&&mat.side===THREE.BackSide&&r*s>10));
+      // a dome or bubble around the court: seen from outside it's part of the show, but it must not swallow your whole view
+      // and a big upright backdrop (painted sky behind a close-up) would just look like a billboard standing in the park
+      if(!o.isPoints&&!o.isSprite&&ge){try{if(!ge.boundingBox)ge.computeBoundingBox();const z=ge.boundingBox.getSize(WMV);const mn=Math.min(z.x,z.y,z.z),mx=Math.max(z.x,z.y,z.z);u.wvr=mx>0&&mn/mx>.3?r:0;
+        if(mx>0&&mn/mx<.02&&r*s>7){const ax=z.x===mn?0:z.y===mn?1:2;WMV2.set(ax===0?1:0,ax===1?1:0,ax===2?1:0);o.getWorldQuaternion(WMQ);WMV2.applyQuaternion(WMQ);if(Math.abs(WMV2.y)<.5)u.wbig=true}}catch(e){u.wvr=0}}
+      if(o.isPoints&&mat&&!mat.userData.wsz){mat.userData.wsz=1;mat.size*=K}}
+    let hide=u.wbig;if(!hide&&!o.isPoints){const e=o.matrixWorld.elements;hide=Math.hypot((e[12]-gx)/K,e[13]/K*.5,(e[14]-gz)/K-1)>36;
+      if(!hide&&u.wvr&&o.geometry.boundingSphere){o.getWorldScale(WMV2);const rw=u.wvr*Math.max(WMV2.x,WMV2.y,WMV2.z);if(rw>2.5){WMV.copy(o.geometry.boundingSphere.center).applyMatrix4(o.matrixWorld);hide=WMV.distanceTo(CAM.position)<rw*1.02+.3}}}
+    if(hide){X.hid.add(o);u.wv=o.visible;o.visible=false}else if(X.hid.has(o))X.hid.delete(o)});
+  // how much of the effect you can actually see from the park (some happen far away, in space or under the court)
+  let n=0;G.traverseVisible(o=>{if(o.isMesh||o.isSprite)n++});X.shown=n}
+function wmStart(W,q,id){const kind=wmKind(id);if(!kind||WM.X||!PARK||!PARK.on||running||!q)return false;
+  const c=W.c,K=PVK,G=new THREE.Group();G.position.set(c.x,0,c.z-5.1-H.z*K);G.scale.setScalar(K);S.add(G);G.updateMatrixWorld(true);
+  const lts=[];S.traverse(o=>{if(o.isLight&&!FXL.includes(o))lts.push(o)});
+  const X={W,q,id,kind,K,wg:G,lts,figs:Object.values(W.f),fl:[],fx0:FXL.map(l=>({p:l.position.clone(),d:l.distance,dc:l.decay,c:l.color.getHex()})),hid:new Set(),auds:[],t0:performance.now(),done:0,C:null,hf:false};
+  WM.X=X;WVOL=wmVol(c);
+  wmRun(X,()=>{if(kind==='holy')holyFx();else if(kind==='cursed')blackFlash();else{cutscene(id);X.C=CUT;try{fxSound(id)}catch(e){}}});
+  WVOL=1;if(kind==='cut'&&!X.C){wmEnd(X);return false}
+  wmScan(X);return true}
+function wmTick(dt){const X=WM.X;if(!X)return;if(!PARK||!PARK.on||running){wmEnd(X);return}
+  const v=wmVol(X.W.c);WVOL=v;X.auds.forEach(A=>{if(!A.we&&A.wb!=null)try{A.m.gain.value=A.wb*v}catch(e){}});
+  wmRun(X,()=>{if(X.kind==='cut'){if(CUT===X.C&&!X.done)cutTick(dt)}else if(X.kind==='holy'){if(HB)holyTick(dt);if(!HB)X.done=1}else if(X.kind==='cursed'){if(bfT)bfTick(dt);if(!bfT)X.done=1}
+    if(X.C&&X.C.wPose){try{const o=X.C.wPose(X.C.t);X.hf=!!(o&&o[7]>.5)}catch(e){X.hf=false}}});
+  WVOL=1;const lim=((X.C&&X.C.dur)||CUTDUR[X.id]||4)+6;
+  if(X.done||(X.C&&X.C.t>=X.C.dur+.5)||performance.now()-X.t0>lim*1000){wmEnd(X);return}
+  wmScan(X);if(X.hf&&X.shown<4)X.hf=false;if(X.hf){X.figs.forEach(q=>{if(q&&q.g)q.g.visible=false});if(X.W.bm)X.W.bm.visible=false}}
+function wmEnd(X){if(!X||X.ended)return;X.ended=1;WM.X=X;
+  wmRun(X,()=>{try{if(X.C&&X.C.onEnd)X.C.onEnd()}catch(e){}if(X.kind==='holy'&&HB){S.remove(HB.g);HB=null}if(X.kind==='cursed'&&bfT){try{clearTubes(bfT.g)}catch(e){}S.remove(bfT.g);bfT=null}});
+  if(WM.X===X)WM.X=null;
+  X.auds.forEach(A=>{try{if(!A.we)audEnd(A)}catch(e){}});try{if(X.C&&X.C.aud2&&!X.C.aud2.we)audEnd(X.C.aud2)}catch(e){}
+  try{S.remove(X.wg);X.wg.traverse(o=>{try{if(o.geometry)o.geometry.dispose();if(o.material)[].concat(o.material).forEach(m=>m&&m.dispose&&m.dispose())}catch(e){}})}catch(e){}
+  FXL.forEach((l,i)=>{const f=X.fx0[i];if(!f)return;l.position.copy(f.p);l.distance=f.d;l.decay=f.dc;l.intensity=0;l.color.setHex(f.c)});
+  WDOM.textContent=''}
+// the goal effect's sparks / confetti / fire at the park hoop (the same burst everyone gets in the game)
+let SPT=null;
+function spBurst(c,id){const E=FXS[id];if(!E||!PARK||!PARK.g)return;
+  if(!SPT){const n=480,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3).fill(-99),3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*3),3));
+    SPT={o:new THREE.Points(g,new THREE.PointsMaterial({size:.14,vertexColors:true,transparent:true,depthWrite:false,fog:false})),v:new Float32Array(n*3),l:new Float32Array(n),gv:new Float32Array(n),i:0};SPT.o.frustumCulled=false}
+  if(SPT.o.parent!==PARK.g)PARK.g.add(SPT.o);
+  const A=SPT.o.geometry.attributes,X=A.position.array,C=A.color.array,col=new THREE.Color(),n=SPT.l.length,hx=c.x,hz=c.z-5.1;SPT.o.material.size=E.sz;
+  for(let k=0;k<240;k++){const i=SPT.i;SPT.i=(i+1)%n;const a=Math.random()*6.283,r=Math.random()*E.s*.8;X[i*3]=hx;X[i*3+1]=3.05;X[i*3+2]=hz;SPT.v[i*3]=Math.cos(a)*r;SPT.v[i*3+1]=E.up*(.4+Math.random()*.8)*.85;SPT.v[i*3+2]=Math.sin(a)*r;SPT.l[i]=E.life*(.5+Math.random()*.7);SPT.gv[i]=E.g;col.setHex(E.c[(Math.random()*E.c.length)|0]);C[i*3]=col.r;C[i*3+1]=col.g;C[i*3+2]=col.b}
+  A.color.needsUpdate=true;A.position.needsUpdate=true}
+function spTick(dt){if(!SPT)return;const A=SPT.o.geometry.attributes.position,X=A.array,L=SPT.l,V=SPT.v;let any=0;
+  for(let i=0;i<L.length;i++){if(L[i]<=0){if(X[i*3+1]!==-99){X[i*3+1]=-99;any=1}continue}any=1;L[i]-=dt;V[i*3+1]-=SPT.gv[i]*dt;X[i*3]+=V[i*3]*dt;X[i*3+1]+=V[i*3+1]*dt;X[i*3+2]+=V[i*3+2]*dt}if(any)A.needsUpdate=true}
+// a basket in a game I'm watching: their goal effect plays for me too
+function pvGoal(W,q){if(!q||!PARK||!PARK.on||running)return;const id=q.ce;if(!id||id==='none'||!FXS[id])return;
+  spBurst(W.c,id);const kind=wmKind(id);let big=false;if(kind)big=wmStart(W,q,id);
+  if(!big||kind!=='cut'){WVOL=wmVol(W.c);try{fxSound(id)}catch(e){}WVOL=1}}
+// celebration props (sleigh, plasma cannon…) go away when the celebration ends, even outside a match
+function pcfxSweep(){if(typeof CFX==='undefined'||!CFX.length)return;for(const e of CFX.slice()){const q=e.q;if(!q||!q.cel||q.cel!==e.cel||!q.g||!q.g.parent)cfxDrop(e)}}
+// ----- 🧱 a see-through wall around every court with a game on; it glows red as you get close and you can't walk through it -----
+const PWL={};
+function pwBuild(c){const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uT:{value:0},uR:{value:0},uA:{value:0},uP:{value:new THREE.Vector3(0,-99,0)}},
+  vertexShader:'varying vec3 vW;varying float vH;void main(){vH=uv.y;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+  fragmentShader:`uniform float uT,uR,uA;uniform vec3 uP;varying vec3 vW;varying float vH;
+void main(){float s=vW.x+vW.z;
+  float g1=abs(fract(s*1.2+vW.y*.7)-.5),g2=abs(fract(s*1.2-vW.y*.7)-.5);float grid=1.-smoothstep(.012,.06,min(g1,g2));
+  float base=.045+.15*(1.-vH)*(1.-vH);
+  float edge=smoothstep(.9,1.,vH)+smoothstep(.07,0.,vH)*.7;
+  float scan=smoothstep(.05,0.,abs(fract(vH-uT*.22)-.5)-.45);
+  float d=distance(vW.xz,uP.xz)+abs(vW.y-1.)*.35;float spot=uR*exp(-d*d*.3)*(.75+.25*sin(uT*11.));
+  vec3 col=mix(vec3(.55,.88,1.),vec3(1.,.17,.13),uR);
+  float a=uA*((base+grid*(.05+.22*uR)+edge*(.3+.4*uR)+scan*(.05+.1*uR))*(.6+.3*uR)+spot*.5);
+  gl_FragColor=vec4(col*(1.+spot*.7),clamp(a,0.,.9));}`});
+  const g=new THREE.Group(),x0=c.x-5.75,x1=c.x+5.75,z0=c.z-6.05,z1=c.z+4.75,h=3.2,w=x1-x0,d=z1-z0;
+  const pl=(W,x,z,ry)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(W,h,1,1),mat);m.position.set(x,h/2,z);m.rotation.y=ry;m.renderOrder=4;g.add(m)};
+  pl(w,c.x,z0,0);pl(w,c.x,z1,0);pl(d,x0,(z0+z1)/2,Math.PI/2);pl(d,x1,(z0+z1)/2,Math.PI/2);
+  g.visible=false;PARK.g.add(g);return PWL[c.id]={c,g,mat,x0,x1,z0,z1,a:0,r:0}}
+function pwLive(c){const W=PV[c.id];if(!W)return false;if(WM.X&&WM.X.W===W)return true;if(W.end)return false;for(const u in W.f)if(W.f[u].g.visible)return true;return false}
+function pwTick(dt){if(!PARK||!PARK.on||!PARK.me||!PARK.g)return;const me=PARK.me,T=performance.now()/1000;let near=0;
+  PCOURTS.forEach(c=>{const live=pwLive(c);let L=PWL[c.id];if(!L){if(!live)return;L=pwBuild(c)}
+    L.a+=((live?1:0)-L.a)*Math.min(1,dt*4);L.g.visible=L.a>.01;if(!L.g.visible)return;
+    const dx=Math.max(L.x0-me.x,0,me.x-L.x1),dz=Math.max(L.z0-me.z,0,me.z-L.z1),d=Math.hypot(dx,dz),k=live?1-sm(cl((d-.35)/2.6,0,1)):0;
+    L.r+=(k-L.r)*Math.min(1,dt*8);const u=L.mat.uniforms;u.uT.value=T;u.uR.value=L.r;u.uA.value=L.a;u.uP.value.set(me.x,(me.y||0)+1,me.z);if(L.r>.5&&live)near=1});
+  const e=$('pkwall');if(e&&e.classList.contains('on')!==!!near)e.classList.toggle('on',!!near)}
+let PWB=0;
+function pwCollide(){if(!PARK||!PARK.on||!PARK.me)return;const me=PARK.me,Rr=.42;
+  for(const id in PWL){const L=PWL[id];if(L.a<.4||!pwLive(L.c))continue;
+    if(me.x>L.x0-Rr&&me.x<L.x1+Rr&&me.z>L.z0-Rr&&me.z<L.z1+Rr){const a=me.x-(L.x0-Rr),b=(L.x1+Rr)-me.x,f=me.z-(L.z0-Rr),k=(L.z1+Rr)-me.z,m=Math.min(a,b,f,k);
+      if(m===a)me.x=L.x0-Rr;else if(m===b)me.x=L.x1+Rr;else if(m===f)me.z=L.z0-Rr;else me.z=L.z1+Rr;
+      if(me.g){me.g.position.x=me.x;me.g.position.z=me.z}L.r=Math.max(L.r,.9);
+      const now=performance.now();if(now-PWB>520){PWB=now;try{const A=mkAud();if(A){aTone(A,110,0,.16,'square',.035,70);aNoise(A,0,.12,.05,900,300,'lowpass')}}catch(e){}}}}}
+document.getElementById('parkui').insertAdjacentHTML('beforeend','<div id="pkwall">🚫 GAME IN PROGRESS · watch from outside the wall</div>');
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
+#pkwall{position:absolute;left:50%;top:64px;transform:translate(-50%,-6px);font:800 14px 'Oswald',system-ui,sans-serif;letter-spacing:.06em;color:#fff;background:linear-gradient(90deg,#7a0c0ccc,#c41a1acc,#7a0c0ccc);border:1px solid #ff6a6a;border-radius:999px;padding:7px 16px;white-space:nowrap;opacity:0;transition:opacity .25s,transform .25s;box-shadow:0 0 18px #ff2a2a66;pointer-events:none}
+#pkwall.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:560px){#pkwall{font-size:12px;top:96px}}`}));
+// ----- hooks -----
+// the automatic graphics tuning also runs in the park: it must not bring the match's trees, city and stands back into the park
+{const _ae=applyEnv;applyEnv=function(){const r=_ae.apply(this,arguments);try{if(PARK&&PARK.on&&PARK.hid)PARK.hid.forEach(o=>{if(o!==PARK.g)o.visible=false})}catch(e){}return r}}
+{const _pt=pvTick;pvTick=function(dt){if(PARK&&PARK.on&&!running)t+=dt;_pt.apply(this,arguments);
+  try{wmTick(dt)}catch(e){console.warn('park fx',e)}try{pwTick(dt)}catch(e){console.warn('park walls',e)}try{spTick(dt)}catch(e){}try{pcfxSweep()}catch(e){}}}
+{const _pc=pvClose;pvClose=function(id){const W=PV[id];if(W&&WM.X&&WM.X.W===W)wmEnd(WM.X);return _pc.apply(this,arguments)}}
+{const _ct=pCircleTick;pCircleTick=function(dt){try{pwCollide()}catch(e){}return _ct.apply(this,arguments)}}
+{const _pk=parkClose;parkClose=function(){try{if(WM.X)wmEnd(WM.X)}catch(e){}const r=_pk.apply(this,arguments);
+  try{for(const id in PWL){PWL[id].a=0;PWL[id].r=0;PWL[id].g.visible=false}const e=$('pkwall');if(e)e.classList.remove('on');if(SPT){SPT.l.fill(0);const X=SPT.o.geometry.attributes.position;X.array.fill(-99);X.needsUpdate=true}pcfxSweep()}catch(e){}return r}}
 ;
 
 // avoid list travels with your queue entry so the other side dodges you too

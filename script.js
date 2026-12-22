@@ -12,7 +12,7 @@ const H={x:0,z:-6.2},RIM=3.05,R3=6.75,WIN=11,DUR=.5,SR=1.75;
 let R,S,CAM,P=[],ball,keys={},cy=0,cp=.25,running=false,paused=false,last=0,loose=null,flight=null,score=[0,0],t=0,ready=false,raf=0,togSpr=false,lastUnlock=0,mt;
 let NET=null,JN=null,pairing=false,OPP='BOT';
 let ISMOD=false,PCUR='menu',PRAW={},LASTSC=null,LASTNET=false,PQ=0,FXL=[],PRES={},NAMES={},INTRO=0,curInv=null,lastLog='',FACE=null,FLOORM=null,FT=null,chk=null,SHK=0,CUT=null,BF=null,BANIM=null,CR=null,GRASS=null,TREES=null,CITY=null,SEA=null,ARENA=null,bfT=null;
-const VER=2026122209;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
+const VER=2026122210;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
 let GT=0,ending=false;const ADM={frzUntil:0,fly:false,acc:-1,first:0,dis:{shots:0,jump:0,steals:0,blocks:0,dribble:0}};// admin effects on the local player
 
 // ===== UI added by this script (settings, Esc menu, queue list) =====
@@ -1108,7 +1108,7 @@ const HEX=/^#[0-9a-f]{6}$/i,HAIRN=['Bald','Short','Afro','Dreads','Buzz','Long',
 const avDefault=()=>({skin:'#c68642',hair:1,hc:'#1a1208',jersey:'',short:'#1b1b1f',shoe:'#ffffff',num:'23',acc:0,ac:'#ff4f9a'});
 function avParse(s){let o=null;try{o=typeof s==='string'?JSON.parse(s):s}catch(e){}const d=avDefault();if(!o||typeof o!=='object')return d;
   for(const k of['skin','hc','short','shoe'])if(HEX.test(o[k]))d[k]=o[k];if(HEX.test(o.jersey))d.jersey=o.jersey;d.hair=cl(+o.hair>=0?+o.hair|0:1,0,HAIRN.length-1);d.acc=cl(+o.acc>=0?+o.acc|0:0,0,7);if(HEX.test(o.ac))d.ac=o.ac;d.num=String(o.num==null?'23':o.num).replace(/[^0-9]/g,'').slice(0,2)||'0';return d}
-const myAv=()=>{const a=avParse(ECO.av||{});a.st=santaOn()?1:0;return a},avStr=()=>JSON.stringify(myAv());
+const myAv=()=>{const a=avParse(ECO.av||{});a.st=santaOn()?1:elfOn()?2:0;return a},avStr=()=>JSON.stringify(myAv());
 function applyAv(q,av){const m=q.mat;m.skin.color.set(av.skin);m.shirt.color.set(av.jersey||q.col);m.shorts.color.set(av.short);m.shoe.color.set(av.shoe);m.hair.color.set(av.hc);
   const h=q.hairG;while(h.children.length){const c=h.children[0];h.remove(c);if(c.geometry)c.geometry.dispose()}
   const add=(geo,x,y,z)=>{const o=new THREE.Mesh(geo,m.hair);o.position.set(x,y,z);o.castShadow=true;h.add(o);return o},st=av.hair;
@@ -3060,7 +3060,7 @@ async function giftOp(c,w){const all=(w[0]||'').toLowerCase()==='all',gid=Date.n
   else if(c==='frost'){const a=Math.floor(+w[1]);if(!isFinite(a)||!a)throw new Error('Usage: /frost <user|all> <n>   (negative takes Frost away)');label=(a>0?'gave ':'took ')+Math.abs(a)+' Frost';live={i:gid,fr:a}}
   else if(c==='resetwheel'){label='reset the daily wheel';live={i:gid,wr:1}}
   else{const a=Math.floor(+w[1]);if(!isFinite(a)||!a)throw new Error('Usage: /addcoins <user|all> <n>');label='added '+a+' coins';live={i:gid,a}}
-  if(!w[0])throw new Error('Usage: /'+c+' <user|all|#id> ...');const pay={m:JSON.stringify(live),t:TS()};
+  if(!w[0])throw new Error('Usage: /'+c+' <user|all|#id> ...');if(UNX)UNX.g=live.i;const pay={m:JSON.stringify(live),t:TS()};
   if(all){await withTO(rtdb.ref('giftall').push(pay),10000,'Sending');return conLog(label+' for everyone (online players get it now, everyone else when they next log in)')}
   const n=w[0],t=await findUid(n);if(t===uid){recvGift(live);return conLog(label+' for you')}
   await withTO(rtdb.ref('gifts/'+t).push(pay),10000,'Sending');return conLog(label+' for '+n+' (instant if they are online, otherwise the moment they log in)')}
@@ -3264,7 +3264,7 @@ function defItem(c){for(const id in CATS[c])if(!CATS[c][id][1]&&!(META[id]&&(MET
 const _giftOp1=giftOp;
 giftOp=async function(c,w){if(c!=='take')return _giftOp1(c,w);const id=(w[1]||'').toLowerCase();if(!w[0]||!id)throw new Error('Usage: /take <user|all|#id> <item id|all>');if(id!=='all'&&!ITEM(id))throw new Error('Unknown item. /items lists the ids');
   const live={i:Date.now().toString(36)+Math.random().toString(36).slice(2,6),rm:id==='all'?'*':id},pay={m:JSON.stringify(live),t:TS()},lab=id==='all'?'took every cosmetic':'took '+nameOf(id);
-  if(w[0].toLowerCase()==='all'){await withTO(rtdb.ref('giftall').push(pay),10000,'Sending');return conLog(lab+' from everyone')}
+  if(UNX)UNX.g=live.i;if(w[0].toLowerCase()==='all'){await withTO(rtdb.ref('giftall').push(pay),10000,'Sending');return conLog(lab+' from everyone')}
   const t=await findUid(w[0]);if(t===uid){recvGift(live);return conLog(lab+' from you')}await withTO(rtdb.ref('gifts/'+t).push(pay),10000,'Sending');return conLog(lab+' from '+w[0]+' (instant if online, otherwise when they log in)')};
 // ---------- 👥 Players panel: a centred panel instead of a drawer on the side ----------
 $('side').classList.add('closed');$('side').addEventListener('click',e=>{if(e.target.id==='side')$('side').classList.add('closed')});
@@ -3465,9 +3465,9 @@ function cmdLogPush(line,ok,err){if(!rtdb||!uid||!prof)return;const c=String(lin
 const _runCmd2=runCmd;
 runCmd=async function(line){const w=String(line||'').trim().replace(/^\//,'').split(/\s+/),c=(w[0]||'').toLowerCase();
   if(c==='commandlog'){if(!isOwner())throw new Error('Only the owner can view the command log');const n=Math.min(500,Math.max(1,+w[1]||60));
-    const s=await withTO(rtdb.ref('cmdlog').limitToLast(n).once('value'),10000,'Loading the command log'),v=s.val()||{},L=Object.keys(v).map(k=>v[k]).sort((a,b)=>a.t-b.t);
+    const s=await withTO(rtdb.ref('cmdlog').limitToLast(n).once('value'),10000,'Loading the command log'),v=s.val()||{},L=Object.keys(v).map(k=>v[k]).filter(x=>!/^\/undid /.test(x.c)).sort((a,b)=>a.t-b.t);
     if(!L.length)return conLog('Command log is empty');conLog('── Command log (last '+L.length+') ──');
-    L.forEach(x=>{const d=new Date(x.t);conLog(d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+'  #'+(x.i||'?')+' '+x.n+'  '+x.c+(x.ok?'':'  ✗ '+(x.e||'failed')),!x.ok)});return true}
+    L.forEach(x=>{const d=new Date(x.t);conLog(d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+'  #'+(x.i||'?')+' '+x.n+'  '+uClean(x.c)+(x.ok?'':'  ✗ '+(x.e||'failed')),!x.ok)});return true}
   try{const r=await _runCmd2(line);cmdLogPush(line,true);if(/^(admin|unadmin|mod|unmod)$/.test(c)&&w[1])roleSync(c,w[1]);return r}catch(e){cmdLogPush(line,false,e&&e.message);throw e}};
 // ---------- Players panel: staff first, with role tags ----------
 {const _rs=renderSide;renderSide=function(){_rs();const box=$('sidel');if(!box)return;const rows=[...box.children];
@@ -3512,7 +3512,7 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 
 // ===== TEST SERVER: same game loaded from the "test" branch, invite-only, with bug reporting =====
 var TESTB=window.HOOPS_BRANCH==='test';
-const HOOPS_BUILD='2026-12-22i';
+const HOOPS_BUILD='2026-12-22j';
 let ISTESTER=false,TFPS=0;
 function goBuild(b){try{if(b==='test')localStorage.setItem('hoops.build','test');else localStorage.removeItem('hoops.build')}catch(e){}toast(b==='test'?'Opening the test server…':'Going back to the live game…');setTimeout(()=>location.reload(),400)}
 // ---------- menu button (owner + invited testers) ----------
@@ -11479,11 +11479,12 @@ function tsPanel(A){const T=[['Temp ban (1 day)','tempban']];if(tsAdm()){for(let
 // ----- owner controls under the tree -----
 function tsOwnerHTML(){const L=Object.keys(TSTAFF).filter(tsOf),B=Object.keys(TBANS).filter(u=>TBANS[u]&&nowS()-TBANS[u].t<TDAY);
   return'<div class="xoc"><h4>⏳ Staff for a day <small>they can’t ban or change stats · admins get one 1-day temp ban</small></h4><div class="xow"><input id="tswho" placeholder="Player name or #number"><button id="tsa">Admin for 1 day</button><button id="tsm">Mod for 1 day</button></div><div class="xol" data-l="t">'+
-    (L.map(u=>{const v=TSTAFF[u];return'<div class="xor"><b>'+(v.k==='admin'?'👑':'🛡️')+'</b><span>'+esc(tsName(u))+'<small>'+tsLeft(v.t)+' left'+(v.k==='admin'?(v.u?' · temp banned '+esc((TBANS[v.u]&&TBANS[v.u].n)||nmOf(v.u)||'someone'):' · temp ban not used'):'')+'</small></span><button class="ghost tse" data-u="'+u+'">End now</button></div>'}).join('')+
+    (L.map(u=>{const v=TSTAFF[u];return'<div class="xor"><b>'+(v.k==='admin'?'👑':'🛡️')+'</b><span>'+esc(tsName(u))+'<small>'+tsLeft(v.t)+' left'+(v.k==='admin'?(v.u?' · temp banned '+esc((TBANS[v.u]&&TBANS[v.u].n)||nmOf(v.u)||'someone'):' · temp ban not used'):'')+'</small></span><button class="ghost tsu" data-u="'+u+'">↩️ Undo</button><button class="ghost tse" data-u="'+u+'">End now</button></div>'}).join('')+
+     Object.keys(TSTAFF).filter(u=>TSTAFF[u]&&!tsOf(u)).slice(-12).map(u=>'<div class="xor"><b>⌛</b><span>'+esc(tsName(u))+'<small>'+(TSTAFF[u].k==='admin'?'admin':'mod')+' day is over</small></span><button class="ghost tsu" data-u="'+u+'">↩️ Undo</button><button class="ghost tse" data-u="'+u+'" data-q="1">✕</button></div>').join('')+
      B.map(u=>'<div class="xor"><b>🚫</b><span>'+esc(TBANS[u].n||nmOf(u)||'Player')+'<small>banned for '+tsLeft(TBANS[u].t)+' more · by '+esc(TBANS[u].bn||'staff')+'</small></span><button class="ghost tsl" data-u="'+u+'">Let back in</button></div>').join('')||'<p class="xoe">Nobody right now.</p>')+'</div></div>'}
 function tsOwnerBind(o,st){const bad=e=>st(e.message||e.code),go=k=>async()=>{const n=o.querySelector('#tswho').value.trim();if(!n)return st('Type a player name first');st('Saving…');try{await runCmd('/temp'+k+' '+n);setTimeout(()=>{const e=$('xost');if(e)e.textContent=lastLog},300)}catch(e){bad(e)}};
   o.querySelector('#tsa').onclick=go('admin');o.querySelector('#tsm').onclick=go('mod');
-  o.querySelectorAll('.tse').forEach(b=>b.onclick=()=>rtdb.ref('tstaff/'+b.dataset.u).remove().catch(bad));o.querySelectorAll('.tsl').forEach(b=>b.onclick=()=>rtdb.ref('tban/'+b.dataset.u).remove().catch(bad))}
+  o.querySelectorAll('.tse').forEach(b=>b.onclick=()=>rtdb.ref('tstaff/'+b.dataset.u).remove().then(()=>{if(!b.dataset.q)uOffer(b.dataset.u)}).catch(bad));o.querySelectorAll('.tsu').forEach(b=>b.onclick=()=>uOpen(b.dataset.u));o.querySelectorAll('.tsl').forEach(b=>b.onclick=()=>rtdb.ref('tban/'+b.dataset.u).remove().catch(bad))}
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
 .rtag.r-tadmin{color:#ffb37a;background:#ff9a5a1c;border:1px dashed #ff9a5a88}.rtag.r-tmod{color:#9adcff;background:#7ad0ff1a;border:1px dashed #7ad0ff77}
 #menu #tschip{grid-column:1/-1;justify-self:center;align-self:center;width:max-content;max-width:100%;margin:2px auto 0;text-align:center;line-height:1.3;padding:4px 12px;border-radius:999px;font:700 12px system-ui,sans-serif;color:#ffd9b8;background:#ff9a5a1f;border:1px dashed #ff9a5a88}
@@ -11498,28 +11499,31 @@ let SANTA;const SNAME='Santa54';// 1 on, 0 off, undefined = nobody ever used it 
 function santaOn(){return isOwner()&&(SANTA===1||(SANTA===undefined&&ECO.santa===1))}
 const snNames=()=>SANTA===1||santaOn();
 ECO_F.push('santa');
-{const _ap=avParse;avParse=function(s){const d=_ap(s);let o=null;try{o=typeof s==='string'?JSON.parse(s):s}catch(e){}d.st=o&&o.st===1?1:0;return d}}
+{const _ap=avParse;avParse=function(s){const d=_ap(s);let o=null;try{o=typeof s==='string'?JSON.parse(s):s}catch(e){}d.st=o&&(o.st===1||o.st===2)?o.st:0;return d}}
 // what the normal avatar turns into: red suit, white hair, same skin and always the shades
 const snAv=a=>Object.assign({},a,{jersey:'#c0121f',short:'#b8101c',shoe:'#16110f',hair:1,hc:'#f5f3ee',acc:4,ac:a.acc===4?a.ac:'#0b0b10',num:'',pat:0,wb:0,sl:0,ch:0,fp:0,gl:''});
-let SNG=null,SNM=null;
-function snGeo(){if(SNG)return SNG;const E3=new THREE.Euler(),Q3=new THREE.Quaternion(),
+let SNG=null,SNM=null,SNKT=null;
+function snKit(){if(SNKT)return SNKT;const E3=new THREE.Euler(),Q3=new THREE.Quaternion(),
   // glue several shapes into one mesh; fluff = push the surface in and out a little so it reads as fur
   J=(L)=>{const p=[],n=[],u=[],ix=[];L.forEach(([g,x,y,z,rx,ry,rz,fl])=>{const m=new THREE.Matrix4().compose(V3(x||0,y||0,z||0),Q3.setFromEuler(E3.set(rx||0,ry||0,rz||0)).clone(),V3(1,1,1));
       if(fl){const a=g.attributes.position,b=g.attributes.normal;for(let i=0;i<a.count;i++){const X=a.getX(i),Y=a.getY(i),Z=a.getZ(i),h=(Math.sin(X*71+Y*37)*Math.sin(Y*83-Z*41)*Math.sin(Z*67+X*29)+.5*Math.sin(X*143+1)*Math.sin(Y*157)*Math.sin(Z*131+2))*fl;a.setXYZ(i,X+b.getX(i)*h,Y+b.getY(i)*h,Z+b.getZ(i)*h)}g.computeVertexNormals()}
       g=g.clone();g.applyMatrix4(m);const o=p.length/3;p.push(...g.attributes.position.array);n.push(...g.attributes.normal.array);if(g.attributes.uv)u.push(...g.attributes.uv.array);else for(let i=0;i<g.attributes.position.count;i++)u.push(0,0);const id=g.index?g.index.array:Array.from({length:g.attributes.position.count},(_,i)=>i);for(const i of id)ix.push(i+o)});
     const r=new THREE.BufferGeometry();r.setAttribute('position',new THREE.Float32BufferAttribute(p,3));r.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));r.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));r.setIndex(ix);return r},
   sq=(w,h,d,e,a,b)=>{const g=new THREE.SphereGeometry(1,a||30,b||20),p=g.attributes.position,k=v=>Math.sign(v)*Math.pow(Math.abs(v),e);for(let i=0;i<p.count;i++)p.setXYZ(i,k(p.getX(i))*w/2,k(p.getY(i))*h/2,k(p.getZ(i))*d/2);g.computeVertexNormals();return g},ball=(r,a,b)=>new THREE.SphereGeometry(r,a||14,b||10),
-  // hat: a cone that bends over to one side, with folds where it bends
-  hat=()=>{const c=new THREE.CatmullRomCurve3([V3(0,.10,-.005),V3(0,.23,-.015),V3(.015,.35,-.035),V3(.085,.435,-.06),V3(.18,.43,-.085),V3(.245,.345,-.10),V3(.268,.25,-.105)]),R=[.190,.186,.155,.112,.078,.054,.036],N=40,M=26,p=[],u=[],ix=[];
-    for(let i=0;i<=N;i++){const t=i/N,k=t*6,j=Math.min(5,k|0),f=k-j,r=R[j]+(R[j+1]-R[j])*f,P0=c.getPoint(t),T=c.getTangent(t).normalize(),X=V3(0,0,1).cross(T).normalize(),Y=T.clone().cross(X);const fo=1+.05*Math.sin(t*46)*Math.exp(-Math.pow((t-.55)/.18,2));
+  // a tube that follows a line and gets thinner (hats, curly shoes)
+  tube=(pts,R,N,M,fold)=>{const c=new THREE.CatmullRomCurve3(pts.map(q=>V3(q[0],q[1],q[2]))),p=[],u=[],ix=[],K=R.length-1;
+    for(let i=0;i<=N;i++){const t=i/N,k=t*K,j=Math.min(K-1,k|0),f=k-j,r=R[j]+(R[j+1]-R[j])*f,P0=c.getPoint(t),T=c.getTangent(t).normalize(),X=V3(0,0,1).cross(T).normalize(),Y=T.clone().cross(X);const fo=1+(fold||0)*Math.sin(t*46)*Math.exp(-Math.pow((t-.55)/.18,2));
       for(let q=0;q<=M;q++){const a=q/M*6.28318,co=Math.cos(a)*r*fo,si=Math.sin(a)*r*fo*(1+.03*Math.sin(a*3+t*9));p.push(P0.x+X.x*co+Y.x*si,P0.y+X.y*co+Y.y*si,P0.z+X.z*co+Y.z*si);u.push(q/M,t)}}
-    for(let i=0;i<N;i++)for(let q=0;q<M;q++){const a=i*(M+1)+q,b=a+M+1;ix.push(a,a+1,b,b,a+1,b+1)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setIndex(ix);g.computeVertexNormals();return g},
+    for(let i=0;i<N;i++)for(let q=0;q<M;q++){const a=i*(M+1)+q,b=a+M+1;ix.push(a,a+1,b,b,a+1,b+1)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setIndex(ix);g.computeVertexNormals();return g};
+  return SNKT={J,sq,ball,tube}}
+function snGeo(){if(SNG)return SNG;const{J,sq,ball,tube}=snKit(),up=.020,
+  hat=()=>tube([[0,.10+up,-.005],[0,.23+up,-.015],[.015,.35+up,-.035],[.085,.435+up,-.06],[.18,.43+up,-.085],[.245,.345+up,-.10],[.268,.25+up,-.105]],[.190,.186,.155,.112,.078,.054,.036],40,26,.05),
   // beard: rows of curls that get smaller towards the point
-  beard=()=>{const L=[[sq(.355,.20,.17,.62),0,-.115,.105,0,0,0,.008],[sq(.27,.19,.15,.7),0,-.215,.125,0,0,0,.008],[sq(.15,.14,.12,.8),0,-.305,.135,0,0,0,.006],[sq(.425,.27,.15,.6),0,-.045,-.145,0,0,0,.009],[sq(.40,.10,.13,.7),0,-.165,-.150,0,0,0,.010],[sq(.07,.22,.24,.6),.190,-.02,-.055,0,0,0,.007],[sq(.07,.22,.24,.6),-.190,-.02,-.055,0,0,0,.007]];let s=3;const r=()=>(s=(s*9301+49297)%233280)/233280;
-    for(let row=0;row<6;row++){const y=-.085-row*.045,w=.185-row*.024,n=Math.max(3,8-row);for(let i=0;i<n;i++){const f=n>1?i/(n-1)*2-1:0,a=f*1.15,x=Math.sin(a)*w,z=.085+Math.cos(a)*(.115-row*.008);L.push([ball(.036+r()*.012,10,8),x,y+(r()-.5)*.02,z,r(),r(),r(),.004])}}
-    [-1,1].forEach(k=>{L.push([sq(.075,.19,.16,.6),k*.185,-.045,.045,0,0,0,.006],[ball(.040,10,8),k*.187,.005,.09,0,0,0,.004],[ball(.043,10,8),k*.184,-.06,.105,0,0,0,.004],
+  beard=()=>{const L=[[sq(.335,.165,.145,.62),0,-.150,.105,0,0,0,.007],[sq(.245,.16,.135,.7),0,-.228,.120,0,0,0,.007],[sq(.135,.12,.11,.8),0,-.302,.128,0,0,0,.005],[sq(.420,.30,.15,.6),0,-.03,-.145,0,0,0,.009],[sq(.40,.10,.13,.7),0,-.165,-.150,0,0,0,.010],[sq(.06,.24,.19,.6),.190,-.02,-.080,0,0,0,.006],[sq(.06,.24,.19,.6),-.190,-.02,-.080,0,0,0,.006]];let s=3;const r=()=>(s=(s*9301+49297)%233280)/233280;
+    for(let row=0;row<5;row++){const y=-.126-row*.044,w=.172-row*.026,n=Math.max(3,7-row);for(let i=0;i<n;i++){const f=n>1?i/(n-1)*2-1:0,a=f*1.15;if(!row&&Math.abs(f)<.4)continue;const x=Math.sin(a)*w,z=.082+Math.cos(a)*(.108-row*.008);L.push([ball(.031+r()*.010,10,8),x,y+(r()-.5)*.02,z,r(),r(),r(),.004])}}
+    [-1,1].forEach(k=>{L.push([sq(.058,.19,.13,.6),k*.186,-.070,.024,0,0,0,.005],[ball(.032,10,8),k*.182,-.105,.080,0,0,0,.004],
       // moustache: two swept curls each side
-      [sq(.105,.052,.055,.85),k*.050,-.050,.205,0,k*.35,-k*.30,.004],[sq(.075,.042,.045,.85),k*.112,-.073,.178,0,k*.85,k*.18,.003],[ball(.021,10,8),k*.150,-.058,.150,0,0,0,0])});return J(L)};
+      [sq(.088,.040,.045,.85),k*.041,-.060,.200,0,k*.35,-k*.24,.003],[sq(.062,.032,.036,.85),k*.092,-.076,.182,0,k*.75,k*.16,.002],[ball(.016,10,8),k*.123,-.064,.164,0,0,0,0])});return J(L)};
   const L2=[-1,1];
   return SNG={
     // torso: coat with a round belly, belt, buckle, fur down the front and round the collar
@@ -11533,18 +11537,18 @@ function snGeo(){if(SNG)return SNG;const E3=new THREE.Euler(),Q3=new THREE.Quate
     // legs: red trousers into tall black boots with fur on top
     lR:J([[sq(.325,.52,.335,.5),0,-.215,0]]),kR:J([[sq(.285,.30,.295,.55),0,-.085,0]]),kK:J([[sq(.285,.33,.300,.5),0,-.300,0]]),kW:J([[sq(.315,.095,.330,.6),0,-.165,0,0,0,0,.009]]),fK:J([[sq(.290,.15,.41,.5),0,-.015,.065]]),
     // head
-    H:hat(),HW:J([[sq(.465,.125,.445,.62),0,.120,0,0,0,0,.012],[ball(.066,16,12),.272,.205,-.105,0,0,0,.010]]),B:beard()}}
+    H:hat(),HW:J([[sq(.452,.105,.430,.62),0,.120+up,0,0,0,0,.010],[ball(.066,16,12),.272,.205+up,-.105,0,0,0,.010]]),B:beard(),S:J([[tube([[-.046,-.094,.183],[-.026,-.108,.192],[0,-.113,.195],[.026,-.108,.192],[.046,-.094,.183]],[.0045,.0085,.0095,.0085,.0045],16,8)]])}}
 function snMats(){if(SNM)return SNM;const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d');g.fillStyle='#808080';g.fillRect(0,0,128,128);for(let i=0;i<5200;i++){const v=(80+Math.random()*110)|0;g.fillStyle='rgba('+v+','+v+','+v+',.55)';const a=Math.random()*3.14,x=Math.random()*128,y=Math.random()*128;g.save();g.translate(x,y);g.rotate(a);g.fillRect(-2.5,-.5,5,1);g.restore()}
   const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(7,7);const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:new THREE.Color(c).convertSRGBToLinear()},o));
-  return SNM={R:M('#c0121f',{roughness:.86,bumpMap:t,bumpScale:.006}),W:M('#f7f5f0',{roughness:1,bumpMap:t,bumpScale:.012,emissive:0x1a1a1e}),K:M('#17120f',{roughness:.38,metalness:.05}),G:M("#ffc63a",{roughness:.3,metalness:.5,emissive:0x5a3c00}),B:M('#f4f2ec',{roughness:1,bumpMap:t,bumpScale:.014,emissive:0x16161a})}}
-function snBody(q){if(!q||!q.torso||q._sn)return;const G=snGeo(),M=snMats(),L=q._sn=[],add=(par,g,m)=>{const o=new THREE.Mesh(g,m);o.castShadow=true;par.add(o);L.push(o)};
+  return SNM={R:M('#c0121f',{roughness:.86,bumpMap:t,bumpScale:.006}),W:M('#f7f5f0',{roughness:1,bumpMap:t,bumpScale:.012,emissive:0x1a1a1e}),K:M('#17120f',{roughness:.38,metalness:.05}),G:M("#ffc63a",{roughness:.3,metalness:.5,emissive:0x5a3c00}),S:M('#8e3038',{roughness:.6}),B:M('#f4f2ec',{roughness:1,bumpMap:t,bumpScale:.014,emissive:0x16161a})}}
+function snBody(q,k){if(!q||!q.torso)return;if(q._sn){if(q._snk===k)return;snStrip(q)}q._snk=k;const L=q._sn=[],sh=q.torso.children[0]?q.torso.children[0].castShadow:true,add=(par,g,m)=>{const o=new THREE.Mesh(g,m);o.castShadow=sh;par.add(o);L.push(o)};if(k===2)return elfBody(q,add);if(q.face)q.face.visible=false;const G=snGeo(),M=snMats();
   add(q.torso,G.tR,M.R);add(q.torso,G.tW,M.W);add(q.torso,G.tK,M.K);add(q.torso,G.tG,M.G);add(q.hips,G.hR,M.R);add(q.hips,G.hW,M.W);
   q.arms.forEach(a=>{add(a.sh,G.aR,M.R);add(a.el,G.eR,M.R);add(a.el,G.eW,M.W);add(a.el,G.eK,M.K)});q.legs.forEach(l=>{add(l.hp,G.lR,M.R);add(l.kn,G.kR,M.R);add(l.kn,G.kK,M.K);add(l.kn,G.kW,M.W);add(l.ft,G.fK,M.K)})}
-function snHead(q){const G=snGeo(),M=snMats();[[G.H,M.R],[G.HW,M.W],[G.B,M.B]].forEach(([g,m])=>{const o=new THREE.Mesh(g.clone(),m);o.castShadow=true;q.hairG.add(o)})}
-function snStrip(q){(q._sn||[]).forEach(o=>o.parent&&o.parent.remove(o));q._sn=null}
-{const _aa=applyAv;applyAv=function(q,av){const on=!!(av&&av.st===1&&SANTA!==0);_aa(q,on?snAv(av):av);if(!q)return;
-    try{if(on){q.av=av;snBody(q);snHead(q)}else if(q._sn)snStrip(q);if(q._crown){q._crown.visible=!on;if(!on&&q._crown.parent!==q.hairG)q.hairG.add(q._crown)}}catch(e){console.warn('santa',e)}}}
-{const _g=grActor;grActor=function(src,C){const a=_g.apply(this,arguments);try{if(src&&src._sn){snBody(a);a.numC.clearRect(0,0,128,128);a.numT.needsUpdate=true}}catch(e){}return a}}
+function snHead(q,k){if(k===2)return elfHead(q);const G=snGeo(),M=snMats();[[G.H,M.R],[G.HW,M.W],[G.B,M.B],[G.S,M.S]].forEach(([g,m])=>{const o=new THREE.Mesh(g.clone(),m);o.castShadow=true;q.hairG.add(o)})}
+function snStrip(q){(q._sn||[]).forEach(o=>o.parent&&o.parent.remove(o));q._sn=null;if(q.face)q.face.visible=true}
+{const _aa=applyAv;applyAv=function(q,av){const on=av?(av.st===2?2:av.st===1&&SANTA!==0?1:0):0;_aa(q,on===2?elfAv(av):on?snAv(av):av);if(!q)return;
+    try{if(on){q.av=av;snBody(q,on);snHead(q,on)}else if(q._sn)snStrip(q);if(q._crown){q._crown.visible=!on;if(!on&&q._crown.parent!==q.hairG)q.hairG.add(q._crown)}}catch(e){console.warn('santa',e)}}}
+{const _g=grActor;grActor=function(src,C){const a=_g.apply(this,arguments);try{if(src&&src._sn){snBody(a,src._snk);a.numC.clearRect(0,0,128,128);a.numT.needsUpdate=true}}catch(e){}return a}}
 // ----- the name: red and white peppermint stripes -----
 function snStripes(g,w,h){const c=document.createElement('canvas');c.width=c.height=44;const x=c.getContext('2d');x.fillStyle='#ffffff';x.fillRect(0,0,44,44);x.fillStyle='#e3112a';x.beginPath();x.moveTo(0,22);x.lineTo(22,0);x.lineTo(44,0);x.lineTo(0,44);x.closePath();x.fill();x.beginPath();x.moveTo(44,22);x.lineTo(44,44);x.lineTo(22,44);x.closePath();x.fill();return g.createPattern(c,'repeat')}
 function santaLabel(){const cv=document.createElement('canvas');cv.width=512;cv.height=248;const g=cv.getContext('2d');g.textAlign='center';g.textBaseline='middle';
@@ -11581,8 +11585,8 @@ async function santaSet(on){if(!isOwner())return;santaSync(on?1:0);ecoSave(2);re
     '<path d="M36 74 Q60 66 84 74 Q92 104 88 138 L32 138 Q28 104 36 74Z" fill="'+R+'"/><path d="M36 74 Q30 104 32 138 L42 138 Q36 104 44 73Z" fill="'+D+'" opacity=".45"/>'+fur(54,74,12,8)+'<rect x="55" y="76" width="10" height="58" rx="5" fill="'+W+'"/>'+fur(30,132,60,9)+
     '<rect x="30" y="112" width="60" height="10" rx="3" fill="'+K+'"/><rect x="51" y="109" width="18" height="16" rx="3" fill="none" stroke="#ffc63a" stroke-width="3"/>'+
     // beard and hat
-    '<path d="M36 48 Q32 78 48 90 Q60 100 72 90 Q88 78 84 48 Q78 62 60 60 Q42 62 36 48Z" fill="'+W+'"/>'+[[40,70],[46,80],[54,88],[66,88],[74,80],[80,70],[60,92]].map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="6.5" fill="'+W+'"/>').join('')+'<path d="M52 68 Q60 74 68 68" stroke="#c9626a" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M60 60 Q50 57 42 65 Q52 69 60 63 Q68 69 78 65 Q70 57 60 60Z" fill="#fff" stroke="#dcd8cf" stroke-width=".8"/>'+
-    '<path d="M35 36 Q40 4 66 2 Q92 2 97 30 Q88 20 79 22 L85 36Z" fill="'+R+'"/><path d="M66 2 Q92 2 97 30 Q88 20 79 22 Q80 8 66 2Z" fill="'+D+'" opacity=".5"/>'+fur(32,30,56,10)+'<circle cx="97" cy="33" r="8" fill="'+W+'"/>'+
+    '<path d="M37 54 Q35 78 49 89 Q60 97 71 89 Q85 78 83 54 Q79 67 60 67 Q41 67 37 54Z" fill="'+W+'"/>'+[[42,73],[48,82],[55,88],[65,88],[72,82],[78,73],[60,90]].map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="5.4" fill="'+W+'"/>').join('')+'<path d="M54 71 Q60 75.5 66 71" stroke="#c9626a" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M60 64 Q52 61.5 46 68 Q54 70.5 60 66.5 Q66 70.5 74 68 Q68 61.5 60 64Z" fill="#fff" stroke="#dcd8cf" stroke-width=".8"/>'+'<g transform="translate(0,-4)">'+
+    '<path d="M35 36 Q40 4 66 2 Q92 2 97 30 Q88 20 79 22 L85 36Z" fill="'+R+'"/><path d="M66 2 Q92 2 97 30 Q88 20 79 22 Q80 8 66 2Z" fill="'+D+'" opacity=".5"/>'+fur(33,30,54,8.5)+'<circle cx="97" cy="33" r="8" fill="'+W+'"/></g>'+
     '<rect x="41" y="44" width="17" height="9" rx="2.5" fill="'+sh+'"/><rect x="62" y="44" width="17" height="9" rx="2.5" fill="'+sh+'"/><rect x="56" y="46" width="8" height="2.4" fill="#ffd27a"/><path d="M44 46 L50 46 L46 51Z M65 46 L71 46 L67 51Z" fill="#fff" opacity=".28"/>';
   return _ps(b).replace('</svg>',o+'</svg>')}}
 {const _ra=renderAv;renderAv=function(){const r=_ra.apply(this,arguments);try{const box=$('avo');let b=$('snbox');if(!isOwner()){if(b)b.remove();return r}const on=santaOn();if(!b){b=document.createElement('div');b.id='snbox';box.parentElement.insertBefore(b,box)}
@@ -11598,6 +11602,222 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 #snbox.on #snb{box-shadow:0 0 0 2px #ff4a60,0 0 24px #ff2a4466!important;background:linear-gradient(135deg,#8a0f1e,#3a0a14)!important}#snb i{font-style:normal;font-size:34px;line-height:1}#snb span{flex:1;display:flex;flex-direction:column;gap:2px}#snb b{font:800 18px system-ui,sans-serif;color:#fff}#snb small{font:500 12.5px/1.3 system-ui,sans-serif;color:#ffd5da}
 #snb u{flex:0 0 46px;height:26px;border-radius:99px;background:#0006;border:1px solid #ffffff44;position:relative}#snb u::after{content:'';position:absolute;left:3px;top:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}#snbox.on #snb u{background:#2ad86a}#snbox.on #snb u::after{transform:translateX(19px)}
 #snbox p{margin:6px 4px 0;font-size:12px;color:#c9b3c0;text-align:center}`}));
+;
+
+// ===== 🧝 the elf avatar: /elf <player> turns them into one on the spot, /unelf turns them back =====
+// ECO.elf: 1 = on, 2 = they have it but switched it off, nothing = never got it. The look travels inside the normal avatar (st:2), so everyone sees it.
+function elfOn(){return ECO.elf===1}
+ECO_F.push('elf');
+// they keep their own skin, hair colour and most hairstyles, plus shades or earrings if they wear them
+const elfAv=a=>Object.assign({},a,{jersey:'#1f8a3c',short:'#c21f2d',shoe:'#1a7434',hair:{2:1,6:1,12:11,13:1}[a.hair]||a.hair,acc:a.acc===3||a.acc===4?a.acc:0,num:'',pat:0,wb:0,sl:0,ch:0,fp:0,gl:''});
+let ELG=null,ELM=null;
+// one small picture holds every colour and the candy stripes, so a whole elf is one material and only a few draws (fine for a park full of elves)
+const ELC={g:0,G:1,r:2,w:3,y:4,b:5,s:6,p:7};
+function elfMats(){if(ELM)return ELM;const cv=document.createElement('canvas');cv.width=128;cv.height=64;const g=cv.getContext('2d');['#23a049','#177536','#cf2030','#f8f5ee','#ffc531','#6b3a1c','#f8f5ee','#ff8f9c'].forEach((c,i)=>{g.fillStyle=c;g.fillRect(i*16,0,16,64)});g.fillStyle='#d3202f';g.fillRect(6*16,0,16,32);
+  const t=new THREE.CanvasTexture(cv);t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.magFilter=THREE.LinearFilter;t.anisotropy=4;return ELM={A:new THREE.MeshStandardMaterial({map:t,roughness:.72}),B:new THREE.MeshBasicMaterial({color:0xff7f90,transparent:true,opacity:.5,depthWrite:false})}}
+function elfGeo(){if(ELG)return ELG;const{J,sq,ball,tube}=snKit();
+  // P(colour, shape, x,y,z, rx,ry,rz): paints the shape with one colour of the picture (or stripes running round it)
+  const P=(c,g,x,y,z,rx,ry,rz)=>{const n=g.attributes.position.count,u=new Float32Array(n*2),q=g.attributes.position;for(let i=0;i<n;i++){u[i*2]=(ELC[c]+.5)/8;u[i*2+1]=c==='s'?q.getY(i)*8.3+.25:.25}g.setAttribute('uv',new THREE.BufferAttribute(u,2));return[g,x,y,z,rx,ry,rz]},
+    // a ring of felt points: around the neck, the hem, the ankles
+    pts=(c,n,rx,rz,y,h,w,ot,bell)=>{const L=[];for(let i=0;i<n;i++){const a=(i+.5)/n*6.28318,out=bell&&Math.cos(a)<-.25?.22:ot,x=Math.sin(a)*rx,z=Math.cos(a)*rz,cn=new THREE.ConeGeometry(w,h,4,1);cn.scale(1,1,.42);cn.rotateY(0);cn.rotateX(Math.PI-out);cn.rotateY(a);L.push(P(c,cn,x+Math.sin(a)*Math.sin(out)*h*.42,y-Math.cos(out)*h*.42,z+Math.cos(a)*Math.sin(out)*h*.42));if(bell)L.push(P('y',ball(.017,8,6),x+Math.sin(a)*Math.sin(out)*h*.95,y-Math.cos(out)*h*.95,z+Math.cos(a)*Math.sin(out)*h*.95))}return L};
+  const toe=()=>tube([[0,-.035,.17],[0,-.035,.27],[0,.0,.355],[0,.075,.385],[0,.125,.345]],[.105,.085,.055,.034,.020],22,14);
+  const hat=tube([[0,.115,-.005],[0,.25,-.02],[-.02,.39,-.05],[-.09,.49,-.09],[-.19,.49,-.115],[-.265,.41,-.12],[-.30,.30,-.115]],[.195,.180,.140,.100,.070,.045,.022],38,22,.04);
+  return ELG={
+    t:J([P('g',sq(.65,.67,.38,.45,24,16),0,.295,0),P('b',sq(.668,.085,.425,.52,24,10),0,.045,.004),P('G',sq(.085,.46,.03,.35,8,8),0,.33,.185),P('y',ball(.022,10,8),0,.47,.205),P('y',ball(.022,10,8),0,.35,.207),P('y',ball(.022,10,8),0,.23,.207),P('y',new THREE.BoxGeometry(.13,.02,.02),0,.082,.218),P('y',new THREE.BoxGeometry(.13,.02,.02),0,.008,.218),P('y',new THREE.BoxGeometry(.02,.09,.02),.056,.045,.218),P('y',new THREE.BoxGeometry(.02,.09,.02),-.056,.045,.218),P('r',sq(.40,.07,.36,.6,20,8),0,.625,0)].concat(pts('r',10,.175,.155,.625,.20,.075,.95,1))),
+    h:J([P('g',sq(.66,.20,.42,.5,24,10),0,-.03,0)].concat(pts('g',12,.285,.165,-.09,.15,.085,.14,0),pts('r',12,.268,.150,-.10,.17,.075,.10,0))),
+    a:J([P('g',sq(.285,.25,.305,.6,16,10),0,-.055,0),P('s',sq(.243,.30,.262,.5,16,12),0,-.17,0)]),
+    e:J([P('s',sq(.232,.30,.245,.5,16,12),0,-.10,0),P('g',sq(.255,.065,.268,.6,16,8),0,-.235,0)]),
+    l:J([P('r',sq(.34,.32,.35,.5,18,12),0,-.15,0),P('s',sq(.287,.32,.297,.5,18,12),0,-.33,0)]),
+    k:J([P('s',sq(.268,.50,.278,.48,18,16),0,-.20,0)]),
+    f:J([P('G',sq(.292,.15,.40,.5,18,10),0,-.015,.055),P('G',toe(),0,0,0),P('y',ball(.034,12,10),0,.150,.335)].concat(pts('r',8,.125,.130,.085,.10,.055,.62,0))),
+    H:J([P('g',hat,0,.012,0),P('r',sq(.448,.075,.428,.62,26,10),0,.142,0),P('y',ball(.046,14,10),-.303,.275,-.115)].concat(Array.from({length:12},(_,i)=>{const a=(i+.5)/12*6.28318,c=new THREE.ConeGeometry(.055,.105,4,1);c.scale(1,1,.4);c.rotateX(-.10);c.rotateY(a);return P('r',c,Math.sin(a)*.196,.205,Math.cos(a)*.188)}))),
+    E:J([-1,1].map(s=>{const c=new THREE.ConeGeometry(.078,.25,16,8),p=c.attributes.position;for(let i=0;i<p.count;i++){const y=(p.getY(i)+.125)/.25,w=1+.35*Math.sin(Math.min(1,y*1.6)*3.14);p.setXYZ(i,p.getX(i)*w+s*.035*y*y,p.getY(i),p.getZ(i)*.40*w-.055*y*y)}c.computeVertexNormals();return[c,s*.268,.026,-.012,0,0,-s*1.12]}).concat([-1,1].map(s=>[sq(.09,.13,.08,.8,12,8),s*.178,-.018,-.004]))),
+    B:J([-1,1].map(s=>[new THREE.CircleGeometry(.034,18),s*.112,-.040,.1862]))}}
+function elfBody(q,add){const G=elfGeo(),M=elfMats().A;add(q.torso,G.t,M);add(q.hips,G.h,M);q.arms.forEach(a=>{add(a.sh,G.a,M);add(a.el,G.e,M)});q.legs.forEach(l=>{add(l.hp,G.l,M);add(l.kn,G.k,M);add(l.ft,G.f,M)})}
+function elfHead(q){const G=elfGeo(),M=elfMats();// the part of the hair that sits under the hat
+  q.hairG.children.slice().forEach(o=>{if(o.isMesh&&o.material===q.mat.hair&&o.position.y>.13)q.hairG.remove(o)});[[G.H,M.A],[G.E,q.mat.skin],[G.B,M.B]].forEach(([g,m])=>{const o=new THREE.Mesh(g.clone(),m);o.castShadow=m!==M.B;q.hairG.add(o)})}
+// the flat picture on the Avatar screen and in the pop-up
+{const _ps=avPrevSVG;avPrevSVG=function(a){if(!a||a.st!==2)return _ps(a);const g='#23a049',G='#177536',r='#cf2030',W='#f8f5ee',Y='#ffc531',sk=a.skin;
+  const st=(x,y,w,h)=>{let o='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+W+'"/>';for(let k=0;k<h;k+=8)o+='<rect x="'+x+'" y="'+(y+k)+'" width="'+w+'" height="'+Math.min(4,h-k)+'" fill="'+r+'"/>';return o},zig=(x,y,w,n,h,c)=>{let d='M'+x+' '+y;for(let i=0;i<n;i++)d+=' L'+(x+w*(i+.5)/n).toFixed(1)+' '+(y+h)+' L'+(x+w*(i+1)/n).toFixed(1)+' '+y;return'<path d="'+d+'Z" fill="'+c+'"/>'};
+  const o='<path d="M38 46 L18 34 Q20 52 38 58Z M82 46 L102 34 Q100 52 82 58Z" fill="'+sk+'" stroke="#0002" stroke-width="1"/>'+st(24,84,12,24)+st(84,84,12,24)+'<rect x="22" y="74" width="15" height="17" rx="7" fill="'+g+'"/><rect x="83" y="74" width="15" height="17" rx="7" fill="'+g+'"/><rect x="23" y="104" width="14" height="6" rx="3" fill="'+g+'"/><rect x="83" y="104" width="14" height="6" rx="3" fill="'+g+'"/>'+
+    st(40,142,14,32)+st(66,142,14,32)+'<rect x="37" y="128" width="20" height="17" rx="5" fill="'+r+'"/><rect x="63" y="128" width="20" height="17" rx="5" fill="'+r+'"/><path d="M56 172 L56 182 L36 182 Q24 182 24 172 Q30 178 38 172Z M64 172 L64 182 L84 182 Q96 182 96 172 Q90 178 82 172Z" fill="'+G+'"/><circle cx="24" cy="171" r="3.4" fill="'+Y+'"/><circle cx="96" cy="171" r="3.4" fill="'+Y+'"/>'+
+    zig(33,126,54,6,11,r)+'<path d="M36 74 Q60 68 84 74 L87 130 L33 130Z" fill="'+g+'"/>'+zig(33,129,54,6,8,g)+'<rect x="32" y="112" width="56" height="8" rx="3" fill="#6b3a1c"/><rect x="53" y="109" width="14" height="14" rx="3" fill="none" stroke="'+Y+'" stroke-width="3"/><circle cx="60" cy="91" r="2.6" fill="'+Y+'"/><circle cx="60" cy="101" r="2.6" fill="'+Y+'"/>'+zig(37,72,46,5,13,r)+[0,1,2,3,4].map(i=>'<circle cx="'+(41.6+i*9.2)+'" cy="86" r="2.3" fill="'+Y+'"/>').join('')+
+    '<circle cx="46" cy="57" r="4" fill="#ff7f90" opacity=".5"/><circle cx="74" cy="57" r="4" fill="#ff7f90" opacity=".5"/>'+
+    '<path d="M36 36 Q38 6 60 0 Q30 -6 20 22 Q30 14 38 20Z" fill="'+G+'"/><path d="M35 36 Q36 4 58 0 Q82 8 85 36Z" fill="'+g+'"/><circle cx="20" cy="25" r="5" fill="'+Y+'"/>'+zig(34,33,52,6,-9,r)+'<rect x="33" y="31" width="54" height="8" rx="4" fill="'+r+'"/>';
+  return _ps(elfAv(a)).replace('</svg>',o+'</svg>')}}
+// ----- changing look while playing: your own screen, your opponent's, your team's and the whole park update right away -----
+function avLive(){try{if(running&&P[0]&&P[0].mat){applyAv(P[0],myAv());if(NET)cosPush();if(TNET){const N=TNET;N.an=(N.an||0)+1;rtdb.ref(N.base+'/act/'+uid).set({n:N.an,k:'av',o:'',av:avStr(),t:TS()}).catch(()=>{})}}}catch(e){console.warn('look',e)}
+  try{if(PARK&&PARK.on&&PARK.me){applyAv(PARK.me,myAv());pSend(true)}}catch(e){}try{if(!$('avs').classList.contains('hide'))renderAv()}catch(e){}}
+{const _pu=pUpd;pUpd=function(k,v){const r=_pu.apply(this,arguments);try{const q=PARK&&PARK.o&&PARK.o[k];if(q&&v&&typeof v.av==='string'){if(q._avs===undefined)q._avs=v.av;else if(q._avs!==v.av){q._avs=v.av;const was=q._snk&&q._sn?q._snk:0;applyAv(q,avParse(v.av));if((q._sn?q._snk:0)!==was)elfPoof(q)}}}catch(e){}return r}}
+{const _oc=onCos;onCos=function(v){const q=P[1],was=q&&q._sn?q._snk:0,had=NET&&NET.oav;const r=_oc.apply(this,arguments);try{if(had&&q&&(q._sn?q._snk:0)!==was)elfPoof(q)}catch(e){}return r}}
+{const _oa=tmOnAct;tmOnAct=function(u,v){if(v&&v.k==='av'&&TNET){const N=TNET,k='a'+u,q=tmQ(u);if((v.n|0)<=(N[k]|0)||!q)return;N[k]=v.n|0;if(typeof v.av==='string'&&v.av.length<900){applyAv(q,avParse(v.av));elfPoof(q)}return}return _oa.apply(this,arguments)}}
+// a puff of green, red and gold around the player
+function elfPoof(q){if(!q||!q.g||!q.g.parent)return;const n=90,g=new THREE.BufferGeometry(),p=new Float32Array(n*3),c=new Float32Array(n*3),v=[],C=[[.14,.75,.3],[.95,.15,.2],[1,.8,.25],[1,1,1]];for(let i=0;i<n;i++){const a=Math.random()*6.283,h=Math.random()*2.1;p[i*3]=Math.cos(a)*.3;p[i*3+1]=h;p[i*3+2]=Math.sin(a)*.3;v.push([Math.cos(a)*(1+Math.random()*2.2),.6+Math.random()*2.4,Math.sin(a)*(1+Math.random()*2.2)]);const k=C[i%4];c.set(k,i*3)}
+  g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));const o=new THREE.Points(g,new THREE.PointsMaterial({size:.13,vertexColors:true,transparent:true,depthWrite:false}));o.frustumCulled=false;q.g.add(o);const t0=performance.now();let l=t0;
+  const iv=setInterval(()=>{const n0=performance.now(),d=Math.min(.05,(n0-l)/1000),u=(n0-t0)/950;l=n0;if(u>=1||!q.g.parent){clearInterval(iv);if(o.parent)o.parent.remove(o);g.dispose();o.material.dispose();return}for(let i=0;i<n;i++){v[i][1]-=5*d;p[i*3]+=v[i][0]*d;p[i*3+1]=Math.max(.04,p[i*3+1]+v[i][1]*d);p[i*3+2]+=v[i][2]*d}g.attributes.position.needsUpdate=true;o.material.opacity=1-u*u},33)}
+function elfSnd(){try{const A=mkAud();if(!A)return;[76,79,83,88,91].forEach((m,i)=>bell(A,m,i*.07,.06));aNoise(A,0,.3,.05,2500,6000,'highpass');setTimeout(()=>audEnd(A),2600)}catch(e){}}
+function elfGift(g){ECO.gs=ECO.gs||[];if(g.i&&ECO.gs.includes(g.i))return;if(g.i){ECO.gs.push(g.i);if(ECO.gs.length>300)ECO.gs.shift()}const was=elfOn();ECO.elf=g.elf?1:0;ecoSave(1);if(was===elfOn()&&!g.elf)return;avLive();
+  if(!was===!g.elf)return;elfSnd();try{if(running&&P[0])elfPoof(P[0]);else if(PARK&&PARK.on)elfPoof(PARK.me)}catch(e){}
+  if(!g.elf)return toast('You are back to your normal look');if(!running&&!(PARK&&PARK.on))elfPop();else toast('🧝 You just got turned into an elf!')}
+function elfPop(){const o=$('elfpop');if(o)o.remove();const d=document.createElement('div');d.id='elfpop';d.innerHTML='<div class="xmpc"><h2>You’re an elf now!</h2><div class="avsvg">'+avPrevSVG(Object.assign(myAv(),{st:2}))+'</div><p>Everybody sees you like this. You can switch it off and on again on the <b>Avatar</b> page.</p><button>Nice</button></div>';document.body.append(d);d.querySelector('button').onclick=()=>d.remove()}
+{const _rg=recvGift;recvGift=function(g){if(g&&typeof g==='object'&&(g.elf===0||g.elf===1))return elfGift(g);return _rg.apply(this,arguments)}}
+// ----- the commands (owner only) -----
+async function elfDo(n,on){if(!isOwner())throw new Error('Only the owner can do this');if(!n)throw new Error('Usage: /'+(on?'elf':'unelf')+' <user | all>');const live={i:Date.now().toString(36)+Math.random().toString(36).slice(2,6),elf:on?1:0},pay={m:JSON.stringify(live),t:TS()};
+  if(n.toLowerCase()==='all'){await withTO(rtdb.ref('giftall').push(pay),10000,'Sending');conLog(on?'🧝 Everybody is an elf now (people who are offline turn into one when they log in)':'Everybody is back to normal');return true}
+  const t=await findUid(n),nm=nmOf(t)||n;if(t===uid){elfGift(live);conLog(on?'🧝 You are an elf'+(santaOn()?' (turn Santa mode off to see it)':''):'You are back to normal');return true}
+  await withTO(rtdb.ref('gifts/'+t).push(pay),10000,'Sending');conLog(on?'🧝 '+nm+' is an elf now (right away if they are online, or when they log in)':nm+' is back to normal');return true}
+{const _r=runCmd;runCmd=async function(line){const m=String(line||'').trim().match(/^\/?(elf|unelf)\b\s*(.*)$/i);if(m)return elfDo(m[2].trim(),m[1].toLowerCase()==='elf');return _r.apply(this,arguments)}}
+try{HELP.push('/elf <user | all>   /unelf <user | all>   (owner: turns them into an elf right away, even in the middle of a game)')}catch(e){}
+{const _tp=tsPanel;tsPanel=function(A){const r=_tp.apply(this,arguments);if(isOwner())A.push(['🧝 Turn into an elf','elf'],['🧝 Turn back to normal','unelf']);return r}}
+// the switch on the Avatar page, for everyone who was given the elf look
+{const _ra=renderAv;renderAv=function(){const r=_ra.apply(this,arguments);try{const box=$('avo');let b=$('elbox');if(!ECO.elf){if(b)b.remove();return r}const on=elfOn();if(!b){b=document.createElement('div');b.id='elbox';box.parentElement.insertBefore(b,box)}b.className=on?'on':'';
+    b.innerHTML='<button id="elb" class="cosb" aria-pressed="'+on+'"><i>🧝</i><span><b>Elf mode</b><small>'+(on?'On · everyone sees you as an elf. Tap to go back to normal':'Off · tap to be an elf again')+'</small></span><u></u></button>'+(on&&!santaOn()?'<p>Changes you make below are for your normal avatar.</p>':'');$('elb').onclick=()=>{ECO.elf=elfOn()?2:1;ecoSave(1);avLive();renderAv();toast(elfOn()?'🧝 You are an elf':'Back to your normal avatar')}}catch(e){console.warn('elf switch',e)}return r}}
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
+#elbox{width:100%;margin:4px 0 12px}#elb{width:100%!important;display:flex!important;align-items:center;gap:12px;text-align:left;padding:10px 14px!important;border-radius:16px!important;background:linear-gradient(135deg,#0d4a22,#0a2415)!important;border:0!important;box-shadow:0 0 0 2px #3dbf6a55,0 8px 22px #0006!important;text-transform:none!important;letter-spacing:0!important}
+#elbox.on #elb{background:linear-gradient(135deg,#15803a,#0c3a1c)!important;box-shadow:0 0 0 2px #4be07f,0 0 24px #2ad86a55!important}#elb i{font-style:normal;font-size:34px;line-height:1}#elb span{flex:1;display:flex;flex-direction:column;gap:2px}#elb b{font:800 18px system-ui,sans-serif;color:#fff}#elb small{font:500 12.5px/1.3 system-ui,sans-serif;color:#cdf3da}
+#elb u{flex:0 0 46px;height:26px;border-radius:99px;background:#0006;border:1px solid #ffffff44;position:relative}#elb u::after{content:'';position:absolute;left:3px;top:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}#elbox.on #elb u{background:#2ad86a}#elbox.on #elb u::after{transform:translateX(19px)}#elbox p{margin:6px 4px 0;font-size:12px;color:#b3c9ba;text-align:center}
+#elfpop{position:fixed;inset:0;z-index:9760;background:#000a;display:flex;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(3px)}#elfpop .avsvg{margin:6px auto 0;width:max-content}#elfpop .avsvg svg{height:min(34vh,190px);width:auto}`}));
+;
+
+// ===== ↩️ undo what a staff member did, to other players and to themselves (owner only) =====
+// Everything is worked out from the command log. From now on each log line also remembers exactly who it hit and which gift it was,
+// and every player's own save keeps a short diary of admin gifts, so coins and items go back to exactly what they were.
+let UNX=null,ULOG=null,ULP=null;const UHAS=new Set();
+const uClean=c=>String(c||'').replace(/\s*⟦[^⟧]*⟧$/,'');
+{const _f=findUid;findUid=async function(){const r=await _f.apply(this,arguments);if(UNX&&r&&!UNX.u)UNX.u=r;return r}}
+cmdLogPush=function(line,ok,err){if(!rtdb||!uid||!prof)return;let c=String(line||'').trim();if(!c||/^\/?commandlog\b/i.test(c))return;if(UNX){if(UNX.l)return;UNX.l=1}
+  c=c.replace(/^(\/?setpw\s+\S+)\s+.*$/i,'$1 ••••');const x=ok&&UNX&&(UNX.u||UNX.g)?' ⟦'+(UNX.u||'')+'|'+(UNX.g||'')+'⟧':'';
+  rtdb.ref('cmdlog').push({u:uid,n:String(prof.name).slice(0,20),i:+prof.id||0,c:c.slice(0,200-x.length)+x,ok:ok?1:0,e:err?String(err).slice(0,80):'',t:TS()}).catch(()=>{})};
+// some commands (mute, win, cancel, clear chat) used to skip the log
+{const ALSO=/^(mute|unmute|chatmute|chatunmute|clearchat|win|cancelgame|cancel|elf|unelf)$/,_r=runCmd;runCmd=async function(line){const s=String(line||'').trim(),c=(s.replace(/^\//,'').split(/\s+/)[0]||'').toLowerCase();
+    if(c==='undo'){if(!isOwner())throw new Error('Only the owner can do this');const n=s.replace(/^\/?undo\s*/i,'').trim();if(!n)throw new Error('Usage: /undo <user>');const t=await findUid(n);uOpen(t);return conLog('Opened what '+(nmOf(t)||n)+' did')}
+    const prev=UNX,me=UNX={u:null,g:null,l:0};let r;try{r=await _r.apply(this,arguments);if(!me.l&&ALSO.test(c)&&(isAdminT()||ISMOD)){UNX=me;cmdLogPush(s,true)}}finally{if(UNX===me)UNX=prev}
+    if(isOwner()&&/^(unadmin|unmod|untemp)$/.test(c)&&me.u)uOffer(me.u);return r}}
+try{HELP.push('/undo <user>   (owner: see everything a staff member did and undo it, also the ↩️ button on their profile)')}catch(e){}
+// ----- each player's diary of admin gifts, and taking them back -----
+ECO_F.push('jr');
+{const _rg=recvGift;recvGift=function(g){if(!g||typeof g!=='object')return _rg.apply(this,arguments);if(Array.isArray(g.un))return undoGift(g);
+    if((g.i&&(ECO.gs||[]).includes(g.i))||!(typeof g.set==='number'||+g.a||g.own||g.fr||g.rm))return _rg.apply(this,arguments);
+    const c0=+ECO.coins||0,f0=wx().f||0,o0=ECO.own.slice(),e0=Object.assign({},ECO.eq),r=_rg.apply(this,arguments);
+    try{const j={i:String(g.i||''),c:(+ECO.coins||0)-c0,f:(wx().f||0)-f0};if(g.own&&!o0.includes(g.own)&&ECO.own.includes(g.own))j.a=g.own;
+      if(g.rm){const now=new Set(ECO.own);j.r=o0.filter(id=>!now.has(id));const q={};for(const k in e0)if(e0[k]&&ECO.eq[k]!==e0[k])q[k]=e0[k];if(Object.keys(q).length)j.q=q}
+      ECO.jr=(Array.isArray(ECO.jr)?ECO.jr:[]).concat([j]).slice(-60);ecoSave(1)}catch(e){console.warn('gift diary',e)}return r}}
+function undoGift(g){ECO.gs=ECO.gs||[];if(g.i&&ECO.gs.includes(g.i))return;const put=i=>{ECO.gs.push(i);if(ECO.gs.length>300)ECO.gs.shift()};if(g.i)put(g.i);let c=0,f=0,n=0;const J=Array.isArray(ECO.jr)?ECO.jr:[];
+  const drop=id=>{const k=ECO.own.indexOf(id);if(k<0)return;ECO.own.splice(k,1);if(ECO.tmp&&ECO.tmp[id])delete ECO.tmp[id];for(const q in CATS)if(CATS[q][id]&&ECO.eq[q]===id)ECO.eq[q]=defItem(q);n++},add=id=>{if(ITEM(id)&&!ECO.own.includes(id)){ECO.own.push(id);n++}};
+  g.un.forEach(o=>{if(!Array.isArray(o))return;const[id,T,k,v]=o,j=id&&J.find(x=>x&&x.i===id);
+    if(j){if(j.u)return;j.u=1;c-=+j.c||0;f-=+j.f||0;if(j.a)drop(j.a);(j.r||[]).forEach(add);if(j.q)for(const q in j.q)if(ECO.own.includes(j.q[q])||!(CATS[q]&&CATS[q][j.q[q]]&&CATS[q][j.q[q]][1]))ECO.eq[q]=j.q[q];return}
+    // from before the diary: only if this gift really reached them; a gift still on its way is stopped
+    const got=id?ECO.gs.includes(id):ECO.gs.some(x=>Math.abs(parseInt(String(x).slice(0,8),36)/1000-T)<300);if(!got){if(id)put(id);return}
+    if(k==='a'||k==='s')c-=+v||0;else if(k==='f')f-=+v||0;else if(k==='o')drop(v);else if(k==='r'&&v!=='*')add(v)});
+  if(c&&!(prof&&prof.id===1)){ECO.coins=Math.max(0,Math.floor((+ECO.coins||0)+c));$('cn').textContent=ECO.coins;n++}if(f){wx().f=Math.max(0,Math.floor((wx().f||0)+f));try{glDot()}catch(e){}n++}
+  if(!n)return ecoSave(1);try{applySkin()}catch(e){}ecoSave(1);const L=[];if(c)L.push((c>0?'+':'−')+Math.abs(c).toLocaleString()+' coins');if(f)L.push((f>0?'+':'−')+Math.abs(f).toLocaleString()+' Frost');toast('↩️ The owner undid what '+(g.by||'an admin')+' did to your account'+(L.length?' ('+L.join(', ')+')':''))}
+// ----- reading the log -----
+function uParse(x){const c=String(x.c||''),m=c.match(/⟦([^|⟧]*)\|([^⟧]*)⟧$/),raw=uClean(c).trim(),w=raw.replace(/^\//,'').split(/\s+/),cmd=(w.shift()||'').toLowerCase();return{u:x.u,n:String(x.n||''),i:+x.i||0,t:+x.t||0,ok:x.ok!==0,raw,cmd,w,tu:m?m[1]:'',g:m?m[2]:''}}
+async function uLoad(force){if(!isOwner()||!rtdb)return[];if(ULOG&&!force&&Date.now()-ULOG.at<120000)return ULOG.L;if(ULP)return ULP;
+  ULP=(async()=>{const s=await withTO(rtdb.ref('cmdlog').limitToLast(5000).once('value'),20000,'Loading the command log'),v=s.val()||{},L=Object.keys(v).map(k=>uParse(v[k])).sort((a,b)=>a.t-b.t);ULOG={at:Date.now(),L};UHAS.clear();const dn=uDone(L);L.forEach(e=>{if(e.ok&&e.u!==uid&&!(dn[e.u]&&dn[e.u].has(e.t))&&uEff(e))UHAS.add(e.u)});return L})();
+  try{return await ULP}finally{ULP=null}}
+// already undone: the owner's "/undid <player> <times>" lines
+function uDone(L){const D={};L.forEach(e=>{if(e.cmd==='undid'&&e.u===uid&&e.w[0]){const S=D[e.w[0]]||(D[e.w[0]]=new Set());String(e.w[1]||'').split(',').forEach(x=>S.add(parseInt(x,36)))}});return D}
+// what a command did: set = something that is on or off, gift = something handed over, misc = over and done with
+function uEff(e){const w=e.w,a=w[0]||'',all=w.join(' ').trim(),fill=x=>!['for','on','to'].includes(String(x).toLowerCase()),q=s=>s.length>60?s.slice(0,60)+'…':s,num=n=>(+n||0).toLocaleString();
+  switch(e.cmd){
+    case'ban':return{nm:a,set:[['ban',1]],tx:'Banned @'};case'unban':return{nm:a,set:[['ban',0]],tx:'Unbanned @'};
+    case'mute':case'chatmute':{const m=all.match(/^(.+?)(?:\s+(\d+|forever|perm))?$/i);if(!m)return null;return{nm:m[1],set:[['mute',e.t+(/^[fp]/i.test(m[2]||'')?5256000:+m[2]||10)*6e4]],tx:'Muted @'}}
+    case'unmute':case'chatunmute':return all?{nm:all,set:[['mute',0]],tx:'Unmuted @'}:null;
+    case'freeze':return{nm:a,set:[['frz',+w[1]>0?e.t+w[1]*1e3:-1]],tx:'Froze @'};case'unfreeze':return{nm:a,set:[['frz',0]],tx:'Unfroze @'};
+    case'fly':return{nm:a,set:[['fly','~']],tx:'Switched flying for @'};case'unfly':return{nm:a,set:[['fly',0]],tx:'Stopped @ flying'};
+    case'disable':case'enable':{const k=a.toLowerCase(),ks=k==='all'?ALLK:FXK[k]?[FXK[k]]:[],on=e.cmd==='disable'?1:0;return ks.length?{nm:w.slice(1).filter(fill)[0],set:ks.map(x=>['d:'+x,on]),tx:(on?'Turned off ':'Turned on ')+(k==='all'?'all moves':ks[0])+' for @'}:null}
+    case'accuracy':case'acc':{const n=w.find(x=>/^(\d+(\.\d+)?%?|off)$/i.test(x));if(n===undefined)return null;const v=/off/i.test(n)?-1:parseFloat(n);return{nm:w.filter(x=>x!==n).filter(fill)[0],set:[['acc',v]],tx:v<0?'Put @’s accuracy back':'Set @’s accuracy to '+v+'%'}}
+    case'clear':return{nm:a,set:[['frz',0],['fly',0],['acc',-1]].concat(ALLK.map(x=>['d:'+x,0])),tx:'Cleared the effects on @'};
+    case'mod':return{nm:a,set:[['mod',1]],tx:'Made @ a moderator'};case'unmod':return{nm:a,set:[['mod',0]],tx:'Removed @ as moderator'};
+    case'tempban':return{nm:all,set:[['tb',e.t]],tx:'Temp banned @'};case'untempban':return{nm:all,set:[['tb',0]],tx:'Lifted @’s temp ban'};
+    case'doublecoins':return{all:1,set:[['dbl',a.toLowerCase()==='on'?1:0]],tx:a.toLowerCase()==='on'?'Turned on 2x coins':'Turned off 2x coins'};
+    case'announce':return{all:1,set:[['ann',/^clear$/i.test(all)?'':all]],tx:/^clear$/i.test(all)?'Cleared the announcement':'Announced “'+q(all)+'”'};
+    case'give':return{nm:a,gift:['o',(w[1]||'').toLowerCase()],tx:'Gave '+uItem(w[1])+' to @'};case'take':{const x=(w[1]||'').toLowerCase();return{nm:a,gift:['r',x==='all'?'*':x],tx:'Took '+(x==='all'?'every item':uItem(x))+' from @'}}
+    case'setcoins':return{nm:a,gift:['s',Math.max(0,Math.floor(+w[1]||0))],tx:'Set @’s coins to '+num(w[1])};case'addcoins':return{nm:a,gift:['a',Math.floor(+w[1]||0)],tx:(+w[1]<0?'Took '+num(-w[1])+' coins from @':'Gave '+num(w[1])+' coins to @')};
+    case'frost':return{nm:a,gift:['f',Math.floor(+w[1]||0)],tx:(+w[1]<0?'Took '+num(-w[1])+' Frost from @':'Gave '+num(w[1])+' Frost to @')};
+    case'setpw':return{nm:a,pw:1,tx:'Set a new password for @'};
+    case'warn':return{misc:'warning',misc2:'warnings'};case'logout':return{misc:'forced log out',misc2:'forced log outs'};case'win':case'cancelgame':case'cancel':return{misc:'game ended',misc2:'games ended'};case'white':return{misc:'white screen',misc2:'white screens'};case'clearchat':return{misc:'chat clear',misc2:'chat clears'};case'resetwheel':return{misc:'free wheel spin',misc2:'free wheel spins'}}
+  return null}
+const uItem=id=>{try{return nameOf(String(id||'').toLowerCase())||id}catch(e){return String(id||'an item')}};
+const uNow=(k,v)=>{const n=nowS();if(k==='frz')return v===-1||v>n?v:0;if(k==='mute')return v>n?v:0;if(k==='tb')return v&&v+TDAY>n?v:0;if(k==='acc')return v===undefined||v===null?-1:v;if(k==='ann')return v||'';return v||0};
+const uSame=(k,x,y)=>{x=uNow(k,x);y=uNow(k,y);if(k==='frz'||k==='mute'||k==='tb')return !x===!y;if(k==='ann')return x===y||(!!x&&!!y&&(x.startsWith(y.slice(0,120))||y.startsWith(x.slice(0,120))));return x===y};
+// Work out the plan: replay the whole log with and without this person. Whatever comes out different is what has to be put back.
+async function uBuild(u){const L=await uLoad(true),dn=uDone(L)[u]||new Set(),ev=[],cache={},get=(p,d)=>withTO(rtdb.ref(p).once('value'),12000,'Reading').then(s=>s.val(),()=>d);
+  L.forEach(e=>{if(!e.ok||(e.u===u&&dn.has(e.t)))return;const f=uEff(e);if(f){e.f=f;ev.push(e)}});const mine=ev.filter(e=>e.u===u);
+  const who=async(e,deep)=>{if(e.f.all)return'*';if(e.tu)return e.tu;const n=String(e.f.nm||'').trim(),s=n.toLowerCase();if(!s)return null;if(s==='me'||s===e.n.toLowerCase())return e.u;if(s==='all')return'all';const k=(deep?'d ':'l ')+s;if(!(k in cache))cache[k]=(deep?findUid(n):dirFind(n)).catch(()=>null);return cache[k]};
+  await dirLoad();await Promise.all(ev.filter(e=>e.u===u||e.f.set).map(async e=>{e.to=await who(e,e.u===u)}));
+  const replay=X=>{const M={};X.forEach(e=>{if(e.f.set&&e.to)e.f.set.forEach(([k,v])=>{const K=k+'|'+e.to;M[K]=v==='~'?(M[K]?0:1):v})});return M},A=replay(ev),B=replay(ev.filter(e=>e.u!==u)),chg={},keys=new Set();
+  mine.forEach(e=>{if(e.f.set&&e.to)e.f.set.forEach(([k])=>keys.add(k+'|'+e.to))});const diff=[...keys].filter(K=>!uSame(K.split('|')[0],A[K],B[K])),now={},NEED={ban:'bans',mute:'chatmute',mod:'mods',tb:'tban'};
+  await Promise.all([...new Set(diff.map(K=>{const[k,t]=K.split('|');return k==='dbl'?'meta/dbl':k==='ann'?'meta/announce':(NEED[k]||'fx')+'/'+t}))].map(async p=>{now[p]=await get(p,null)}));
+  const cur=(k,t)=>{const v=now[k==='dbl'?'meta/dbl':k==='ann'?'meta/announce':(NEED[k]||'fx')+'/'+t];if(k==='ban')return v?1:0;if(k==='mute')return v;if(k==='mod')return v===true?1:0;if(k==='tb')return v&&v.t;if(k==='dbl')return v?1:0;if(k==='ann')return v&&v.text||'';const x=v||{};return k==='frz'?x.frz:k==='fly'?x.fly:k==='acc'?x.acc:x[k.slice(2)]};
+  diff.forEach(K=>{const i=K.indexOf('|'),k=K.slice(0,i),t=K.slice(i+1),c=cur(k,t);if(uSame(k,c,B[K]))return;if((k==='ann'||k==='dbl')&&!uSame(k,c,A[K]))return;chg[K]={k,t,to:uNow(k,B[K])}});
+  const items=[],over={},gifts=[],pw=[],nm=e=>e.to===u?'themselves':e.to==='all'?'everybody':(e.to&&nmOf(e.to))||e.f.nm||'someone',say=e=>{const n=nm(e);return e.f.tx.replace('@’s',n==='themselves'?'their own':n==='everybody'?'everybody’s':n+'’s').replace('@',n)};
+  // News posts (typed on the News page or sent with /announce) and tournaments they made
+  const posts=[],names=new Set(mine.map(e=>e.n.toLowerCase()).concat([String(nmOf(u)||'').toLowerCase()]));L.forEach(e=>{if(e.u===u)names.add(e.n.toLowerCase())});[ownName(),SNAME,prof&&prof.name,''].forEach(n=>names.delete(String(n||'').toLowerCase()));
+  const an=await get('ann',{})||{};for(const k in an){const v=an[k]||{};if(names.has(String(v.n||'').toLowerCase()))posts.push({k,x:String(v.x||''),t:+v.t||0})}
+  const tr=await get('tour',{})||{},tours=Object.keys(tr).filter(k=>tr[k]&&tr[k].by===u&&tr[k].st!=='done').map(k=>({k,n:tr[k].n||'a tournament',t:+tr[k].t||0}));
+  mine.forEach(e=>{const f=e.f;if(f.misc){const o=over[f.misc]||(over[f.misc]=[0,f.misc2]);o[0]++;return}
+    const it={t:e.t,tx:say(e),st:'do',e};if(!e.to){it.st='no';it.why='can’t find that player any more'}
+    else if(f.set){const ks=f.set.map(([k])=>k+'|'+e.to);it.keys=ks;if(!ks.some(K=>chg[K])){it.st='ok';it.why='nothing left to put back'}
+      if(e.cmd==='announce'){const p=posts.find(p=>!p.used&&Math.abs(p.t-e.t)<120000&&f.set[0][1]&&p.x.startsWith(f.set[0][1].slice(0,100)));if(p){p.used=1;it.post=p.k;it.st='do';delete it.why}}}
+    else if(f.pw){it.why='only works if they haven’t logged in since';pw.push(e)}
+    else if(e.to===uid){it.st='ok';it.why='your own account, nothing to put back'}
+    else if(!e.g&&((f.gift[0]==='s'&&!f.gift[1])||(f.gift[0]==='r'&&f.gift[1]==='*'))){it.st='no';it.why='from before this update, so what they had wasn’t saved'}
+    else{gifts.push(e);if(!e.g&&f.gift[0]==='s')it.why='takes those '+(+f.gift[1]).toLocaleString()+' coins back off'}items.push(it)});
+  posts.filter(p=>!p.used).forEach(p=>items.push({t:p.t,tx:'Posted in News: “'+(p.x.length>60?p.x.slice(0,60)+'…':p.x)+'”',st:'do',post:p.k}));tours.forEach(p=>items.push({t:p.t,tx:'Made the tournament “'+p.n+'”',st:'do',tour:p.k}));
+  const tb=await get('tban',{})||{};for(const t in tb)if(tb[t].by===u&&nowS()-tb[t].t<TDAY&&!chg['tb|'+t]&&!mine.some(e=>e.cmd==='tempban'&&e.to===t)){chg['tb|'+t]={k:'tb',t,to:0};items.push({t:tb[t].t,tx:'Temp banned '+(tb[t].n||nmOf(t)||'someone'),st:'do',keys:['tb|'+t]})}
+  items.sort((a,b)=>b.t-a.t);return{u,items,chg,gifts,pw,over,mine,an,ndo:items.filter(i=>i.st==='do').length}}
+// ----- doing it -----
+async function uRun(P,unstaff){const u=P.u,bad=new Set(),errs=[],by=String(nmOf(u)||(P.mine[0]&&P.mine[0].n)||'an admin').slice(0,20),fail=(e,es)=>{errs.push(e);(es||[]).forEach(x=>bad.add(x.t))},on=K=>P.mine.filter(e=>e.f.set&&e.to&&e.f.set.some(([k])=>k+'|'+e.to===K)),step=async(es,f)=>{try{await withTO(f(),15000,'Undo')}catch(e){console.warn('undo',e);fail(e,es)}},rm=p=>rtdb.ref(p).remove();
+  if(unstaff)await step([],()=>uUnstaff(u));const fx={};
+  for(const K in P.chg){const{k,t,to}=P.chg[K],es=on(K),i=idOf(t),nm=nmOf(t);
+    if(k==='ban'){if(to)await step(es,()=>runCmd('/ban '+(i?'#'+i:nm)));else await step(es,async()=>{await rm('bans/'+t);const n=[...new Set(es.map(e=>e.f.nm).concat([nm]).filter(Boolean).map(em))];if(db){withTO(db.doc('bans/'+t).delete(),9000,'Unban').catch(()=>{});n.forEach(d=>db.doc('bans/'+d).delete().catch(()=>{}))}try{banLn(t,null)}catch(e){}})}
+    else if(k==='mute')await step(es,()=>to?rtdb.ref('chatmute/'+t).set(Math.round(to)):rm('chatmute/'+t));
+    else if(k==='mod')await step(es,async()=>{await rtdb.ref('mods/'+t).set(to?true:null);if(ROLES[t]!=='admin')rtdb.ref('roles/'+t).set(to?'mod':null).catch(()=>{})});
+    else if(k==='tb')await step(es,()=>to?rtdb.ref('tban/'+t).set({t:to,by:uid,n:String(nm||'Player').slice(0,20)}):rm('tban/'+t));
+    else if(k==='dbl')await step(es,()=>rtdb.ref('meta/dbl').set(to?1:null));
+    else if(k==='ann')await step(es,()=>{let x=to;if(x){const f=Object.values(P.an).find(v=>v&&String(v.x||'').startsWith(x.slice(0,120)));if(f)x=f.x;else if(x.length>150)x=''}return rtdb.ref('meta/announce').set(x?{text:String(x).slice(0,600),t:TS()}:null)});
+    else{const f=fx[t]||(fx[t]={p:{},es:[]});f.p[k.startsWith('d:')?k.slice(2):k]=k==='acc'?to:k==='frz'?to:to?1:0;f.es.push(...es)}}
+  for(const t in fx)await step(fx[t].es,()=>setFx(t,fx[t].p));for(const e of P.pw)await step([e],()=>rm('pwq/'+e.to));
+  for(const it of P.items){if(it.post)await step(it.e?[it.e]:[],()=>rm('ann/'+it.post));if(it.tour)await step([],()=>rm('tour/'+it.tour))}
+  // coins, items and Frost: one parcel per player, newest change first
+  const G={};let ga=null;for(const e of P.gifts.slice().reverse()){let g=e.g;if(e.to==='all'&&!g){if(!ga)ga=await rtdb.ref('giftall').once('value').then(s=>s.val()||{},()=>({}));const[k,v]=e.f.gift,F={o:'own',r:'rm',s:'set',a:'a',f:'fr'}[k];for(const q in ga){let m=null;try{m=JSON.parse(ga[q].m)}catch(x){}if(m&&m[F]===v&&Math.abs((ga[q].t||0)-e.t)<60000){g=m.i||q;break}}}
+    (G[e.to]=G[e.to]||[]).push({e,o:[g||'',Math.round(e.t/1000)].concat(e.f.gift)})}
+  let sq=0;const pack=un=>JSON.stringify({i:Date.now().toString(36)+'u'+(sq++).toString(36)+Math.random().toString(36).slice(2,5),by,un});
+  for(const t in G){let c=[],es=[];const send=async()=>{if(!c.length)return;const m=pack(c),E2=es;c=[];es=[];await step(E2,()=>rtdb.ref(t==='all'?'giftall':'gifts/'+t).push({m,t:TS()}))};for(const x of G[t]){if(c.length&&pack(c.concat([x.o])).length>288)await send();c.push(x.o);es.push(x.e)}await send()}
+  // remember what is undone, so it never gets undone twice
+  const T=[...new Set(P.mine.filter(e=>!bad.has(e.t)).map(e=>e.t.toString(36)))];for(let i=0;i<T.length;i+=17)await rtdb.ref('cmdlog').push({u:uid,n:String(prof.name).slice(0,20),i:+prof.id||0,c:'/undid '+u+' '+T.slice(i,i+17).join(','),ok:1,e:'',t:TS()}).catch(e=>errs.push(e));
+  ULOG=null;return{bad:bad.size,errs}}
+async function uUnstaff(u){const L=[['admins','unadmin'],['mods','unmod'],['tstaff','untemp'],['tgrant','']];for(const[p,c]of L){try{const had=p==='tgrant'?null:(await rtdb.ref(p+'/'+u).once('value')).val();await rtdb.ref(p+'/'+u).remove();if(had&&c){const k=UNX;UNX={u,g:null,l:0};cmdLogPush('/'+c+' '+(idOf(u)?'#'+idOf(u):nmOf(u)),true);UNX=k}}catch(e){if(p==='admins'||p==='mods')throw e}}rtdb.ref('roles/'+u).remove().catch(()=>{})}
+// ----- the panel -----
+const uWhen=t=>{const d=new Date(t);return d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
+async function uOpen(u,msg){if(!isOwner())return;let d=$('unp');if(!d){d=document.createElement('div');d.id='unp';document.body.append(d);d.onclick=e=>{if(e.target===d)d.remove()};d.onkeydown=e=>e.stopPropagation()}const nm=nmOf(u)||'this player';
+  d.innerHTML='<div class="unc" role="dialog" aria-label="Undo"><div class="unh"><h2>↩️ What '+esc(nm)+' did</h2><button class="ghost unx" aria-label="Close">✕</button></div><p class="uns">Looking through the command log…</p></div>';const box=d.firstChild;box.querySelector('.unx').onclick=()=>d.remove();
+  let P;try{P=await uBuild(u)}catch(e){if(d.isConnected)box.querySelector('.uns').textContent='Couldn’t load it: '+(e.message||e);return}if(!d.isConnected)return;
+  const role=roleOf(u),ov=Object.keys(P.over).map(k=>P.over[k][0]+' '+(P.over[k][0]===1?k:P.over[k][1])),IC={do:'↩️',ok:'✓',no:'–'};
+  box.innerHTML='<div class="unh"><h2>↩️ What '+esc(nm)+' did</h2><button class="ghost unx" aria-label="Close">✕</button></div>'+(msg?'<p class="unm">'+esc(msg)+'</p>':'')+
+    '<p class="uns">'+(P.ndo?'<b>'+P.ndo+'</b> thing'+(P.ndo===1?'':'s')+' can be undone.':P.items.length?'Nothing left to undo.':'Nothing here to undo.')+'</p><div class="unl">'+
+    P.items.slice(0,300).map(i=>'<div class="unr '+i.st+'"><i>'+IC[i.st]+'</i><span>'+esc(i.tx)+(i.why?'<small>'+esc(i.why)+'</small>':'')+'</span><time>'+uWhen(i.t)+'</time></div>').join('')+'</div>'+
+    (ov.length?'<p class="uns">Already over, nothing to put back: '+esc(ov.join(', '))+'.</p>':'')+(role&&role!=='owner'?'<label class="unk"><input type="checkbox" id="unst"> Take away their '+({admin:'admin',mod:'moderator',tadmin:'1-day admin',tmod:'1-day moderator'}[role])+' role too</label>':'')+
+    '<div class="unb2"><button class="ungo"'+(P.ndo?'':' disabled')+'>'+(P.ndo?'Undo everything ('+P.ndo+')':'Nothing to undo')+'</button></div>';
+  box.querySelector('.unx').onclick=()=>d.remove();const go=box.querySelector('.ungo'),ck=box.querySelector('#unst');if(ck)ck.onchange=()=>{go.disabled=!P.ndo&&!ck.checked;go.textContent=P.ndo?'Undo everything ('+P.ndo+')':ck.checked?'Take away their role':'Nothing to undo'};
+  go.onclick=async()=>{go.disabled=true;go.textContent='Undoing…';const R0=await uRun(P,ck&&ck.checked).catch(e=>({bad:P.ndo,errs:[e]}));const n=P.ndo;UHAS.delete(u);uOpen(u,R0.errs.length?'Some of it didn’t go through ('+String(R0.errs[0].message||R0.errs[0].code||R0.errs[0]).slice(0,90)+'). Try again.':n?'Done! Undid '+n+' thing'+(n===1?'':'s')+'. Players who are offline get theirs back when they log in.':'Done!');try{uMark()}catch(e){}}}
+// ----- where the button shows up: profiles, the player list, the 1-day staff list, and right after you take a role away -----
+function uBtn(u,cls){const b=document.createElement('button');b.className='unbt '+(cls||'');b.type='button';b.title='See and undo everything they did as staff';b.textContent=cls==='sm'?'↩️':'↩️ Undo what they did';b.onclick=e=>{e.stopPropagation();e.preventDefault();uOpen(u)};return b}
+const uWas=u=>u&&u!==uid&&!isOwnUid(u)&&(!!roleOf(u)||UHAS.has(u)||!!TSTAFF[u]);
+function uMark(){const e=$('pfrole'),u=uMark.u;if(!e)return;const b=e.querySelector('.unbt');if(isOwner()&&uWas(u)){if(!b)e.append(uBtn(u))}else if(b)b.remove()}
+{const _rp=renderProfile;renderProfile=function(u){const r=_rp.apply(this,arguments);try{uMark.u=u;if(isOwner()){uMark();uLoad().then(uMark).catch(()=>{})}}catch(e){}return r}}
+{const _rs=renderSide;renderSide=function(){const r=_rs.apply(this,arguments);try{if(isOwner()){const box=$('sidel');if(box)[...box.children].forEach(el=>{const u=el._u;if(u&&uWas(u)&&!el.querySelector('.unbt'))el.insertBefore(uBtn(u,'sm'),el.querySelector('em'))})}}catch(e){}return r}}
+{const _lc=listenCmds;listenCmds=function(){const r=_lc.apply(this,arguments);setTimeout(()=>{if(isOwner())uLoad().then(()=>{try{renderSide()}catch(e){}}).catch(()=>{})},6000);return r}}
+function uOffer(u){const o=$('unof');if(o)o.remove();const d=document.createElement('div');d.id='unof';d.innerHTML='<span><b>'+esc(nmOf(u)||'They')+'</b> isn’t staff any more.</span>';d.append(uBtn(u));const x=document.createElement('button');x.className='ghost unx';x.textContent='✕';x.setAttribute('aria-label','Close');x.onclick=()=>d.remove();d.append(x);d.querySelector('.unbt').addEventListener('click',()=>d.remove());document.body.append(d);setTimeout(()=>d.remove(),20000)}
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
+#pfrole{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}.unbt{width:auto!important;min-width:0!important;padding:6px 13px!important;font:700 13px system-ui,sans-serif!important;letter-spacing:0!important;text-transform:none!important;border-radius:999px!important;background:#ffb03a1f!important;color:#ffd08a!important;border:1px solid #ffb03a88!important;box-shadow:none!important}.unbt:hover{background:#ffb03a3d!important}.unbt.sm{padding:2px 8px!important;font-size:12px!important;margin:0 6px 0 0;flex:0 0 auto}
+#unp{position:fixed;inset:0;z-index:100010;background:#000b;display:flex;align-items:center;justify-content:center;padding:12px;backdrop-filter:blur(3px);font-family:system-ui,sans-serif}.unc{width:min(96vw,620px);max-height:92vh;display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:20px;background:#17112b;border:1px solid #ffb03a55;box-shadow:0 24px 70px #000c;color:#f1ecfb;text-align:left}
+.unh{display:flex;align-items:center;gap:10px}.unh h2{flex:1;margin:0;font:800 21px/1.2 system-ui,sans-serif;letter-spacing:0;color:#fff;overflow-wrap:anywhere}.unx{width:auto!important;padding:7px 12px!important;flex:0 0 auto}.uns{margin:0;font-size:14px;color:#c6bedb}.uns b{color:#ffd08a;font-size:16px}.unm{margin:0;padding:9px 12px;border-radius:12px;background:#2ad86a22;border:1px solid #2ad86a66;font-size:14px}
+.unl{display:flex;flex-direction:column;gap:5px;overflow:auto;min-height:0;flex:0 1 auto}.unr{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:11px;background:#ffffff0c;font-size:14px;line-height:1.3}.unr i{font-style:normal;width:20px;text-align:center;flex:0 0 20px}.unr span{flex:1;min-width:0;overflow-wrap:anywhere}.unr small{display:block;font-size:12px;color:#a89fc0}.unr time{font-size:12px;color:#a89fc0;white-space:nowrap}.unr.do{background:#ffb03a17}.unr.ok,.unr.no{color:#a89fc0}
+.unk{display:flex;align-items:center;gap:9px;font-size:14px;cursor:pointer}.unk input{width:19px;height:19px;flex:0 0 auto;accent-color:#ff8a2a}.ungo{width:100%!important}.ungo:disabled{opacity:.45}
+#unof{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:100006;display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-radius:16px;background:#17112bf5;border:1px solid #ffb03a77;box-shadow:0 14px 40px #000a;color:#fff;font:14px/1.3 system-ui,sans-serif;width:max-content;max-width:94vw;box-sizing:border-box}#unof .unbt{white-space:nowrap;flex:0 0 auto}#unof span{min-width:0}@media(max-width:480px){#unof{gap:7px;padding:9px 9px 9px 13px;font-size:13px}#unof .unx{padding:6px 9px!important}}`}));
 ;
 
 // avoid list travels with your queue entry so the other side dodges you too

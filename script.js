@@ -12,7 +12,7 @@ const H={x:0,z:-6.2},RIM=3.05,R3=6.75,WIN=11,DUR=.5,SR=1.75;
 let R,S,CAM,P=[],ball,keys={},cy=0,cp=.25,running=false,paused=false,last=0,loose=null,flight=null,score=[0,0],t=0,ready=false,raf=0,togSpr=false,lastUnlock=0,mt;
 let NET=null,JN=null,pairing=false,OPP='BOT';
 let ISMOD=false,PCUR='menu',PRAW={},LASTSC=null,LASTNET=false,PQ=0,FXL=[],PRES={},NAMES={},INTRO=0,curInv=null,lastLog='',FACE=null,FLOORM=null,FT=null,chk=null,SHK=0,CUT=null,BF=null,BANIM=null,CR=null,GRASS=null,TREES=null,CITY=null,SEA=null,ARENA=null,bfT=null;
-const VER=2026122309;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
+const VER=2026122401;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
 let GT=0,ending=false;const ADM={frzUntil:0,fly:false,acc:-1,first:0,dis:{shots:0,jump:0,steals:0,blocks:0,dribble:0}};// admin effects on the local player
 
 // ===== UI added by this script (settings, Esc menu, queue list) =====
@@ -437,13 +437,13 @@ function applyBall(R){const N=NET,me=P[0],q=P[1];if(!N||!me||!q)return;
   else if(R.k==='l'){flight=null;loose={x:R.x,y:R.y,z:R.z,vx:R.vx,vy:R.vy,vz:R.vz};simLoose(loose,(nowS()-R.t)/1000);
     if(R.w==='b'){if(mine){stat('blocks');say('BLOCKED!')}else say('Shot blocked')}}
   else if(R.k==='d'){const f=flight;flight=null;loose={x:R.tx,y:RIM,z:R.tz,vx:0,vy:-1,vz:0,dead:1};
-    if(!(N.lm&&performance.now()-N.lm<3000))onMake(f||{by:who});N.lm=0;say(R.pts+' POINTS');schedReset(R)}}
+    if(!(N.lm&&performance.now()-N.lm<12000+cutLen(N.oc&&N.oc.e)*1000))onMake(f||{by:who});N.lm=0;say(R.pts+' POINTS');schedReset(R)}}
 // after a basket the player who did NOT score gets the ball at the top of the key (the scorer's side asks first)
 function schedReset(R){const N=NET,mine=R.o===uid;clearTimeout(N.dk);
   N.dk=setTimeout(()=>{if(NET!==N||ending)return;const r=N.rec;if(!(r&&r.k==='d')&&!(loose&&loose.dead))return;holdThen(()=>{if(NET===N&&!ending)bwrite({k:'h',o:mine?N.opp:uid,rs:1})})},mine?900:1700+((CUTDUR[N.oc&&N.oc.e]||0)*1000)+1500)}
 // watchdogs: a made basket always gets a reset, and a ball that vanished always comes back
 function netWatch(dt){const N=NET;if(!N||!N.live||ending||!running)return;
-  if(!CUT&&((N.rec&&N.rec.k==='d')||(loose&&loose.dead))){N.dw=(N.dw||0)+dt;if(N.dw>2.4+((N.rec&&N.rec.k==='d'&&N.rec.o!==uid)?(CUTDUR[N.oc&&N.oc.e]||0)+1.5:0)){N.dw=0;bwrite({k:'h',o:(N.rec&&N.rec.o===uid)?N.opp:uid,rs:1})}}else N.dw=0;
+  if(!CUT&&((N.rec&&N.rec.k==='d')||(loose&&loose.dead))){N.dw=(N.dw||0)+dt;if(N.dw>2.4+((N.rec&&N.rec.k==='d'&&N.rec.o!==uid)?cutLen(N.oc&&N.oc.e)+4:0)){N.dw=0;bwrite({k:'h',o:(N.rec&&N.rec.o===uid)?N.opp:uid,rs:1})}}else N.dw=0;
   if(!P.some(q=>q.ball)&&!flight&&!loose&&!chk){N.nb=(N.nb||0)+dt;if(N.nb>1.6){N.nb=0;bwrite({k:'h',o:uid,rs:1})}}else N.nb=0}
 // loose ball physics (same maths for the live ball and for catching up to a seed that arrived late)
 function stepLoose(l,dt){l.vy-=14*dt;l.x+=l.vx*dt;l.y+=l.vy*dt;l.z+=l.vz*dt;
@@ -457,7 +457,7 @@ function netEnd(f){const N=NET;if(f.by!==P[0])return;
   if(f.make){bwrite({k:'d',o:uid,pts:f.pts,tx:rd(f.tx),tz:rd(f.tz)},1);const bn=N.bn;
     rtdb.ref(N.base+'/score/'+uid).set({n:N.my+f.pts,b:bn,t:TS()}).then(()=>{if(NET===N){say(f.pts+' POINTS');stat('made');st2('pts',f.pts);st2('fgm');if(f.pts===3)st2('t3m')}}).catch(()=>{});
     schedReset({n:bn,o:uid})}
-  else if(loose)bwrite({k:'l',o:uid,w:'m',x:rd(loose.x),y:rd(loose.y),z:rd(loose.z),vx:rd(loose.vx),vy:rd(loose.vy),vz:rd(loose.vz)},1)}
+  else if(loose)loose.z=Math.max(-6.1,loose.z),bwrite({k:'l',o:uid,w:'m',x:rd(loose.x),y:rd(loose.y),z:rd(loose.z),vx:rd(loose.vx),vy:rd(loose.vy),vz:rd(loose.vz)},1)}
 function claimBall(){const N=NET,now=performance.now();if(!N.live||now<N.pk)return;N.pk=now+280;bwrite({k:'h',o:uid,w:'p'})}
 function canBlock(f){const me=P[0];return!!f&&f.by!==me&&!ADM.dis.blocks&&!isFrozen()&&me.fall<=0&&me.y>.4&&Math.hypot(me.x-f.a.x,me.z-f.a.z)<(hasB('b_lock')?2.9+.15*(bLv('b_lock')-1):2.4)+attrV('df')*.06}
 function doBlock(f){const me=P[0];NET.bwin=0;
@@ -516,7 +516,7 @@ function applyEnv(){if(!ready||!SKY)return;const n=!!set.night,lag=!!set.lag,M=M
   if(!STARS){const g=new THREE.BufferGeometry(),c=700,a=new Float32Array(c*3);for(let i=0;i<c;i++){const u=Math.random()*6.283,v=Math.random()*1.3+.12;a[i*3]=Math.cos(u)*Math.cos(v)*62;a[i*3+1]=Math.sin(v)*62;a[i*3+2]=Math.sin(u)*Math.cos(v)*62}
     g.setAttribute('position',new THREE.BufferAttribute(a,3));STARS=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,fog:false,transparent:true}));
     MOON=new THREE.Group();MOON.add(new THREE.Mesh(new THREE.SphereGeometry(3.2,24,16),new THREE.MeshBasicMaterial({color:0xf4f1de,fog:false})),new THREE.Mesh(new THREE.SphereGeometry(5.5,24,16),new THREE.MeshBasicMaterial({color:0xcfd8ff,transparent:true,opacity:.18,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})));MOON.position.set(-30,38,-45);
-    LAMP=new THREE.PointLight(0xfff0d0,0,30);LAMP.position.set(0,9,0);S.add(STARS,MOON,LAMP);FXL=[0,1,2,3,4,5].map(()=>{const l=new THREE.PointLight(0xffffff,0,20);S.add(l);return l})}
+    LAMP=new THREE.PointLight(0xfff0d0,0,30);LAMP.position.set(0,9,0);S.add(STARS,MOON,LAMP);FXL=(LOWDEV()?[0,1,2]:[0,1,2,3,4,5]).map(()=>{const l=new THREE.PointLight(0xffffff,0,20);S.add(l);return l})}
   STARS.visible=MOON.visible=n&&!M.arena;LAMP.intensity=(n||M.arena)?1.8:0}
 function label(t,c,title){const cv=document.createElement('canvas');cv.width=320;cv.height=112;const g=cv.getContext('2d');g.textAlign='center';g.textBaseline='middle';
   if(title&&TSTY[title])TSTY[title](g);
@@ -584,24 +584,25 @@ const t2w=(q,v)=>{const a=rotX(rotY(rotZ(v,q.rl||0),q.tw),q.ln);return g2w(q,[a[
 const w2t=(q,w)=>{const b=rotY([w[0]-q.x,w[1]-q.y-(q.jL||0),w[2]-q.z],-q.yaw-(q.xy||0));return rotZ(rotY(rotX([b[0]-(q.hx||0),b[1]-q.hy,b[2]],-q.ln),-q.tw),-(q.rl||0))};
 const g2w=(q,v)=>{const b=rotY(v,q.yaw+(q.xy||0));return[q.x+b[0],q.y+(q.jL||0)+b[1],q.z+b[2]]};
 const SHY=.57,SHX=.405;
-function sqb(w,h,d,e){const g=new THREE.SphereGeometry(1,22,16),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);p.setXYZ(i,Math.sign(x)*Math.pow(Math.abs(x),e)*w/2,Math.sign(y)*Math.pow(Math.abs(y),e)*h/2,Math.sign(z)*Math.pow(Math.abs(z),e)*d/2)}g.computeVertexNormals();return g}
+const SQC=new Map();function sqC(w,h,d,e){const k=w+'|'+h+'|'+d+'|'+e;let g=SQC.get(k);if(!g){g=sqb(w,h,d,e);g.dispose=()=>{};SQC.set(k,g)}return g}
+function sqb(w,h,d,e){const g=new THREE.SphereGeometry(1,SQSEG[0],SQSEG[1]),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);p.setXYZ(i,Math.sign(x)*Math.pow(Math.abs(x),e)*w/2,Math.sign(y)*Math.pow(Math.abs(y),e)*h/2,Math.sign(z)*Math.pow(Math.abs(z),e)*d/2)}g.computeVertexNormals();return g}
 function mk(col,name,av,title){
   const g=new THREE.Group(),body=new THREE.Group(),hips=new THREE.Group(),torso=new THREE.Group();
   const M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.55}),skin=M(0xc68642),shirt=M(col),shorts=M(0x1b1b1f),shoe=M(0xffffff),hair=M(0x1a1208);
   const part=(geo,mat,par,x,y,z)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=true;par.add(o);return o};
   g.rotation.order='YXZ';g.add(body);body.add(hips);hips.add(torso);
-  part(sqb(.62,.64,.34,.42),shirt,torso,0,.3,0);part(sqb(.12,.12,.12,.6),skin,torso,0,.65,0);part(sqb(.38,.36,.36,.42),skin,torso,0,.83,0);
+  part(sqC(.62,.64,.34,.42),shirt,torso,0,.3,0);part(sqC(.12,.12,.12,.6),skin,torso,0,.65,0);part(sqC(.38,.36,.36,.42),skin,torso,0,.83,0);
   if(!FACE){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#111';x.beginPath();x.ellipse(22,26,3,5,0,0,6.283);x.ellipse(42,26,3,5,0,0,6.283);x.fill();x.strokeStyle='#111';x.lineWidth=3.5;x.lineCap='round';x.beginPath();x.arc(32,34,13,.25,Math.PI-.25);x.stroke();FACE=new THREE.CanvasTexture(c)}
   const face=new THREE.Mesh(new THREE.PlaneGeometry(.28,.28),new THREE.MeshBasicMaterial({map:FACE,transparent:true}));face.position.set(0,.83,.184);torso.add(face);
   const hairG=new THREE.Group();hairG.position.set(0,.83,0);torso.add(hairG);
   const nc=document.createElement('canvas');nc.width=nc.height=128;const nT=new THREE.CanvasTexture(nc),nm=new THREE.MeshBasicMaterial({map:nT,transparent:true});
-  const nb=new THREE.Mesh(new THREE.PlaneGeometry(.32,.32),nm);nb.position.set(0,.34,-.172);nb.rotation.y=Math.PI;torso.add(nb);const nf=new THREE.Mesh(new THREE.PlaneGeometry(.15,.15),nm);nf.position.set(.1,.46,.172);torso.add(nf);[-1,1].forEach(k=>part(sqb(.265,.25,.275,.74),shirt,torso,k*.35,SHY-.018,0));
-  part(sqb(.6,.3,.33,.45),shorts,hips,0,-.1,0);
+  const nb=new THREE.Mesh(new THREE.PlaneGeometry(.32,.32),nm);nb.position.set(0,.34,-.172);nb.rotation.y=Math.PI;torso.add(nb);const nf=new THREE.Mesh(new THREE.PlaneGeometry(.15,.15),nm);nf.position.set(.1,.46,.172);torso.add(nf);[-1,1].forEach(k=>part(sqC(.265,.25,.275,.74),shirt,torso,k*.35,SHY-.018,0));
+  part(sqC(.6,.3,.33,.45),shorts,hips,0,-.1,0);
   const legs=[-.16,.16].map(x=>{const hp=new THREE.Group(),kn=new THREE.Group(),ft=new THREE.Group();hp.position.set(x,-.02,0);hips.add(hp);
-    part(sqb(.27,.42,.28,.45),skin,hp,0,-T1/2-.04,0);part(sqb(.32,.37,.33,.45),shorts,hp,0,-.17,0);kn.position.y=-T1;hp.add(kn);part(sqb(.25,.5,.26,.45),skin,kn,0,-T2/2,0);ft.position.y=-T2;kn.add(ft);part(sqb(.28,.11,.38,.45),shoe,ft,0,-.03,.06);return{hp,kn,ft}});
+    part(sqC(.27,.42,.28,.45),skin,hp,0,-T1/2-.04,0);part(sqC(.32,.37,.33,.45),shorts,hp,0,-.17,0);kn.position.y=-T1;hp.add(kn);part(sqC(.25,.5,.26,.45),skin,kn,0,-T2/2,0);ft.position.y=-T2;kn.add(ft);part(sqC(.28,.11,.38,.45),shoe,ft,0,-.03,.06);return{hp,kn,ft}});
   const arms=[-SHX,SHX].map(x=>{const sh=new THREE.Group(),el=new THREE.Group();sh.position.set(x,SHY,0);torso.add(sh);
-    part(sqb(.22,.36,.24,.45),skin,sh,0,-A1/2,0);part(sqb(.245,.2,.265,.45),shirt,sh,0,-.06,0);el.position.y=-A1;sh.add(el);part(sqb(.21,.34,.22,.45),skin,el,0,-A2/2,0);
-    part(sqb(.2,.15,.18,.5),skin,el,0,-A2-.05,0);return{sh,el,a:[0,0,.3]}});
+    part(sqC(.22,.36,.24,.45),skin,sh,0,-A1/2,0);part(sqC(.245,.2,.265,.45),shirt,sh,0,-.06,0);el.position.y=-A1;sh.add(el);part(sqC(.21,.34,.22,.45),skin,el,0,-A2/2,0);
+    part(sqC(.2,.15,.18,.5),skin,el,0,-A2-.05,0);return{sh,el,a:[0,0,.3]}});
   const lab=label(name,col,title);g.add(lab);S.add(g);
   const q={g,body,hips,torso,legs,arms,mat:{skin,shirt,shorts,shoe,hair},hairG,numC:nc.getContext('2d'),numT:nT,col,lab,face,nm:name,x:0,z:0,y:0,vy:0,yaw:0,ty:0,ball:false,dl:4,dt:0,fall:0,cd:0,ch:0,m:0,mv:0,sp:false,sw:0,spw:0,ph:0,fa:0,air:false,jx:0,jz:0,dxn:0,dzn:0,
     hand:0,dh0:0,dc:0,stl:0,fol:0,hy:.935,ln:0,tw:0,cr:0,bw:null,cel:null,fin:null,warn:0};applyAv(q,avParse(av));return q}
@@ -910,7 +911,7 @@ function loop(n){if(!running)return;raf=requestAnimationFrame(loop);const raw=(n
   else if(flight){const f=flight,a=f.a;f.t=tmFt(f,dt);const k=Math.min(1,f.t);
     flGo(f,k,a.x+(f.tx-a.x)*k,a.y+(f.ty-a.y)*k+4*f.h*k*(1-k),a.z+(f.tz-a.z)*k);
     if(f.t>=1&&NET&&f.by!==p&&(f.wait=(f.wait||0)+dt)<.7)f.t=1;else if(f.t>=1){flight=null;
-      if(f.make){loose=netDrop(f);onMake(f);if(NET&&f.by!==p){NET.lm=performance.now();const N0=NET,bn=N0.bn;setTimeout(()=>{if(NET===N0&&N0.bn===bn&&!ending)holdThen(()=>{if(NET===N0&&!ending)bwrite({k:'h',o:uid,rs:1})})},2600+((CUTDUR[NET&&NET.oc&&NET.oc.e]||0)*1000))}}
+      if(f.make){loose=netDrop(f);onMake(f);if(NET&&f.by!==p){NET.lm=performance.now();const N0=NET,bn=N0.bn;setTimeout(()=>{if(NET===N0&&N0.bn===bn&&!ending)holdThen(()=>{if(NET===N0&&!ending)bwrite({k:'h',o:uid,rs:1})})},6200+cutLen(NET&&NET.oc&&NET.oc.e)*1000)}}
       else if(f.kind==='rim')loose=rimOut(f,Math.random);
       else loose=airOut(f);
       if(NET)netEnd(f);else if(TEAM)tmFlightEnd(f);
@@ -3602,7 +3603,7 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 
 // ===== TEST SERVER: same game loaded from the "test" branch, invite-only, with bug reporting =====
 var TESTB=window.HOOPS_BRANCH==='test';
-const HOOPS_BUILD='2026-12-23i';
+const HOOPS_BUILD='2026-12-24a';
 let ISTESTER=false,TFPS=0;
 function goBuild(b){try{if(b==='test')localStorage.setItem('hoops.build','test');else localStorage.removeItem('hoops.build')}catch(e){}toast(b==='test'?'Opening the test server…':'Going back to the live game…');setTimeout(()=>location.reload(),400)}
 // ---------- menu button (owner + invited testers) ----------
@@ -7042,7 +7043,7 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 // each player writes their own position (tm/<m>/st/<uid>), team scores in tm/<m>/score, presence in tm/<m>/on.
 function tmQ(u){return P.find(q=>q.uid===u&&!q.gone)}
 function tmWrite(rec){const N=TNET;if(!N||!rtdb)return;const n=(N.bn|0)+1,R=Object.assign({n,b:uid,t:TS()},rec);N.bn=n;N.myn=n;N.lastW=performance.now();
-  rtdb.ref(N.base+'/ball').set(R).catch(()=>{if(TNET!==N)return;rtdb.ref(N.base+'/ball').once('value').then(s=>{const v=s.val();if(v&&TNET===N){N.bn=Math.max(N.bn,v.n|0);N.seen=-1;tmApply(v,1)}}).catch(()=>{})})}
+  rtdb.ref(N.base+'/ball').set(R).catch(()=>{if(TNET!==N)return;rtdb.ref(N.base+'/ball').once('value').then(s=>{const v=s.val();if(v&&TNET===N){N.bn=Math.max(N.bn,v.n|0);if(v.k==='h'&&v.rs&&N.rsn===(v.n|0)&&N.rso===v.o)return;N.seen=-1;tmApply(v,1)}}).catch(()=>{})})}
 function tmAct(k,o){const N=TNET;if(!N)return;N.an=(N.an||0)+1;rtdb.ref(N.base+'/act/'+uid).set({n:N.an,k,o:(o&&o.uid)||'',t:TS()}).catch(()=>{})}
 function tmNetTick(p,dt){const N=TNET;N.acc=(N.acc||0)+dt;if(N.acc<.075)return;const o={x:rd(p.x),z:rd(p.z),y:rd(Math.min(ADM.fly||ncOn()?9:1.2,p.y)),yaw:rd(wr(p.yaw)),e:N.e,d:dEnc(p),s:p.sp?1:0,c:p.ch?1:0},l=N.ls;
   if(l&&Math.abs(o.x-l.x)<.01&&Math.abs(o.z-l.z)<.01&&Math.abs(o.y-l.y)<.01&&Math.abs(o.yaw-l.yaw)<.02&&o.e===l.e&&o.d===l.d&&o.s===l.s&&o.c===l.c&&N.acc<.45)return;
@@ -7060,7 +7061,7 @@ function tmSched(team){const N=TNET;clearTimeout(N.dk);const other=1-team,cut=(C
 function tmApply(R,force){const N=TNET;if(!N||!R)return;if(!force&&(R.n|0)<=(N.seen|0))return;N.seen=R.n|0;N.bn=Math.max(N.bn|0,R.n|0);N.rec=R;N.live=true;
   if(!force&&R.b===uid&&R.n===N.myn)return;// my own write coming back
   const me=P[0],who=tmQ(R.o);
-  if(R.k==='h'&&R.rs){clearTimeout(N.dk);if(!ending&&who){TPASS=null;flight=null;loose=null;reset(who.tm);P.forEach(q=>q.ball=false);who.ball=true;N.e++;P.forEach(q=>{if(q.rem){q.stale={e:q.tgt?q.tgt.e:q.re,until:performance.now()+700};q.tgt=null;q.re=-2;q.rd=undefined}});N.hold=performance.now()+250}return}
+  if(R.k==='h'&&R.rs){clearTimeout(N.dk);N.rsn=R.n|0;N.rso=R.o;if(!ending&&who){TPASS=null;flight=null;loose=null;reset(who.tm);P.forEach(q=>q.ball=false);who.ball=true;N.e++;P.forEach(q=>{if(q.rem){q.stale={e:q.tgt?q.tgt.e:q.re,until:performance.now()+700};q.tgt=null;q.re=-2;q.rd=undefined}});N.hold=performance.now()+250}return}
   if(R.k==='h'&&R.w==='s'&&R.f===uid&&me.ball&&who&&performance.now()-CHKEND<STEALGRACE){say('Too early to steal after the check-up');tmWrite({k:'h',o:uid,w:'p'});return}
   if(R.k==='h'&&R.w==='s'&&R.f===uid&&me.ball&&who&&(me.dt>.05||me.rel||performance.now()-(me.dtAt||0)<DUR*1000+260)){// they reached in while I was crossing: their ankles break, I keep it
     who.fall=3;who.ch=0;stat('ankles');say('ANKLES BROKEN!');tmAct('x',who);tmWrite({k:'h',o:uid,w:'p'});return}
@@ -7170,7 +7171,7 @@ function pSlotsUI(){if(!PARK||!PARK.g)return;PCOURTS.forEach(c=>{const sl=PARK.s
 function pRelease(){const s=PARK&&PARK.mySlot;if(!s)return;PARK.mySlot=null;try{const r=rtdb.ref('park/c/'+s);r.onDisconnect().cancel();r.transaction(cur=>cur&&cur.u===uid?null:undefined).catch(()=>{})}catch(e){}}
 function pClaim(key){if(PARK.claiming)return;PARK.claiming=1;const r=rtdb.ref('park/c/'+key);
   r.transaction(cur=>{if(cur&&cur.u&&cur.u!==uid&&nowS()-(cur.t||0)<30000)return;return{u:uid,n:String(myName()).slice(0,20),t:firebase.database.ServerValue.TIMESTAMP,av:avStr().slice(0,700),ti:String(ECO.eq.title||'').slice(0,30),c:String(ECO.eq.cel||''),e:String(ECO.eq.eff||'')}})
-   .then(res=>{PARK.claiming=0;if(res&&res.committed&&PARK.on){PARK.mySlot=key;r.onDisconnect().remove();PARK.hb=performance.now();say2('You joined '+key.split('/')[0].replace('o','1v1 ').replace('t2','2v2').replace('t3','3v3'))}}).catch(()=>{PARK.claiming=0})}
+   .then(res=>{PARK.claiming=0;if(res&&res.committed&&!PARK.on)r.remove().catch(()=>{});else if(res&&res.committed){PARK.mySlot=key;r.onDisconnect().remove();PARK.hb=performance.now();say2('You joined '+key.split('/')[0].replace('o','1v1 ').replace('t2','2v2').replace('t3','3v3'))}}).catch(()=>{PARK.claiming=0})}
 function say2(t){const e=$('pkmsg');if(!e)return;e.textContent=t;e.classList.remove('in');void e.offsetWidth;e.classList.add('in')}
 function pCircleTick(dt){const me=PARK.me;let here=null;for(const k in PARK.rings){const R=PARK.rings[k];if(Math.hypot(me.x-R.p.x,me.z-R.p.z)<1.02){here=R.c.id+'/'+R.i;break}}
   if(PARK.mySlot&&PARK.mySlot!==here)pRelease();if(here&&!PARK.mySlot){const R=PARK.rings[here.replace('/','_')];if(R&&!R.taken)pClaim(here)}
@@ -8323,6 +8324,7 @@ function greenFlash(){const e=$('gflash');if(!e)return;e.classList.remove('go','
 {const _rl=release;release=function(p){try{if(p===P[0]&&(p.ch||p.m>0)&&isGreen(p))greenFlash()}catch(e){}return _rl.apply(this,arguments)}}
 // ---- graphics: auto-detect slow computers (Chromebooks, low memory) and keep the frame rate up ----
 function GFXMODE(){try{return localStorage.getItem('hoops.gfx')||'auto'}catch(e){return'auto'}}
+const SQSEG=LOWDEV()?[16,12]:[22,16];
 function LOWDEV(){const m=GFXMODE();if(m==='low')return true;if(m==='high')return false;const ua=navigator.userAgent||'';
   return /CrOS/.test(ua)||(+navigator.deviceMemory>0&&+navigator.deviceMemory<=4)||(+navigator.hardwareConcurrency>0&&+navigator.hardwareConcurrency<=2)||/Android|iPhone|iPad|Mobile/.test(ua)}
 const PQMIN=()=>LOWDEV()?1:0;
@@ -10350,8 +10352,8 @@ const TMCHK=2100,TMFIRST=7500;
 let RAWDT=0,INLOOP=0;
 {const _lo=loop;loop=function(n){RAWDT=Math.max(0,Math.min(5,(n-last)/1e3))||0;INLOOP=1;try{if(running&&TNET)tmHeal()}catch(e){}try{return _lo.apply(this,arguments)}finally{INLOOP=0}}}
 // goal cutscenes run in real time on every computer, however slow it is (small steps so nothing inside them jumps)
-{const _ct=cutTick;cutTick=function(dt){if(!INLOOP||!CUT||!(RAWDT>dt+.004))return _ct.apply(this,arguments);const C=CUT;let left=Math.min(RAWDT,1.5);
-  while(left>1e-4&&CUT===C){const s=Math.min(.05,left);left-=s;_ct.call(this,s)}}}
+{const _ct=cutTick;cutTick=function(dt){if(!INLOOP||!CUT||WARMING)return _ct.apply(this,arguments);const C=CUT;let left=cutStep(C,dt);const mx=Math.min(.25,Math.max(.05,left/60));
+  while(left>1e-4&&CUT===C){const s=Math.min(mx,left);left-=s;_ct.call(this,s)}}}
 // a number that turned into "not a number" makes a whole player disappear: put it right on the spot
 function tmHeal(){for(const q of P){if(!q||!q.g)continue;if(typeof q.sw!=='number')q.sw=0;for(const k in q)if(typeof q[k]==='number'&&q[k]!==q[k])q[k]=0;
   const g=q.g,h=g.position.x+g.position.y+g.position.z+g.rotation.x+g.rotation.y+g.rotation.z+(q.hips?q.hips.position.y+q.hips.rotation.x:0)+(q.torso?q.torso.rotation.x+q.torso.rotation.y+q.torso.rotation.z:0);
@@ -10393,12 +10395,12 @@ function tmLs(l,dt){if(TNET&&l.t0)tmStep(l);else stepLoose(l,dt)}
 {const _fe=tmFlightEnd;tmFlightEnd=function(f){const N=TNET;if(!N)return _fe.apply(this,arguments);
   if(!f.make){if(f.R)loose=tmRebound(f.R);else if(f.by===P[0])tmLooseOut('m');return}
   if(f.by===P[0])tmNetMake(f);tmPlan(f.n,f.by,f.T0||nowS(),f.dur*1000,CUT?CUT.dur:0)}}
-function tmPlan(n,by,T0,D,cut){const N=TNET;if(!N)return;const eff=by===P[0]?ECO.eq.eff:(by.cos||{}).e;N.lastScore=by.tm;N.mk={n,team:by.tm,by:by.uid,at:T0+D+1700+Math.max(cut||0,CUTDUR[eff]||0)*1000}}
+function tmPlan(n,by,T0,D,cut){const N=TNET;if(!N)return;const eff=by===P[0]?ECO.eq.eff:(by.cos||{}).e;N.lastScore=by.tm;N.mk={n,team:by.tm,by:by.uid,at:T0+D+1700+Math.max(cut||0,by===P[0]?CUTDUR[eff]||0:cutLen(eff))*1000}}
 tmSched=function(){};// (the shooter's own timer is replaced by the plan above, which works even if the shooter lags or leaves)
 {const _nw=tmNetWatch;tmNetWatch=function(dt){const N=TNET;if(!N)return;const m=N.mk;
   if(m&&!ending&&running){if(N.rec&&(N.rec.n|0)>(m.n|0)){N.mk=null}
     else{const here=P.filter(q=>!q.gone&&q.uid).map(q=>q.uid).sort((a,b)=>(b===m.by?1:0)-(a===m.by?1:0)||(a<b?-1:1)),rank=Math.max(0,here.indexOf(uid));
-      if(nowS()>m.at+rank*700&&(score[m.team]<TEAM.win)){N.mk=null;const O=P.filter(q=>q.tm===1-m.team&&!q.gone).sort((a,b)=>a.slot-b.slot)[0];if(O)tmResetTo(O)}
+      if(nowS()>m.at+rank*1500&&(score[m.team]<TEAM.win)){N.mk=null;const O=P.filter(q=>q.tm===1-m.team&&!q.gone).sort((a,b)=>a.slot-b.slot)[0];if(O)tmResetTo(O)}
       return}}
   return _nw.apply(this,arguments)}}
 // my own reset has to run here too (my own records are otherwise ignored when they come back)
@@ -13378,7 +13380,7 @@ function cGround(G,low){const S2=low?1024:2048,U=S2/82,t=cTex(S2,S2,(g,W)=>{cons
     // court yards
     PCOURTS.forEach(c=>{g.fillStyle='#1a1824';g.fillRect(m(c.x-6.4),m(c.z-6.7),12.8*U,12.1*U)})});t.anisotropy=low?4:8;
   const al=low?null:pTex(512,512,(g,W)=>{g.fillStyle='#e9e9e9';g.fillRect(0,0,W,W);for(let i=0;i<115;i++){const x=cR()*W,y=cR()*W,r=8+cR()*34,q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,'rgba(92,92,92,.95)');q.addColorStop(.6,'rgba(110,110,110,.7)');q.addColorStop(1,'rgba(233,233,233,0)');g.fillStyle=q;g.save();g.translate(x,y);g.scale(1,.55+cR()*.5);g.translate(-x,-y);g.fillRect(x-r,y-r,2*r,2*r);g.restore()}g.globalCompositeOperation='multiply';for(let i=0;i<80;i++){g.fillStyle='rgba(205,205,205,.6)';g.fillRect(cR()*W,0,1+cR()*5,W)}g.globalCompositeOperation='source-over'});
-  const m=new THREE.MeshStandardMaterial({map:t,roughness:.42,metalness:.12,transparent:!low,alphaMap:al,opacity:1});const o=new THREE.Mesh(new THREE.PlaneGeometry(82,82),m);o.userData.keep=1;o.rotation.x=-Math.PI/2;o.position.y=.004;o.receiveShadow=true;o.renderOrder=-4;G.add(o)}
+  const m=new THREE.MeshStandardMaterial({map:t,roughness:.42,metalness:.12,transparent:!low,alphaMap:al,opacity:1});const o=new THREE.Mesh(new THREE.PlaneGeometry(82,82),m);o.userData.keep=1;o.rotation.x=-Math.PI/2;o.position.y=.004;o.receiveShadow=true;o.renderOrder=-4;CTY.gd=o;G.add(o)}
 // glowing lines on the floor, light pools under the lamps, light cones over the courts
 function cGlowTex(){return CTY.gt||(CTY.gt=pTex(128,128,(x,w)=>{const g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.25,'rgba(255,255,255,.5)');g.addColorStop(.6,'rgba(255,255,255,.13)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,w,w)}))}
 function cPools(G,L){const n=L.length,o=new THREE.Object3D(),c=new THREE.Color(),im=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:cGlowTex(),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}),n);L.forEach(([x,z,r,col,k],i)=>{o.position.set(x,.034,z);o.rotation.set(-Math.PI/2,0,0);o.scale.set(r*2,r*2,1);o.updateMatrix();im.setMatrixAt(i,o.matrix);im.setColorAt(i,c.setHex(col).convertSRGBToLinear().multiplyScalar(k||.4))});im.frustumCulled=false;im.renderOrder=-2;G.add(im)}
@@ -13478,7 +13480,7 @@ function cityTick(dt){if(!CTY.g||!PARK.me)return;const T=CTY.t=(CTY.t+dt)%36000;
   if(CTY.red)CTY.red.material.opacity=.35+.65*Math.max(0,Math.sin(T*2.1));if(CTY.sl)CTY.sl.forEach((m,i)=>{m.rotation.set(.42*Math.sin(T*.21+i*2),0,.42*Math.cos(T*.17+i*2.6))});
   if(CTY.ship){const a=T*.028;CTY.ship.position.set(Math.cos(a)*35,33+Math.sin(T*.3)*.8,Math.sin(a)*35);CTY.ship.rotation.y=-a;CTY.ship.rotation.z=.04}
   const R0=CTY.train;if(R0){R0.t+=dt;if(R0.t>0){const z=-95+R0.t*21,on=z<130;R0.o.visible=on;R0.o.position.z=z;if(!R0.s&&z>-55){R0.s=1;sfxAt('train',-36,cp0.z*.5,1,1,26)}if(!on){R0.t=-(24+Math.random()*16);R0.s=0}}}
-  const Z=CTY.scr;if(Z){Z.a=(Z.a||0)+dt;const st=CTY.low||PQ>1?.4:.12;if(Z.a>st){cScreenDraw(Z.a);Z.a=0}}
+  const Z=CTY.scr;if(Z){Z.a=(Z.a||0)+dt;const st=CTY.low||PQ>1?1.1:PQ?.3:.12;if(Z.a>st){cScreenDraw(Z.a);Z.a=0}}
   const cut=!!CUT,now=performance.now();sxLoop('city',cut?0:.9);if(!cut&&now>(CTY.ns||0)){CTY.ns=now+9000+Math.random()*16000;const a=Math.random()*6.283,x=cp0.x+Math.cos(a)*30,z=cp0.z+Math.sin(a)*30;Math.random()<.6?sfxAt('horn',x,z,.35,.8+Math.random()*.35,20):sfxAt('siren',x,z,1,1,30)}}
 {const _pl=pLife;pLife=function(dt){const r=_pl.apply(this,arguments);try{cityTick(dt)}catch(e){if(!cityTick._w){cityTick._w=1;console.warn('city',e)}}return r}}
 pGround=function(q){if((q.y||0)>.3)return'step';for(const c of PCOURTS)if(Math.abs(q.x-c.x)<5.5&&Math.abs(q.z-c.z+.5)<5)return'step';return'stone'};
@@ -13679,7 +13681,7 @@ const FIGS=new Map();
 function figSweep(){if(!S||CUT||!FIGS.size)return 0;const gone=[];for(const[q,n]of FIGS){let r=q.g;while(r.parent)r=r.parent;if(r.isScene)FIGS.set(q,0);else if(n>=1)gone.push(q);else FIGS.set(q,n+1)}if(!gone.length)return 0;
   const G=new Set(),M=new Set(),T=new Set(),each=(o,f)=>{if(o.geometry)f(o.geometry,0);if(o.material)[].concat(o.material).forEach(m=>{if(!m)return;f(m,1);for(const k in m){const v=m[k];if(v&&v.isTexture)f(v,2)}})},sets=[G,M,T];S.traverse(o=>each(o,(x,i)=>sets[i].add(x)));for(const q of FIGS.keys())if(!gone.includes(q))q.g.traverse(o=>each(o,(x,i)=>sets[i].add(x)));
   if(FACE)T.add(FACE);const done=new Set();for(const q of gone){FIGS.delete(q);q.g.traverse(o=>each(o,(x,i)=>{if(!sets[i].has(x)&&!done.has(x)){done.add(x);x.dispose()}}))}return done.size}
-setInterval(()=>{try{figSweep()}catch(e){}},9000);
+setInterval(()=>{if(running&&INTRO<=0)return;try{figSweep()}catch(e){}},9000);
 ;
 
 ;
@@ -14104,7 +14106,7 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 @media(max-width:700px){#pksf{top:calc(54px + env(safe-area-inset-top));font-size:17px;padding:5px 12px}}`}));
 
 // ----- when somebody leaves the city their body really goes away, so memory does not creep up (shared shapes simply load again if they are still used) -----
-function pkFree(g){try{g&&g.traverse(o=>{if(o.geometry&&o.geometry.dispose)o.geometry.dispose();const M=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];M.forEach(m=>{if(m.map&&m.map.dispose)m.map.dispose()})})}catch(e){}}
+function pkFree(g){try{if(g)for(const q of FIGS.keys())if(q.g===g){FIGS.delete(q);break}g&&g.traverse(o=>{if(o.geometry&&o.geometry.dispose)o.geometry.dispose();const M=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];M.forEach(m=>{if(m.map&&m.map.dispose)m.map.dispose()})})}catch(e){}}
 {const _pd=pDel;pDel=function(k){const q=PARK&&PARK.o[k],g=q&&q.g,r=_pd.apply(this,arguments);if(g&&!g.parent)pkFree(g);return r}}
 {const _pc=parkClose;parkClose=function(){const g=PARK&&PARK.on&&PARK.me&&PARK.me.g,r=_pc.apply(this,arguments);if(g&&!g.parent)pkFree(g);return r}}
 ;
@@ -14379,6 +14381,170 @@ WFX.phoenix={setup(C){nxStart(C,9.4);const g=C.g,low=C.low,hx=H.x,hz=H.z;C.s0=V3
   nxOp(Q('.nx-f'),Math.max(t>1.52?Math.max(0,.85-(t-1.54)*4):0,t>7.48?Math.max(0,1-(t-7.5)*2.8):0));nxOp(Q('.nx-t'),s(t,7.95,8.2)*(1-s(t,8.85,9.15)));nxBye(C)}};
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
 .nx-phx .nx-f{background:radial-gradient(circle at 50% 50%,#fff,#ffe9b0 45%,#ff9a3acc)}.nx-phx .nx-v{background:radial-gradient(ellipse at 50% 50%,transparent 55%,#1a0400b8 100%)}.nx-phx .nx-t{bottom:7%}.nx-phx .nx-t small{color:#ffd08a}.nx-phx .nx-t b{color:#fff4d8;text-shadow:0 0 30px #ff7a1a,0 0 60px #ff3a0a,0 5px 0 #3a0c02}.nx-phx .nx-t i{display:block;font:italic 600 clamp(14px,2.1vw,24px) Georgia,serif;color:#ffb46a}`}));
+;
+
+;
+// ===== 🤖 NOBODY AROUND? stand in a circle for 3 seconds and you can play a bot (1v1, 2v2 or 3v3, whatever that court is) =====
+const PBW={k:null,t:0,on:null,hint:'',WAIT:3},BDN=['Easy','Medium','Hard','Pro','Elite','Legend'];let PARKBOT=0,PBARM=0;
+const PBHINT='Walk onto a glowing circle to join a game. Click to look around.';
+$('parkui').insertAdjacentHTML('beforeend','<div id="pkbot" class="hide"><button id="pkbgo"></button><button id="pkbdf"></button></div>');
+function pbRing(){const me=PARK.me;if(!me||me._bs!=null||me._slg||me._nc||me._car||me._kn||(me.y||0)>1.2)return null;for(const k in PARK.rings){const R=PARK.rings[k];if(Math.hypot(me.x-R.p.x,me.z-R.p.z)<1.02)return R}return null}
+function pbUI(){const e=$('pkbot'),c=PBW.on,h=c?c.n+'|'+set.diff+'|'+(TCH.on?1:0):'';if(h===PBW.h)return;PBW.h=h;e.classList.toggle('hide',!c);if(!c)return;
+  $('pkbgo').innerHTML='<kbd>E</kbd><span>🤖 '+(c.n>1?'Play '+c.n+'v'+c.n+' with bots':'Play a bot')+'</span>';$('pkbdf').innerHTML='<kbd>Q</kbd><span>'+BDN[cl(set.diff|0,0,5)]+'</span><small>'+(TCH.on?'tap to change':'change')+'</small>'}
+function pbTick(){const R=pbRing(),c=R&&R.c,mine=PARK.mySlot&&c&&PARK.mySlot.split('/')[0]===c.id,busy=PARK.started||mine&&pFull(c);
+  if(!R||busy){if(PBW.hint){PBW.hint='';if(!busy)pHint(PBHINT)}PBW.k=null;PBW.on=null;pbUI();return}
+  const k=c.id+'_'+R.i,now=performance.now();if(PBW.k!==k){PBW.k=k;PBW.t=now}const left=PBW.WAIT-(now-PBW.t)/1000;PBW.on=left<=0?c:null;
+  const w=c.n>1?'players':'a player',h=left>0?'Waiting for '+w+'… you can play '+(c.n>1?'bots':'a bot')+' in '+Math.ceil(left):'Keep waiting for '+w+', or play '+(c.n>1?'bots':'a bot')+' now';if(h!==PBW.hint){PBW.hint=h;pHint(h)}pbUI()}
+function pbDiff(){set.diff=((set.diff|0)+1)%BDN.length;try{save();syncDiff()}catch(e){}sfx('sit',.5);pbUI()}
+// start: leave the circle for the next person, play, and come back to the city afterwards
+function pbStart(n){if(running||typeof FORCED!=='undefined'&&FORCED)return;if(PARK&&PARK.on)parkClose(true);inQ=false;PARKFROM=1;PARKARM=1;PBARM=n;if(n>1)tmOffline(n);else{LASTTM=null;TEAM=null;TNET=null;startGame()}}
+function pbGo(){const c=PBW.on;if(!c||!PARK||!PARK.on||PARK.started)return;const mine=PARK.mySlot&&PARK.mySlot.split('/')[0]===c.id;if(mine&&pFull(c))return;pbStart(c.n)}
+{const _t=pCircleTick;pCircleTick=function(dt){const r=_t.apply(this,arguments);try{pbTick()}catch(e){}return r}}
+{const _n=psNear;psNear=function(){return PBW.on?null:_n.apply(this,arguments)}}
+{const _p=pUse;pUse=function(){if(PARK&&PARK.on&&PBW.on&&!CSHOP.open){if(performance.now()-(PSIT.u||0)<350)return;PSIT.u=performance.now();return pbGo()}return _p.apply(this,arguments)}}
+$('pkact').onclick=e=>{e.stopPropagation();e.currentTarget.blur();pUse()};
+$('pkbgo').onclick=e=>{e.stopPropagation();e.currentTarget.blur();pbGo()};$('pkbdf').onclick=e=>{e.stopPropagation();e.currentTarget.blur();pbDiff()};
+addEventListener('keydown',e=>{if(e.code!=='KeyQ'||e.repeat||!PARK||!PARK.on||!PBW.on||cap||CSHOP.open)return;if(/INPUT|TEXTAREA/.test((e.target&&e.target.tagName)||''))return;pbDiff()});
+{const _pc=parkClose;parkClose=function(){PBW.k=null;PBW.on=null;PBW.hint='';try{pbUI()}catch(e){}return _pc.apply(this,arguments)}}
+{const _po=parkOpen;parkOpen=function(){PARKBOT=0;return _po.apply(this,arguments)}}
+{const _sg=startGame;startGame=function(){PARKBOT=PBARM;PBARM=0;const r=_sg.apply(this,arguments);$('pbx').style.display='none';return r}}
+// after the game: back to the city, or the same bot again; in the pause menu: straight back to the city
+$('rplay').insertAdjacentHTML('afterend','<button id="pbx" class="ghost" style="display:none"></button>');
+function pbBtn(t){const b=$('pbx');b.style.display=t?'':'none';if(t)b.textContent=t}
+{const _eg=endGame;endGame=function(){const was=running,n=PARKBOT;const r=_eg.apply(this,arguments);if(was&&!running)pbBtn(n?(n>1?'🤖 Play the bots again':'🤖 Play the bot again'):'');return r}}
+{const _p=setPause;setPause=function(on){const v=_p.apply(this,arguments);if(running)pbBtn(on&&PARKBOT?'🌃 Back to the city':'');return v}}
+$('pbx').onclick=()=>{const n=PARKBOT;if(!n)return;if(running){leaveGame();return parkOpen()}$('pause').classList.add('hide');$('rplay').classList.add('hide');pbStart(n)};
+{const _r=$('rplay').onclick;$('rplay').onclick=function(){if(PARKBOT){$('pause').classList.add('hide');$('rplay').classList.add('hide');return parkOpen()}return _r.apply(this,arguments)}}
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
+#pkbot{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);display:flex;align-items:stretch;gap:8px;pointer-events:auto;z-index:5;animation:pkai .22s cubic-bezier(.2,1.5,.4,1) both}#pkbot.hide{display:none!important}
+#pkbot button{width:auto!important;margin:0!important;display:flex;align-items:center;gap:10px;padding:10px 18px!important;border-radius:16px!important;background:#120d24e8!important;border:2px solid #4dff88!important;box-shadow:0 8px 30px #0009,0 0 22px #4dff8855!important;color:#fff!important;font-size:17px!important;letter-spacing:.5px!important;text-transform:none!important;white-space:nowrap}
+#pkbot #pkbdf{border-color:#ffffff44!important;box-shadow:0 8px 30px #0009!important;font-size:15px!important;padding:10px 14px!important}#pkbot kbd{font:900 17px 'Oswald',system-ui,sans-serif;background:#4dff88;color:#04240f;border-radius:8px;padding:2px 10px;box-shadow:0 3px 0 #1a8a44}#pkbot #pkbdf kbd{background:#d8d4ea;color:#1a1430;box-shadow:0 3px 0 #7a749a;font-size:15px}#pkbot small{color:#bdb4d8;font-size:12px;letter-spacing:0}
+body.touch #pkbot kbd{display:none}body.touch #pkbot{bottom:calc(92px + env(safe-area-inset-bottom));z-index:12}body.touch #pkbot button{padding:13px 18px!important}body.touch #pkbot #pkbdf{flex-direction:column;gap:0;padding:6px 14px!important;justify-content:center}body.touch #pkbot #pkbdf small{font-size:10.5px}@media(max-width:600px){body.touch #pkbot{bottom:calc(232px + env(safe-area-inset-bottom))}}`}));
+;
+
+;
+// ===== 🏀 ONE CHECK-UP PER BASKET: goal effects play to the end, and nothing repeats =====
+// How long is this goal effect? If my version does not know it (the other player updated first), wait instead of cutting it off.
+function cutLen(e){return!e||e==='none'?0:(+CUTDUR[e]||(FXS[e]?0:15))}
+// Does this round still need a check-up? Both players' games have a timer for it. Before, every timer that was left over started another one.
+function npNeed(N){if(!N||NET!==N||ending||!running)return false;const b=P.some(q=>q&&q.ball),r=N.rec;if(chk||r&&r.k==='h'&&b)return false;return!!(r&&r.k==='d'||loose&&loose.dead||!b&&!flight&&!loose)}
+{const _bw=bwrite;bwrite=function(rec){if(rec&&rec.k==='h'&&rec.rs&&!npNeed(NET))return;return _bw.apply(this,arguments)}}
+{const _ab=applyBall;applyBall=function(R){const N=NET,r=_ab.apply(this,arguments);if(N&&R&&R.k==='h')N.lm=0;return r}}
+schedReset=function(R){const N=NET;if(!N)return;const mine=R.o===uid;clearTimeout(N.dk);N.dk=setTimeout(()=>{if(NET!==N||!npNeed(N))return;holdThen(()=>{if(NET===N&&!ending)bwrite({k:'h',o:mine?N.opp:uid,rs:1})})},mine?900:6200+cutLen(N.oc&&N.oc.e)*1000)};
+// online, a goal effect starts one frame later, so the basket itself goes out first (a slow device used to send it seconds late)
+let BQ=null,WARMING=0;
+{const _b=burst;burst=function(id){if(INLOOP&&(NET||TNET)&&!WARMING&&!SHOWC&&!CUT&&id&&wmKind(id)==='cut'){BQ={id,by:LASTSC,t:performance.now()};return}return _b.apply(this,arguments)}}
+function bqGo(){const q=BQ;BQ=null;if(!q||!running||ending&&!P.includes(q.by))return;LASTSC=q.by;burst(q.id);if(CUT&&CUT.id===q.id)CUT.w0=q.t}
+// how far the effect should be by now: online it follows the real clock, so nobody is still watching when the next round starts
+function cutStep(C,dt){if((NET||TNET)&&C.w0)return cl((performance.now()-C.w0)/1000-C.t,.0005,60);return RAWDT>dt+.004?Math.min(RAWDT,5):dt}
+
+// ===== 🚀 SMOOTH: no freezes when an effect starts, lighter players, and the city adapts to slow computers =====
+// ----- graphics programs are kept once they are built, and the ones a match will need are built behind the VS screen -----
+const WRMD=new Set(),WQ=[],WLS={isScene:true,fog:null,environment:null,traverseVisible:null,traverse:null};let KPN=0,WFR=0;
+function rxHook(){if(!R||R.__rx)return;R.__rx=1;R.debug.checkShaderErrors=false;const ss=R.setSize.bind(R),sp=R.setPixelRatio.bind(R);
+  // setting the same size again still made the browser throw the whole picture away and start over
+  R.setSize=function(w,h,u){if(R.__hold){R.__sz=[w,h,u];return}const c=R.domElement,pr=R.getPixelRatio();if(c.width===Math.floor(w*pr)&&c.height===Math.floor(h*pr)&&(u===false||R.__st===w+'x'+h))return;if(u!==false)R.__st=w+'x'+h;return ss(w,h,u)};
+  R.setPixelRatio=function(v){if(R.__hold){R.__pr=v;return}if(v!==R.getPixelRatio())sp(v)}}
+{const _in=init;init=function(){const r=_in.apply(this,arguments);rxHook();return r}}
+function fxKeep(){const L=R&&R.info.programs;if(!L)return;let n=0;for(const p of L){if(!p.__k){p.__k=1;p.usedTimes++}p.__n=p.__n||++KPN;if(p.usedTimes===1)n++}
+  const max=LOWDEV()?170:320;if(n>max){const old=L.filter(p=>p.__k&&p.usedTimes===1).sort((a,b)=>a.__n-b.__n).slice(0,n-max);for(const p of old){const i=L.indexOf(p);if(i<0)continue;p.usedTimes=0;L[i]=L[L.length-1];L.pop();try{p.destroy()}catch(e){}}}}
+{const _ec=endCut;endCut=function(){if(CUT)try{fxKeep()}catch(e){}return _ec.apply(this,arguments)}}
+{const _we=wmEnd;wmEnd=function(){try{fxKeep()}catch(e){}return _we.apply(this,arguments)}}
+// lights: while an effect runs they stay on, so nothing has to be rebuilt when one of them flickers
+lgGate=function(){if(!FXL||!FXL.length)return;let any=!!CUT||WARMING===2||!!(typeof WM!=='undefined'&&WM.X);const c=any;for(let i=0;!any&&i<FXL.length;i++)if(FXL[i].intensity>.001)any=true;for(let i=0;i<FXL.length;i++)FXL[i].visible=any;if(LAMP)LAMP.visible=c||LAMP.intensity>.001};
+function wqMake(list,on,xl){const V=FXL.map(l=>l.visible),lv=LAMP&&LAMP.visible;if(on){FXL.forEach(l=>l.visible=true);if(LAMP)LAMP.visible=true}
+  const LI=[];S.traverseVisible(o=>{if(o.isLight)LI.push(o)});if(xl)LI.push(...xl);WLS.fog=S.fog;WLS.environment=S.environment;WLS.traverseVisible=f=>LI.forEach(f);WLS.traverse=f=>list.forEach(f);
+  try{R.compile(WLS,CAM)}catch(e){}FXL.forEach((l,i)=>l.visible=V[i]);if(LAMP)LAMP.visible=lv}
+// some phones only finish a program the first time it really draws: draw it once into a single pixel in the corner
+let WHD=null;const wTex=m=>{const T=[];for(const k of['map','alphaMap','emissiveMap','bumpMap','normalMap','roughnessMap'])if(m[k]&&m[k].isTexture)T.push(m[k]);if(m.uniforms)for(const k in m.uniforms){const v=m.uniforms[k]&&m.uniforms[k].value;if(v&&v.isTexture)T.push(v)}return T};
+function wqDraw(list,xl){const hid=[],fc=[],vs=[];for(const c of S.children)if(!c.isLight&&c.visible){hid.push(c);c.visible=false}WHD=WHD||new THREE.Group();WHD.visible=true;for(const o of list){fc.push(o.frustumCulled);vs.push(o.visible);o.frustumCulled=false;o.visible=true;WHD.add(o)}if(xl)xl.forEach(l=>WHD.add(l));S.add(WHD);const au=R.shadowMap.autoUpdate;WARMING=2;
+  try{R.shadowMap.autoUpdate=false;R.setScissorTest(true);R.setScissor(0,0,1,1);R.render(S,CAM)}catch(e){}R.setScissorTest(false);R.shadowMap.autoUpdate=au;WARMING=0;S.remove(WHD);while(WHD.children.length)WHD.remove(WHD.children[0]);list.forEach((o,i)=>{o.frustumCulled=fc[i];o.visible=vs[i]});hid.forEach(c=>c.visible=true)}
+// everything on screen now, for when the effect lights come on
+lgWarm=function(xl){if(!R||!S||!CAM||!FXL||!FXL.length)return;LGW=1;const seen=new Set(),L=[];S.traverseVisible(o=>{if(!o.material)return;const k=[].concat(o.material)[0];if(seen.has(k))return;seen.add(k);L.push(o)});if(L.length)WQ.push({L,on:true,xl:Array.isArray(xl)&&xl.length?xl:null})};
+const WSKIP={deathnote:1};
+function fxWarm(id,who){if(!ready||CUT||!id||WRMD.has(id)||WSKIP[id]||wmKind(id)!=='cut'||SHOWC)return false;WRMD.add(id);WBZ=performance.now();const L=[],XL=[],b=document.body,sn={ls:LASTSC,wv:WVOL,cn:b.className,shk:SHK,bv:ball.visible,cam:[CAM.position.clone(),CAM.quaternion.clone(),CAM.up.clone(),CAM.fov],fog:S.fog&&[S.fog.color.getHex(),S.fog.near,S.fog.far],
+    li:[SUN,HEMI,LAMP].filter(Boolean).map(l=>[l,l.intensity,l.color.getHex()]),p:P.map(q=>[q,q.g.visible,q.g.position.clone(),q.g.rotation.clone(),q.g.scale.clone(),q.cel,q.x,q.z,q.y,q.yaw,q.ty])};
+  WARMING=1;WVOL=0;try{LASTSC=who||P[0];cutscene(id);if(CUT)CUT.g.traverse(o=>{if(o.isLight)XL.push(o);if(o.material&&o.geometry)L.push(o)})}catch(e){console.warn('warm',id,e)}try{if(CUT)endCut()}catch(e){CUT=null}WARMING=0;
+  LASTSC=sn.ls;WVOL=sn.wv;SHK=sn.shk;ball.visible=sn.bv;if(b.className!==sn.cn)b.className=sn.cn;CAM.position.copy(sn.cam[0]);CAM.quaternion.copy(sn.cam[1]);CAM.up.copy(sn.cam[2]);if(CAM.fov!==sn.cam[3]){CAM.fov=sn.cam[3];CAM.updateProjectionMatrix()}
+  if(sn.fog&&S.fog){S.fog.color.setHex(sn.fog[0]);S.fog.near=sn.fog[1];S.fog.far=sn.fog[2]}sn.li.forEach(([l,i,c])=>{l.intensity=i;l.color.setHex(c)});sn.p.forEach(([q,v,p,r,s,c,x,z,y,w,ty])=>{q.g.visible=v;q.g.position.copy(p);q.g.rotation.copy(r);q.g.scale.copy(s);q.cel=c;q.x=x;q.z=z;q.y=y;q.yaw=w;q.ty=ty});
+  if(L.length)WQ.push({L,on:true,fx:1,xl:XL.length?XL:null,T:new Set()});if(XL.length)lgWarm(XL);return true}
+// a little at a time: only behind the VS screen, during a check-up, or in the city
+function wqPump(ms,all){if(!WQ.length||!R||CUT)return;const t0=WBZ=performance.now();while(WQ.length){const J=WQ[0];J.i=J.i||0;if(J.i>=J.L.length){WQ.shift();fxKeep();if(J.fx){J.L.forEach(o=>{[].concat(o.material).forEach(m=>{try{m.dispose()}catch(e){}});try{o.geometry.dispose()}catch(e){}});J.T.forEach(t=>{try{t.dispose()}catch(e){}})}continue}
+    const n0=R.info.programs.length;const o=J.L[J.i++];if(J.fx){[].concat(o.material).forEach(m=>wTex(m).forEach(t=>{if(!R.properties.get(t).__webglTexture)J.T.add(t)}));wqDraw([o],J.xl)}else wqMake([o],J.on,J.xl);if(!all&&(R.info.programs.length>n0&&ms<8||performance.now()-t0>ms))break}}
+function wqMatch(){if(!running||SHOWC||CUT)return;if(chk&&INTRO<=0){if(!SWP&&chk.t>.3){SWP=1;figSweep();figSweep()}}else SWP=0;if(!(INTRO>0||chk&&!CUT)){return}WFR++;if(WFR===8)lgWarm();
+  if(WFR>12&&WFR%10===0&&INTRO>.5){const T=[[ECO.eq.eff,P[0]]];if(NET&&NET.oc)T.push([NET.oc.e,P[1]]);if(TNET)P.forEach(q=>{if(q.cos)T.push([q.cos.e,q])});for(const[e,q]of T)if(e&&e!=='none'&&!WRMD.has(e)&&fxWarm(e,q))break}
+  wqPump(INTRO>0?14:5)}
+{const _lo=loop;loop=function(n){if(BQ)try{bqGo()}catch(e){BQ=null;console.warn('effect',e)}const r=_lo.apply(this,arguments);try{wqMatch()}catch(e){}return r}}
+{const _sg=startGame;startGame=function(){BQ=null;WFR=0;for(let i=WQ.length;i--;)if(!WQ[i].fx)WQ.splice(i,1);const r=_sg.apply(this,arguments);if(running&&!SHOWC)setTimeout(()=>{try{if(running&&INTRO>0){figSweep();figSweep()}}catch(e){}},900);return r}}
+// clearing out what an effect left behind happens during the check-up, the VS screen or the menu, never while you play
+let SWP=0;
+// ----- changing the quality during a game no longer rebuilds everything: shadows are paused, not removed -----
+let SHOFF=0,PQX=1;
+{const _in=init;init=function(){const r=_in.apply(this,arguments);if(R&&!R.__sh){R.__sh=1;const _r=R.render;R.render=function(s,c){if(SHOFF===1&&SUN&&SUN.shadow.map&&s===S){SHOFF=2;const t=R.getRenderTarget(),a=R.getClearAlpha(),k=new THREE.Color();R.getClearColor(k);R.setRenderTarget(SUN.shadow.map);R.setClearColor(0xffffff,1);R.clear();R.setRenderTarget(t);R.setClearColor(k,a);R.shadowMap.autoUpdate=false}return _r.call(R,s,c)}}return r}}
+{const _ae=applyEnv;applyEnv=function(){if(!R)return _ae.apply(this,arguments);rxHook();R.__hold=1;R.__pr=R.__sz=null;let r;try{r=_ae.apply(this,arguments)}finally{R.__hold=0}
+    if(R.__pr!=null)R.setPixelRatio(R.__pr*PQX);if(R.__sz)R.setSize(...R.__sz);
+    if(SUN){const want=SUN.castShadow;SUN.castShadow=!set.lag;if(want){if(SHOFF)R.shadowMap.autoUpdate=true;SHOFF=0}else if(!set.lag&&!SHOFF)SHOFF=1}try{cityTier()}catch(e){}return r}}
+// on slow computers a shadow looks at 4 points instead of 17
+try{if(LOWDEV()){const K='shadowmap_pars_fragment',s=THREE.ShaderChunk[K],a=s.indexOf('shadow = ('),z=s.indexOf('* ( 1.0 / 17.0 );');if(a>0&&z>a){const q=(x,y)=>'texture2DCompare( shadowMap, shadowCoord.xy + vec2( '+x+', '+y+' ), shadowCoord.z )';THREE.ShaderChunk[K]=s.slice(0,a)+'shadow = ( '+[q('dx2','dy0'),q('dx1','dy2'),q('dx3','dy1'),q('dx0','dy3')].join(' + ')+' ) * .25;'+s.slice(z+17)}}}catch(e){}
+// ----- automatic quality: remembers what this computer can handle, and stops going up and down -----
+try{if(GFXMODE()==='auto'){const v=JSON.parse(localStorage.getItem('hoops.pq')||'0');if(v&&Date.now()-v.t<4*864e5&&v.q>PQ)PQ=Math.min(3,v.q)}}catch(e){}
+const pqSave=()=>{try{localStorage.setItem('hoops.pq',JSON.stringify({q:PQ,t:Date.now()}))}catch(e){}};
+let WBZ=0;// (frames in which something was being prepared do not count)
+perfTick=function(raw){if(!(raw>0)||raw>.5||performance.now()-WBZ<90||CUT&&CUT.t<.3)return;const P2=PF2;P2.n++;P2.sum+=Math.min(raw,.1);if(raw>1/40)P2.slow++;P2.t+=raw;if(P2.t<1.5)return;
+  const avg=P2.sum/P2.n,slow=P2.slow/P2.n;P2.n=P2.sum=P2.slow=P2.t=0;if(GFXMODE()==='high')return;const now=performance.now();
+  if(avg>1/45||slow>.3){P2.good=0;if(PQ<3){PQ++;P2.downAt=now;if(P2.upAt&&now-P2.upAt<40000){P2.fail=(P2.fail||0)+1;P2.upBlock=now+240000*P2.fail}pqSave();applyEnv();if(!perfTick.told){perfTick.told=1;toast('Graphics lowered to keep the game smooth (Settings → Graphics)')}}
+    else if(avg>1/33&&PQX===1&&(P2.bad=(P2.bad||0)+1)>=2){PQX=.82;applyEnv()}}
+  else{P2.bad=0;if(avg<1/57&&slow<.05&&PQ>PQMIN()&&now>P2.upBlock){if(++P2.good>=8){P2.good=0;if(PQX<1)PQX=1;else PQ--;P2.upAt=now;pqSave();applyEnv()}}else P2.good=0}};
+// ----- the city: reflections go first when a computer struggles -----
+function cityTier(){const G=CTY&&CTY.gd;if(!G||!CTY.rf)return;const on=PQ<1;if(CTY.rf.visible===on)return;CTY.rf.visible=on;const m=G.material;if(!G.userData.al)G.userData.al=m.alphaMap;m.transparent=on;m.alphaMap=on?G.userData.al:null;m.needsUpdate=true}
+{const _po=parkOpen;parkOpen=function(){const r=_po.apply(this,arguments);try{cityTier()}catch(e){}return r}}
+// somebody starts playing on a city court: get the city ready for effect lights, slowly
+let CLG=0;{const _pf=pvFig;pvFig=function(){const r=_pf.apply(this,arguments);if(!CLG&&PARK&&PARK.on&&!running){CLG=1;setTimeout(()=>{try{if(PARK&&PARK.on&&!running)lgWarm();else CLG=0}catch(e){}},1200)}return r}}
+{const _pl=parkLoop;parkLoop=function(n){const r=_pl.apply(this,arguments);try{if(WQ.length&&PARK&&PARK.on&&!running&&!WM.X&&(WFR=(WFR+1)%6)===0)wqPump(2)}catch(e){}return r}}
+// ----- players in the city: about 40 separate pieces each, drawn as about 15 -----
+const FUSM=()=>GTX.fus||(GTX.fus=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55}));const FKEY=['skin','shirt','shorts','shoe','hair','acc'];
+const fuSig=q=>FKEY.map(k=>{const m=q.mat[k];return m?m.color.getHex()+(m.transparent||m.opacity<1||m.map?'x':''):''}).join();
+function fuse(q){if(!q||q._fuP||!q.g||!q.mat||!q.g.parent)return false;if(q.hd===undefined)try{hdOf(q)}catch(e){}const M=FKEY.map(k=>q.mat[k]).filter(m=>m&&m.isMeshStandardMaterial&&!m.map&&!m.transparent&&m.opacity===1&&!(m.metalness>.05)&&!m.bumpMap&&!m.normalMap&&!m.alphaMap&&m.side===THREE.FrontSide&&!m.emissive.getHex());
+  const J=[q.hips,q.torso,q.hd&&q.hd.isObject3D?q.hd:null,q.hairG];q.arms.forEach(a=>J.push(a.sh,a.el));q.legs.forEach(l=>J.push(l.hp,l.kn,l.ft));const rec=[];
+  for(const g of J){if(!g||!g.isObject3D)continue;const L=g.children.filter(o=>o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&o.visible&&!o.children.length&&M.includes(o.material)&&o.geometry.attributes.normal&&o!==q.face);if(L.length<2)continue;
+    let nv=0,ni=0;L.forEach(o=>{const n=o.geometry.attributes.position.count;nv+=n;ni+=o.geometry.index?o.geometry.index.count:n});const P0=new Float32Array(nv*3),N0=new Float32Array(nv*3),C0=new Float32Array(nv*3),I0=new Uint16Array(ni);if(nv>65000)continue;let v=0,k=0;const V=new THREE.Vector3(),nm=new THREE.Matrix3();
+    L.forEach(o=>{o.updateMatrix();nm.getNormalMatrix(o.matrix);const G=o.geometry,p=G.attributes.position,n=G.attributes.normal,c=o.material.color,v0=v;for(let i=0;i<p.count;i++,v++){V.fromBufferAttribute(p,i).applyMatrix4(o.matrix).toArray(P0,v*3);V.fromBufferAttribute(n,i).applyMatrix3(nm).normalize().toArray(N0,v*3);C0[v*3]=c.r;C0[v*3+1]=c.g;C0[v*3+2]=c.b}if(G.index)for(let i=0;i<G.index.count;i++)I0[k++]=G.index.getX(i)+v0;else for(let i=0;i<p.count;i++)I0[k++]=v0+i});
+    const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P0,3));G.setAttribute('normal',new THREE.BufferAttribute(N0,3));G.setAttribute('color',new THREE.BufferAttribute(C0,3));G.setIndex(new THREE.BufferAttribute(I0,1));const m=new THREE.Mesh(G,FUSM());m.castShadow=L.some(o=>o.castShadow);m.receiveShadow=L.some(o=>o.receiveShadow);m.userData.fz=1;L.forEach(o=>{g.remove(o);o.geometry.dispose()});g.add(m);rec.push({g,m,L})}
+  q._fuP=rec;q._fuS=fuSig(q);return rec.length>0}
+function unfuse(q){const F=q&&q._fuP;if(!F)return;q._fuP=null;F.forEach(({g,m,L})=>{if(m.parent)m.parent.remove(m);m.geometry.dispose();L.forEach(o=>g.add(o))})}
+{const _aa=applyAv;applyAv=function(q){if(q&&q._fuP)unfuse(q);if(q)q._fuT=0;return _aa.apply(this,arguments)}}
+{const _g=grActor;grActor=function(src){if(src&&src._fuP)unfuse(src);return _g.apply(this,arguments)}}
+{const _ws=wmStart;wmStart=function(W){try{for(const k in W.f)unfuse(W.f[k])}catch(e){}const r=_ws.apply(this,arguments);try{const X=WM.X;if(r&&X&&X.wg){X.cq=[];X.wg.traverse(o=>{if(o.material)X.cq.push(o)});X.ci=0;wmReady(X)}}catch(e){}return r}}
+// an effect on a court in the city that this computer has not shown before: get it ready piece by piece, then show it
+function wmReady(X){if(!X.cq)return;const xl=[];X.wg.traverse(o=>{if(o.isLight)xl.push(o)});const t0=performance.now();while(X.ci<X.cq.length){const n=R.info.programs.length;wqMake([X.cq[X.ci++]],true,xl);if(R.info.programs.length>n||performance.now()-t0>8)break}if(X.ci>=X.cq.length){X.cq=null;X.wg.visible=true;fxKeep()}else X.wg.visible=false}
+{const _wt=wmTick;wmTick=function(){const r=_wt.apply(this,arguments);try{const X=WM.X;if(X&&X.cq&&(X.cf=(X.cf||0)+1)%2===0)wmReady(X)}catch(e){}return r}}
+let FUT=0;
+{const _pl=pLife;pLife=function(dt){const r=_pl.apply(this,arguments);if((FUT+=dt)>.25){FUT=0;try{const L=[PARK.me];for(const k in PARK.o)L.push(PARK.o[k]);if(!WM.X&&typeof PV==='object')for(const c in PV){const W=PV[c];if(W&&W.f)for(const u in W.f)L.push(W.f[u])}
+      for(const q of L){if(!q||!q.g)continue;if(q._fuP){if(fuSig(q)!==q._fuS)unfuse(q),q._fuT=0;continue}q._fuT=(q._fuT||0)+1;if(q._fuT>=4&&q.g.visible&&!q.cel){q._fuT=-8;if(fuse(q))break}}}catch(e){console.warn('fuse',e)}}return r}}
+// ----- the 14 circles on the courts (rings, floors and beams were 42 pieces) are drawn as two -----
+const RGB={f:null,b:null,K:null};
+function ringBatch(){if(RGB.f||!PARK||!PARK.g||!PARK.rings)return;const K=RGB.K=Object.keys(PARK.rings);if(!K.length||K.length>16)return;PARK.g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(PARK.g.matrixWorld).invert(),M=new THREE.Matrix4();
+  const mk2=(get)=>{const P0=[],U0=[],S0=[],C0=[],I0=[];K.forEach((k,s)=>get(PARK.rings[k]).forEach(([o,kind])=>{const g=o.geometry,p=g.attributes.position,u=g.attributes.uv,c=o.material.color||new THREE.Color(1,1,1),v0=P0.length/3;M.multiplyMatrices(inv,o.matrixWorld);const V=new THREE.Vector3();for(let i=0;i<p.count;i++){V.fromBufferAttribute(p,i).applyMatrix4(M);P0.push(V.x,V.y,V.z);U0.push(u?u.getX(i):0,u?u.getY(i):0);S0.push(s,kind);C0.push(c.r,c.g,c.b)}if(g.index)for(let i=0;i<g.index.count;i++)I0.push(g.index.getX(i)+v0);else for(let i=0;i<p.count;i++)I0.push(v0+i)}));
+    const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P0,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(U0,2));G.setAttribute('aS',new THREE.Float32BufferAttribute(S0,2));G.setAttribute('aC',new THREE.Float32BufferAttribute(C0,3));G.setIndex(I0);return G};
+  const R0=PARK.rings[K[0]],rm=R0.ring.material,bm=R0.beam.material;
+  const fm=new THREE.MeshBasicMaterial({transparent:true,depthWrite:rm.depthWrite,depthTest:rm.depthTest,side:rm.side,blending:rm.blending,fog:rm.fog,toneMapped:rm.toneMapped}),uf={uRO:{value:new Float32Array(16).fill(0)},uDO:{value:new Float32Array(16).fill(0)}};
+  fm.onBeforeCompile=s=>{Object.assign(s.uniforms,uf);s.vertexShader='attribute vec2 aS;attribute vec3 aC;varying vec4 vRC;uniform float uRO[16];uniform float uDO[16];\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nint si=int(aS.x+.5);vRC=vec4(aC,aS.y>.5?uDO[si]:uRO[si]);');s.fragmentShader='varying vec4 vRC;\n'+s.fragmentShader.replace('#include <color_fragment>','diffuseColor*=vRC;')};fm.customProgramCacheKey=()=>'ringbatch';
+  const F=new THREE.Mesh(mk2(R=>[[R.disc,1],[R.ring,0]]),fm);F.frustumCulled=false;F.renderOrder=R0.ring.renderOrder;F.userData.keep=1;
+  // the beams keep their own look; each one gets its own strength
+  let B=null;const vs=bm.vertexShader,fs=bm.fragmentShader;if(/uniform float[^;]*\buA\b/.test(fs)&&/gl_Position/.test(vs)){const u2={};for(const k in bm.uniforms)if(k!=='uA')u2[k]=bm.uniforms[k];u2.uBO={value:new Float32Array(16).fill(0)};const col=k=>bm.uniforms[k]&&bm.uniforms[k].value&&bm.uniforms[k].value.isColor,ck=Object.keys(bm.uniforms).find(col);
+    let f2=fs.replace(/uniform float ([^;]*)\buA\b([^;]*);/,(m,a,b)=>{const L=(a+b).split(',').map(x=>x.trim()).filter(Boolean);return(L.length?'uniform float '+L.join(',')+';':'')+'varying float vBA;'}).replace(/\buA\b/g,'vBA');if(ck){f2=f2.replace(new RegExp('uniform vec3 '+ck+';'),'varying vec3 vBC;').replace(new RegExp('\\b'+ck+'\\b','g'),'vBC')}
+    const v2='attribute vec2 aS;attribute vec3 aC;uniform float uBO[16];varying float vBA;varying vec3 vBC;\n'+vs.replace(/void main\(\)\s*\{/,'void main(){vBA=uBO[int(aS.x+.5)];vBC=aC;');
+    const G=mk2(R=>[[R.beam,0]]);if(ck){const a=G.attributes.aC,s=G.attributes.aS;for(let i=0;i<a.count;i++){const c=PARK.rings[K[s.getX(i)]].beam.material.uniforms[ck].value;a.setXYZ(i,c.r,c.g,c.b)}}
+    B=new THREE.Mesh(G,new THREE.ShaderMaterial({uniforms:u2,vertexShader:v2,fragmentShader:f2,transparent:true,depthWrite:bm.depthWrite,depthTest:bm.depthTest,side:bm.side,blending:bm.blending,fog:false}));B.frustumCulled=false;B.renderOrder=R0.beam.renderOrder;B.userData.keep=1}
+  PARK.g.add(F);if(B)PARK.g.add(B);K.forEach(k=>{const R=PARK.rings[k];R.g.remove(R.ring,R.disc);if(B)R.g.remove(R.beam)});RGB.f=F;RGB.b=B;RGB.uf=uf}
+function ringSync(){if(!RGB.f)return;const a=RGB.uf.uRO.value,b=RGB.uf.uDO.value,c=RGB.b&&RGB.b.material.uniforms.uBO.value;RGB.K.forEach((k,i)=>{const R=PARK.rings[k];if(!R)return;a[i]=R.ring.material.opacity;b[i]=R.disc.material.opacity;if(c)c[i]=R.beam.visible?R.beam.material.uniforms.uA.value:0})}
+{const _pt=pCircleTick;pCircleTick=function(){const r=_pt.apply(this,arguments);try{if(!RGB.f)ringBatch();ringSync()}catch(e){if(!RGB.er){RGB.er=1;console.warn('rings',e)}}return r}}
+// ----- the light in front of the cars: one piece for all of them -----
+function carGlow(){const L=CTY.cars;if(!L||!L.length||!L[0].f)return;let I=CTY.gli;if(!I){const f=L[0].f;I=CTY.gli=new THREE.InstancedMesh(f.geometry,f.material,L.length);I.frustumCulled=false;I.renderOrder=f.renderOrder;I.userData.keep=1;PARK.g.add(I);L.forEach(c=>{c.f.updateMatrix();c.fm=c.f.matrix.clone();c.o.remove(c.f)})}
+  const m=XM1;L.forEach((c,i)=>{c.o.updateMatrix();m.multiplyMatrices(c.o.matrix,c.fm);if(!c.o.visible||c.f.visible===false)m.makeScale(0,0,0);I.setMatrixAt(i,m)});I.instanceMatrix.needsUpdate=true}
+{const _ct=cCarTick;cCarTick=function(){const r=_ct.apply(this,arguments);try{carGlow()}catch(e){}return r}}
+// the shopkeeper is one person too
+{const _pl=pLife;let kt=0;pLife=function(dt){const r=_pl.apply(this,arguments);if(kt<2.5&&(kt+=dt)>=2.5)try{if(CSHOP.k&&!CSHOP.k._fuP)fuse(CSHOP.k)}catch(e){}return r}}
 ;
 
 // avoid list travels with your queue entry so the other side dodges you too

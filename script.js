@@ -12,7 +12,7 @@ const H={x:0,z:-6.2},RIM=3.05,R3=6.75,WIN=11,DUR=.5,SR=1.75;
 let R,S,CAM,P=[],ball,keys={},cy=0,cp=.25,running=false,paused=false,last=0,loose=null,flight=null,score=[0,0],t=0,ready=false,raf=0,togSpr=false,lastUnlock=0,mt;
 let NET=null,JN=null,pairing=false,OPP='BOT';
 let ISMOD=false,PCUR='menu',PRAW={},LASTSC=null,LASTNET=false,PQ=0,FXL=[],PRES={},NAMES={},INTRO=0,curInv=null,lastLog='',FACE=null,FLOORM=null,FT=null,chk=null,SHK=0,CUT=null,BF=null,BANIM=null,CR=null,GRASS=null,TREES=null,CITY=null,SEA=null,ARENA=null,bfT=null;
-const VER=2026122401;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
+const VER=2026122402;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
 let GT=0,ending=false;const ADM={frzUntil:0,fly:false,acc:-1,first:0,dis:{shots:0,jump:0,steals:0,blocks:0,dribble:0}};// admin effects on the local player
 
 // ===== UI added by this script (settings, Esc menu, queue list) =====
@@ -648,6 +648,7 @@ const DVM={
 for(const k in DVM)if(k!=='halo'&&!DVM[k].run){let n=0;DVM[k].k.forEach((a,i)=>{if(a.g!=='s'||a.v[13]<.9||!i)return;const v=a.v,sd=v[0]>0?1:-1,S0=t2g({rl:-v[6],tw:-v[7],ln:v[5],hx:v[4],hy:v[3]},[sd*SHX,SHY,0]),f=[.66,.44][Math.min(1,n++)]+(k==='spin'&&i===1?.35:0),y=.16;v[0]=S0[0]+sd*.715*Math.cos(f)*Math.cos(y);v[1]=S0[1]-.715*Math.sin(f);v[2]=S0[2]+.715*Math.cos(f)*Math.sin(y)})}
 // smooth curves through the keys. The ball flies straight when it is out of the hand, and the hand moves with its speed when it throws or catches
 for(const k in DVM){const K=DVM[k].k,n=K.length;K.forEach((a,i)=>a.hd=!i?1:a.g==='u'?(a.v[0]>0?1:-1):K[i-1].hd);DVM[k].mt=K.map((a,i)=>a.v.map((x,c)=>{if(!i||i===n-1)return 0;const p=K[i-1],q=K[i+1],d0=(x-p.v[c])/(a.t-p.t),d1=(q.v[c]-x)/(q.t-a.t);if(c<3){if(a.g==='u')return d0*(c===1?.55:.75);if(q.g==='d')return c===1?-1.6:d1*.45;if(a.g==='d')return 0}return d0*d1<=0?0:3*(q.t-p.t)/((2*(q.t-a.t)+(a.t-p.t))/d0+((q.t-a.t)+2*(a.t-p.t))/d1)}))}
+DVM.step.fr=DVM.bbk.fr=DVM.snatch.fr=1;
 const DVN=['cross','tween','btb','hesi','step','snatch','spin','halo','brk','rcross','rbtb','bbk'],DVOLD={swing:'hesi',spinh:'halo',back:'step'};
 const mvKeeps=k=>DVM[k].sw>1;
 // starts a move for a player on any screen; everything begins from the pose the body is in right now, so moves chain without a jump
@@ -664,7 +665,7 @@ function dvTick(q,dt){const sd=h=>h?1:-1;
   const R0=b.g==='u'?K[i-1]:a,C0=b.g==='d'?K[i+2]:b,j0=b.g==='u'?i-1:i;v.g=b.g;v.gw=w;v.rs=s*K[j0].hd;v.cs=s*C0.hd;v.rp=[s*(j0===0&&v.v0?v.v0[0]:R0.v[0]),j0===0&&v.v0?v.v0[1]:R0.v[1],R0.v[2]];v.cp=[s*C0.v[0],C0.v[1],C0.v[2]];v.as=b.g==='u'?v.cs:v.rs;v.sw=v.as!==s;
   o.h=hz(3);o.hx=s*hz(4);o.ln=hz(5);o.rl=-s*hz(6);o.tw=-s*hz(7);o.yw=(m.turn?s:-s)*hz(8);o.fr=hz(13);
   for(let j=0;j<2;j++){const c=j===(s>0?1:0)?9:11,G=o['f'+j]||(o['f'+j]=[0,0]);G[0]=s*hz(c);G[1]=hz(c+1)}
-  v.turn=m.turn;v.run=m.run;return v}
+  v.turn=m.turn;v.run=m.run||(m.fr&&v.t>.26&&(q.mv||v.go)?(v.go=1):0);return v}
 // ----- feet that stay where they are put: a planted foot does not move until the body has left it behind, then it takes a quick step -----
 function feetGo(q,dt,T,on){const yw=q.yaw+q.xy,s=Math.sin(yw),c=Math.cos(yw),A=q.ftp||(q.ftp=[{},{}]),vx=q._vx||0,vz=q._vz||0;/* moved in one go (new round, correction from the network): the feet come along at once */if(q._fx!==undefined&&Math.hypot(q.x-q._fx,q.z-q._fz)>Math.max(.2,14*dt)){const mx=q.x-q._fx,mz=q.z-q._fz;A.forEach(f=>{if(f.x!==undefined){f.x+=mx;f.z+=mz;f.x0+=mx;f.z0+=mz}})}q._fx=q.x;q._fz=q.z;const out=[];
   for(let i=0;i<2;i++){const f=A[i],d=T[i],wx=q.x+d[0]*c+d[1]*s,wz=q.z-d[0]*s+d[1]*c;if(f.x===undefined||!on||Math.hypot(f.x-wx,f.z-wz)>1.15){f.x=wx;f.z=wz;f.t=1;f.l=0}
@@ -773,11 +774,10 @@ function poseArms(q,dt){const k=r=>Math.min(1,dt*r),sw=q.sw,sp=q.spw,fa=q.fa,ph=
       else if(q.def){key='d';T=[side*lp(.80,.74,sw),(i?.16:.10)+.03*Math.sin(t*3.2+i*2)+.05*Math.sin(ph+i*Math.PI)*sw,.20];sv=.08}
       else if(q.air){key='j';T=[side*.3,1.15,.1]}}
     if(ar.jk!==key){ar.jk=key;ar.jt=0}ar.jt=(ar.jt||0)+dt;const rp=sm(cl(ar.jt/.16,0,1));
-    let des;if(T){const Tt=ar.T||(ar.T=T.slice());if(key==='c')armSm(q,ar,T,Tt,dt);else{ar.V=null;const kk=1-Math.exp(-dt*lp(Math.min(rt,20),rt,rp));for(let j=0;j<3;j++)Tt[j]+=(T[j]-Tt[j])*kk}des=ik([Tt[0]-side*SHX,Tt[1]-SHY,Tt[2]])}else{ar.T=null;des=fr}const r=key==='c'||!T?24:lp(24,Math.max(26,rt),rp);
-    for(let j=0;j<3;j++)ar.a[j]+=wr(des[j]-ar.a[j])*(1-Math.exp(-dt*r));
-    ar.sh.rotation.set(ar.a[0],0,ar.a[1]);ar.el.rotation.x=-ar.a[2];
+    let des;if(T){const Tt=ar.T||(ar.T=T.slice());if(key==='c')armSm(q,ar,T,Tt,dt);else{ar.V=null;const kk=1-Math.exp(-dt*lp(Math.min(rt,20),rt,rp));for(let j=0;j<3;j++)Tt[j]+=(T[j]-Tt[j])*kk}des=[Tt[0]-side*SHX,Tt[1]-SHY,Tt[2]]}else{ar.T=null;des=fr}const r=key==='c'||!T?24:lp(24,Math.max(26,rt),rp);
+    armGo(ar,T?des:null,fr,side,1-Math.exp(-dt*r));
     // swing the elbow out around the line from shoulder to hand (the hand stays where it is)
-    ar.js=(ar.js||0)+(sv-(ar.js||0))*k(12);ar.jr=(ar.jr||0)+(wr2-(ar.jr||0))*k(key==='f'?44:26);if(ar.js>.01&&T){const v=JQ.v||(JQ.v=new THREE.Vector3()),e=ar.a[2],Q=JQ.q||(JQ.q=new THREE.Quaternion());v.set(0,-A1-A2*Math.cos(e),A2*Math.sin(e)).applyQuaternion(ar.sh.quaternion).normalize();ar.sh.quaternion.premultiply(Q.setFromAxisAngle(v,ar.js*side*JSV))}
+    ar.js=(ar.js||0)+(sv-(ar.js||0))*k(12);ar.jr=(ar.jr||0)+(wr2-(ar.jr||0))*k(key==='f'?44:26);if(ar.js>.01){const v=JQ.v||(JQ.v=new THREE.Vector3()),e=ar.e,Q=JQ.q||(JQ.q=new THREE.Quaternion());v.set(0,-A1-A2*Math.cos(e),A2*Math.sin(e)).applyQuaternion(ar.sh.quaternion).normalize();ar.sh.quaternion.premultiply(Q.setFromAxisAngle(v,ar.js*side*JSV))}
     const hd=ar.el.children[1];if(hd&&(ar.jr>.01||ar.jr<-.01||hd.rotation.x)){const f=Math.abs(ar.jr)>.01?ar.jr:0,L=.05+.055*Math.min(1,Math.abs(f)),gz=ar.jk==='f'&&f>0?side*.34*Math.min(1.4,f):0,cg=Math.cos(gz);hd.rotation.x=f;hd.rotation.z=gz;hd.position.set(L*Math.sin(gz),-A2-L*cg*Math.cos(f),-L*cg*Math.sin(f));hd.scale.y=1+.35*Math.min(1,Math.abs(f));if(ar.mit&&ar.mit.parent===ar.el){ar.mit.rotation.x=f;ar.mit.rotation.z=gz;ar.mit.position.set(0,-A2+A2*Math.cos(f),A2*Math.sin(f))}}})}
 const JSV=1;
 // the shot leaves from the fingertips (not from the middle of the body), and the ball spins
@@ -889,13 +889,13 @@ function loop(n){if(!running)return;raf=requestAnimationFrame(loop);const raw=(n
  if(!frozen){t+=dt;GT+=dt;if(INTRO>0)INTRO-=dt;if(Math.floor(GT)!==Math.floor(GT-dt)){const ck=$('clk');if(ck)ck.textContent=Math.floor(GT/60)+':'+String(Math.floor(GT%60)).padStart(2,'0')}
   let dx=0,dz=0;const s=Math.sin(cy),c=Math.cos(cy),live=!paused;
   if(live){if(anyDown('fwd')){dx-=s;dz-=c}if(anyDown('back')){dx+=s;dz+=c}if(anyDown('right')){dx+=c;dz-=s}if(anyDown('left')){dx-=c;dz+=s}if(TCH.m>.16){dx+=s*TCH.y+c*TCH.x;dz+=c*TCH.y-s*TCH.x}}
-  const hold=NET&&performance.now()<NET.hold,still=hold||mvHold(p)||p.fall||celLock(p)||chk||INTRO>0||isFrozen()||ending||(p.mvk&&p.mvk.id==='stepback'),want=live&&(TCH.on?(TCH.m>.93||set.autoSprint):set.autoSprint?!anyDown('sprint'):(set.toggleSprint?togSpr:anyDown('sprint')));
+  const hold=NET&&performance.now()<NET.hold,still=hold||mvHold(p)||p.fall||celLock(p)||chk||INTRO>0||isFrozen()||ending,want=live&&(TCH.on?(TCH.m>.93||set.autoSprint):set.autoSprint?!anyDown('sprint'):(set.toggleSprint?togSpr:anyDown('sprint')));
   if(set.toggleSprint&&!((dx||dz)&&!still))togSpr=false;
   p.sp=!!(want&&(dx||dz)&&!still&&!p.air&&!p.ch);
   move(p,still?0:dx,still?0:dz,dt,bdMove(p)*(p.slow>0?.5:1)*(hasB('b_speed')?1.08+.02*(bLv('b_speed')-1):1)*(1+attrV('sp')*.016)*(p.sp?(p.ball?(p.dt>0?4.6:5.6):6.3):(p.ball&&p.dt>0?3.4:4.4)));
   moveTrick(p,live?dx:0,live?dz:0,dt);if(p.ch&&!paused)p.ty=crossYaw(p);else if(p.ball&&(!p.sp||mvLock(p))&&!p.air&&!p.fin&&!(p.mvk&&!DVM[p.mvk.id])&&!p.rel&&!ending&&!chk)p.ty=mvLock(p)?mvFace(p):Math.atan2(H.x-p.x,H.z-p.z);
   if(TEAM)tmTick(dt);else NET?netTick(p,dt):bot(b,p,dt);
-  P.forEach(q=>{if(q.phIm){const ph=q.phIm>nowS();if(q.mat&&q.mat.torso)q.mat.torso.transparent=true;const op=ph?(.35+.25*Math.sin(nowS()*16)):1;['torso','hips','hair','shirt','shorts','shoe','skin'].forEach(k=>{if(q.mat&&q.mat[k])q.mat[k].opacity=op,q.mat[k].transparent=op<1||q.mat[k].transparent});if(!ph)q.phIm=0}q.dt=Math.max(0,q.dt-dt);q.fall=Math.max(0,q.fall-dt);q.cd=Math.max(0,q.cd-dt);q.jc=Math.max(0,(q.jc||0)-dt);q.abc=Math.max(0,(q.abc||0)-dt);q.slow=Math.max(0,(q.slow||0)-dt);q.stl=Math.max(0,q.stl-dt);q.fol=Math.max(0,q.fol-dt);if(q.cel){q.cel.t+=dt;if(q.cel.t>=q.cel.D)q.cel=null}if(q.mvk){q.mvk.t+=dt;mvSlide(q,dt);if(q.mvk.id==='stepback'){const sp=q.mvk.big?6.4:3.4;q.x+=q.mvk.dx*sp*dt;q.z+=q.mvk.dz*sp*dt}if(q.mvk.t>=q.mvk.D){q.hand=q.mvk.nh;q.mvk=null}}
+  P.forEach(q=>{if(q.phIm){const ph=q.phIm>nowS();if(q.mat&&q.mat.torso)q.mat.torso.transparent=true;const op=ph?(.35+.25*Math.sin(nowS()*16)):1;['torso','hips','hair','shirt','shorts','shoe','skin'].forEach(k=>{if(q.mat&&q.mat[k])q.mat[k].opacity=op,q.mat[k].transparent=op<1||q.mat[k].transparent});if(!ph)q.phIm=0}q.dt=Math.max(0,q.dt-dt);q.fall=Math.max(0,q.fall-dt);q.cd=Math.max(0,q.cd-dt);q.jc=Math.max(0,(q.jc||0)-dt);q.abc=Math.max(0,(q.abc||0)-dt);q.slow=Math.max(0,(q.slow||0)-dt);q.stl=Math.max(0,q.stl-dt);q.fol=Math.max(0,q.fol-dt);if(q.cel){q.cel.t+=dt;if(q.cel.t>=q.cel.D)q.cel=null}if(q.mvk){q.mvk.t+=dt;mvSlide(q,dt);if(q.mvk.id==='stepback'){const sp=q.mvk.big?6.4:3.4,gx=q.mvk.dx*sp*dt,gz=q.mvk.dz*sp*dt,u=slideMix(q,gx,gz);q.x+=gx*u;q.z+=gz*u}if(q.mvk.t>=q.mvk.D){q.hand=q.mvk.nh;q.mvk=null}}
     if(q===p&&(ADM.fly||ncOn())&&!q.fin){q.vy=((live&&anyDown('jump'))?5:0)-((live&&anyDown('sprint'))?5:0);q.y=cl(q.y+q.vy*dt,0,9);q.air=false}else{q.vy-=14*dt;q.y=Math.max(0,q.y+q.vy*dt);if(q.y===0&&q.vy<0){q.vy=0;q.air=false}}
     if(q.rem&&q.tgt){const r=q.tgt;
       if(r.e!==q.re){q.re=r.e;q.x=r.x;q.z=r.z;q.rd=r.d;sepCheck(p,q)}
@@ -3603,7 +3603,7 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 
 // ===== TEST SERVER: same game loaded from the "test" branch, invite-only, with bug reporting =====
 var TESTB=window.HOOPS_BRANCH==='test';
-const HOOPS_BUILD='2026-12-24a';
+const HOOPS_BUILD='2026-12-24b';
 let ISTESTER=false,TFPS=0;
 function goBuild(b){try{if(b==='test')localStorage.setItem('hoops.build','test');else localStorage.removeItem('hoops.build')}catch(e){}toast(b==='test'?'Opening the test server…':'Going back to the live game…');setTimeout(()=>location.reload(),400)}
 // ---------- menu button (owner + invited testers) ----------
@@ -13687,10 +13687,10 @@ setInterval(()=>{if(running&&INTRO<=0)return;try{figSweep()}catch(e){}},9000);
 ;
 // ===== 🏀 HANDLES: push a direction and hit Dribble, or give a move its own key =====
 const MVI={cross:'Crossover',tween:'Between the legs',btb:'Behind the back',hesi:'Hang hesi',spin:'Stop and go spin',halo:'Halo spin',snatch:'Snatch back',step:'Step back',brk:'Breakdown'};
-const mvHold=p=>!!(p&&p.mvk&&DVM[p.mvk.id]&&!DVM[p.mvk.id].run&&p.mvk.t<DVM[p.mvk.id].c),mvBusy=p=>!!(p.dv&&DVM[p.dv.k]&&p.dv.t<DVM[p.dv.k].c);
+const mvHold=p=>!!(p&&p.mvk&&DVM[p.mvk.id]&&!DVM[p.mvk.id].run&&!DVM[p.mvk.id].fr&&p.mvk.t<DVM[p.mvk.id].c),mvBusy=p=>!!(p.dv&&DVM[p.dv.k]&&p.dv.t<DVM[p.dv.k].c);
 // who you look at while you handle the ball or back up: the defender when he is in front of you, otherwise the rim
 function mvFace(p){const ra=Math.atan2(H.x-p.x,H.z-p.z);let o=null;try{o=TEAM?oppOf(p):P[p===P[0]?1:0]}catch(e){}if(!o||o.gone||o===p){p._fo=0;return ra}const dx=o.x-p.x,dz=o.z-p.z,d=Math.hypot(dx,dz),a=Math.atan2(dx,dz),off=Math.abs(wr(a-ra));p._fo=d>(p._fo?.45:.7)&&d<(p._fo?5.6:4.8)&&off<(p._fo?1.15:.85)?1:0;return p._fo?a:ra}
-const mvGoing=p=>!!(p.dv&&DVM[p.dv.k]&&p.dv.t<DVM[p.dv.k].D),mvLock=p=>!!(p&&p.ball&&(p._bk||mvGoing(p)));
+const mvGoing=p=>!!(p.dv&&DVM[p.dv.k]&&p.dv.t<DVM[p.dv.k].D),mvLock=p=>!!(p&&p.ball&&(p._bk||mvGoing(p)&&!(DVM[p.dv.k].fr&&p.mv&&p.dv.t>.3)));
 // is this direction backwards, away from who you look at? (a little sticky, so it does not flicker on the diagonal)
 function mvBk(p,dx,dz){const l=Math.hypot(dx,dz);if(l<.1||!p.ball){p._bk=0;return 0}const y=Math.atan2(H.x-p.x,H.z-p.z),f=(dx*Math.sin(y)+dz*Math.cos(y))/l;return p._bk=f<(p._bk?-.3:-.5)?1:0}
 // going back is a step back or a behind the back, one after the other
@@ -13703,7 +13703,7 @@ function mvDo(p,k,free){if(!DVM[k]||!mvCan(p)||mvBusy(p)||p.mvk&&!DVM[p.mvk.id])
   if(k==='step'||k==='bbk')p._bl=k;mvGo(p,k,s0,0);const y=mvFace(p);if(!p.ch)p.ty=y;p.mvk={id:k,t:0,D:m.D-.04,h0:p.dh0,nh:p.hand,s:s0,sx:Math.sin(y),cz:Math.cos(y),dx:0,dz:0,g:free&&k!=='step'&&k!=='bbk'?.6:1};
   const F=(m.im||[]).reduce((a,i)=>[a[0]+i[2],a[1]+i[3]],[0,0]),l=Math.hypot(F[0],F[1])||1;p.mvk.dx=(F[0]*p.mvk.sx+F[1]*s0*p.mvk.cz)/l*Math.min(1,l);p.mvk.dz=(F[0]*p.mvk.cz-F[1]*s0*p.mvk.sx)/l*Math.min(1,l);p.mvl0=p.mvl;p.mva0=p.mva;p.mvl=k;p.mva=performance.now();return true}
 // the move carries the player along (only on the screen of whoever controls him, everyone else gets the position)
-function mvSlide(q,dt){const M=q.mvk,m=M&&DVM[M.id];if(!m||!m.im||!m.im.length||q.air)return;const t1=M.t,t0=t1-dt;for(const[a,b,F,R]of m.im){const d=(sm(cl((t1-a)/(b-a),0,1))-sm(cl((t0-a)/(b-a),0,1)))*M.g;if(d>0){const s=R*M.s;q.x+=(F*M.sx+s*M.cz)*d;q.z+=(F*M.cz-s*M.sx)*d}}
+function mvSlide(q,dt){const M=q.mvk,m=M&&DVM[M.id];if(!m||!m.im||!m.im.length||q.air)return;const t1=M.t,t0=t1-dt;for(const[a,b,F,R]of m.im){const d=(sm(cl((t1-a)/(b-a),0,1))-sm(cl((t0-a)/(b-a),0,1)))*M.g;if(d>0){const s=R*M.s,gx=(F*M.sx+s*M.cz)*d,gz=(F*M.cz-s*M.sx)*d,u=m.fr?slideMix(q,gx,gz,M):1;q.x+=gx*u;q.z+=gz*u}}
   q.x=cl(q.x,-7.5,7.5);q.z=cl(q.z,-6,8)}
 // a swipe says which move was meant after the finger already started one: change it if it has only just begun, otherwise it comes next
 const mvNew=p=>!!(p.mvk&&p.dv&&p.dv.t<.2&&p.mvk.t<.2&&DVM[p.mvk.id]&&!DVM[p.mvk.id].run);
@@ -14545,6 +14545,29 @@ function carGlow(){const L=CTY.cars;if(!L||!L.length||!L[0].f)return;let I=CTY.g
 {const _ct=cCarTick;cCarTick=function(){const r=_ct.apply(this,arguments);try{carGlow()}catch(e){}return r}}
 // the shopkeeper is one person too
 {const _pl=pLife;let kt=0;pLife=function(dt){const r=_pl.apply(this,arguments);if(kt<2.5&&(kt+=dt)>=2.5)try{if(CSHOP.k&&!CSHOP.k._fuP)fuse(CSHOP.k)}catch(e){}return r}}
+;
+
+;
+// ===== 💪 ARMS THAT NEVER SPIN: a whole arm turns as one thing, and the elbow always knows where to point =====
+// Before, up/down and sideways were two separate angles. With a hand straight out to the side those two stop meaning anything, so the arm could whip all the way round.
+const AQV={d:new THREE.Vector3(),e:new THREE.Vector3(),p:new THREE.Vector3(),x:new THREE.Vector3(),y:new THREE.Vector3(),z:new THREE.Vector3(),m:new THREE.Matrix4(),t:new THREE.Quaternion(),u:new THREE.Euler()};
+// turn the shoulder so the hand lands on T (seen from the shoulder); gives back how far the elbow bends
+function armAim(T,side,out){let x=T[0],y=T[1],z=T[2],D=Math.hypot(x,y,z);const A=AQV;if(D<1e-4){x=0;y=-1;z=0;D=1e-4}x/=D;y/=D;z/=D;D=cl(D,.2,A1+A2-.012);const bend=Math.acos(cl((D*D-A1*A1-A2*A2)/(2*A1*A2),-1,1)),ca=cl((A1*A1+D*D-A2*A2)/(2*A1*D),-1,1),sa=Math.sqrt(1-ca*ca);
+  // at rest the hand is low in front and the elbow behind it; from there the elbow is carried along the shortest way (the one spot where that is undefined is behind the head)
+  const rx=side*.147,ry=-.539,rz=.829,ex=0,ey=-.838,ez=-.545;A.d.set(x,y,z);const c=1+rx*x+ry*y+rz*z,q=(ex*x+ey*y+ez*z)/Math.max(c,.02);A.p.set(ex-q*(rx+x),ey-q*(ry+y),ez-q*(rz+z));A.p.addScaledVector(A.d,-A.p.dot(A.d));if(A.p.lengthSq()<1e-6)A.p.set(side,0,0).addScaledVector(A.d,-side*x);A.p.normalize();
+  A.x.crossVectors(A.d,A.p);A.y.copy(A.d).multiplyScalar(-ca).addScaledVector(A.p,-sa);A.z.copy(A.d).multiplyScalar(sa).addScaledVector(A.p,-ca);out.setFromRotationMatrix(A.m.makeBasis(A.x,A.y,A.z));return bend}
+// poseArms ends here for each arm: go there smoothly, always the short way
+function armGo(ar,T,fr,side,k){const A=AQV;let e;if(T)e=armAim(T,side,A.t);else{A.t.setFromEuler(A.u.set(fr[0],0,fr[1],'XYZ'));e=fr[2]}if(!ar.q){ar.q=A.t.clone();ar.e=e}if(ar.q.w!==ar.q.w||ar.e!==ar.e){ar.q.copy(A.t);ar.e=e}ar.q.slerp(A.t,k);ar.e+=(e-ar.e)*k;ar.sh.quaternion.copy(ar.q);ar.el.rotation.x=-ar.e}
+armTo=function(q,i,T,sv,w){if(w<.004)return;const A=ARQ(),ar=q.arms[i],s=i?1:-1,e=armAim([T[0]-s*SHX,T[1]-SHY,T[2]],s,A.a);if(sv){A.v.set(0,-A1-A2*Math.cos(e),A2*Math.sin(e)).applyQuaternion(A.a).normalize();A.a.premultiply(A.b.setFromAxisAngle(A.v,sv*s))}
+  ar.sh.quaternion.slerp(A.a,w);ar.el.rotation.x+=(-e-ar.el.rotation.x)*w};
+// ===== 👟 going back with the ball never stops you: you can keep walking, turn or drive out of it at any moment =====
+// your own steps and the slide of the move are not added up: the move only fills in what you are not already doing
+{const _m=move;move=function(p){const x=p.x,z=p.z,r=_m.apply(this,arguments);p._ix=p.x-x;p._iz=p.z-z;return r}}
+// (you were already driving forward when you hit the step back: the step comes first, then you carry on. A new direction always wins at once)
+function slideMix(q,sx,sz,M){const ix=q._ix||0,iz=q._iz||0,l=Math.hypot(sx,sz),n=Math.hypot(ix,iz);if(l<1e-6||n<1e-6)return 1;const c=(ix*sx+iz*sz)/(l*n);if(M&&M.hf){if((ix*M.hf[0]+iz*M.hf[1])/n<.85)M.hf=null;else if(c<-.3){q.x-=ix;q.z-=iz;return 1}}return c>0?Math.max(0,1-n*c/l):Math.max(0,1+c*1.25)}
+{const _md=mvDo;mvDo=function(p,k,free){const r=_md.apply(this,arguments);if(r&&!free&&p===P[0]&&DVM[k]&&DVM[k].fr&&p.mvk){const d=mvDir(),l=Math.hypot(d[0],d[1]);p.mvk.hf=l>.2?[d[0]/l,d[1]/l]:null}return r}}
+// a shot that got interrupted (knocked down, ball gone) never leaves the arms stuck in the air
+{const _lo=loop;loop=function(){const r=_lo.apply(this,arguments);if(running&&P)for(const q of P){if(q&&q.rel&&!q.ball&&!q.fin){if(!q._rs)q._rs=performance.now();else if(performance.now()-q._rs>600){q.rel=0;q._rs=0}}else if(q)q._rs=0}return r}}
 ;
 
 // avoid list travels with your queue entry so the other side dodges you too

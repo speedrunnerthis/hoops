@@ -12,7 +12,7 @@ const H={x:0,z:-6.2},RIM=3.05,R3=6.75,WIN=11,DUR=.5,SR=1.75;
 let R,S,CAM,P=[],ball,keys={},cy=0,cp=.25,running=false,paused=false,last=0,loose=null,flight=null,score=[0,0],t=0,ready=false,raf=0,togSpr=false,lastUnlock=0,mt;
 let NET=null,JN=null,pairing=false,OPP='BOT';
 let ISMOD=false,PCUR='menu',PRAW={},LASTSC=null,LASTNET=false,PQ=0,FXL=[],PRES={},NAMES={},INTRO=0,curInv=null,lastLog='',FACE=null,FLOORM=null,FT=null,chk=null,SHK=0,CUT=null,BF=null,BANIM=null,CR=null,GRASS=null,TREES=null,CITY=null,SEA=null,ARENA=null,bfT=null;
-const VER=2026122505;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
+const VER=2026122506;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
 let GT=0,ending=false;const ADM={frzUntil:0,fly:false,acc:-1,first:0,dis:{shots:0,jump:0,steals:0,blocks:0,dribble:0}};// admin effects on the local player
 
 // ===== UI added by this script (settings, Esc menu, queue list) =====
@@ -210,7 +210,7 @@ async function runCmd0(line){if(!isAdminT()){if(ISMOD)return modCmd(line);return
     await db.doc('inventory/'+t).set({coins:v,adm:Date.now()},{merge:true});return conLog(n+' now has '+v+' coins (applies when they next load)')}
   if(c==='announce'){const tx=w.join(' ');if(!tx)throw new Error('Usage: /announce <text|clear>');await rtdb.ref('meta/announce').set(tx==='clear'?null:{text:tx.slice(0,600),t:TS()});if(tx!=='clear')await rtdb.ref('ann').push({x:tx.slice(0,600),t:TS(),n:myName().slice(0,20)}).catch(e=>conLog('⚠ Not added to the News channel: '+(e.code||e.message),1));return conLog(tx==='clear'?'Announcement cleared':'Announcement sent')}
   if(c==='doublecoins'){const on=(w[0]||'').toLowerCase()==='on';await rtdb.ref('meta/dbl').set(on?1:null);return conLog(on?'2x coins is ON for everyone':'2x coins ended')}
-  if(c==='help')return HELP.forEach(h=>conLog(h));
+  if(c==='help')return helpFor().forEach(h=>conLog(h));
   if(c==='whoami')return conLog('uid '+uid+'  ·  account #'+prof.id+'  ·  '+prof.name);
   if(c==='win'||c==='cancelgame'||c==='cancel'){const n=w[0],t=n?await findUid(n):uid,m=await matchOf(t),win=c==='win';
     if(m){await rtdb.ref('matches/'+m.id+'/end').set({w:win?t:'',t:TS()});return conLog(win?(n||'You')+' won the match':'Match cancelled')}
@@ -231,7 +231,7 @@ async function runCmd0(line){if(!isAdminT()){if(ISMOD)return modCmd(line);return
   if(c==='unfly'){const n=w[0],t=await findUid(n);await setFx(t,{fly:0});return conLog('fly off for '+n)}
   if(c==='fly'){const n=w[0],t=await findUid(n),f=await fxOf(t);await setFx(t,{fly:f.fly===1?0:1});return conLog('fly toggled for '+n)}
   if(c==='clear'){const n=w[0],t=await findUid(n);await rtdb.ref('fx/'+t).remove();return conLog('all effects cleared for '+n)}
-  if(c==='status'){const n=w[0],t=await findUid(n),f=await fxOf(t),on=ALLK.filter(k=>f[k]===1);
+  if(c==='status'){const n=w[0],t=await findUid(n);if(isOwnUid(t)&&!isOwner())throw new Error('You can’t use /status on the owner');const f=await fxOf(t),on=ALLK.filter(k=>f[k]===1);
     return conLog(n+': '+(f.frz===-1||f.frz>nowS()?'FROZEN · ':'')+(on.length?'disabled '+on.join(', ')+' · ':'')+(f.acc>=0?'accuracy '+f.acc+'% · ':'')+(f.fly===1?'flying · ':'')+(f.t?'':'no effects'))}
   throw new Error('Unknown command. Type /help')}
 function applyCmd(v){const c=v.c;
@@ -830,7 +830,7 @@ function releaseJump(p){p.ch=0;const me=p===P[0];if(me)$('meter').style.display=
   const make=(me&&ADM.acc>=0)?Math.random()*100<ADM.acc:Math.random()<acc,ux=(H.x-p.x)/(d||1),uz=(H.z-p.z)/(d||1),lg=m>1?1:m>=.68?(Math.random()<.5?1:-1):-1,mg=m<.5?1.8+Math.random():.35+Math.random()*.5,sdn=da>=0?1:-1,
     sl=make?0:lg*mg,la=make?0:sdn*(.15+lat+Math.random()*.2),lx=ux*sl-uz*la,lz=uz*sl+ux*la;
   setTimeout(()=>{if(!running||!p.rel||!p.ball)return;p.rel=0;p.ball=false;
-    if(!NET&&!(o===P[0]&&ADM.dis.blocks)&&o.y>.4&&Math.hypot(o.x-p.x,o.z-p.z)<((o===P[0]&&hasB('b_lock'))?2.9+.15*(bLv('b_lock')-1):2.4)+(o===P[0]?attrV('df')*.06:0)){if(o===P[0])stat('blocks');if(o===P[0]&&hasB('b_phantom'))o.phIm=nowS()+2.5+.5*(bLv('b_phantom')-1);say(o===P[0]?'BLOCKED!':'Shot blocked');loose={x:p.x,y:2.4,z:p.z,vx:o.x-p.x,vy:2,vz:o.z-p.z};if(TNET&&(me||(p.ai&&TNET.host)))tmLooseOut('b');return}
+    if(!NET&&!(me&&ubOn())&&!(o===P[0]&&ADM.dis.blocks)&&o.y>.4&&Math.hypot(o.x-p.x,o.z-p.z)<((o===P[0]&&hasB('b_lock'))?2.9+.15*(bLv('b_lock')-1):2.4)+(o===P[0]?attrV('df')*.06:0)){if(o===P[0])stat('blocks');if(o===P[0]&&hasB('b_phantom'))o.phIm=nowS()+2.5+.5*(bLv('b_phantom')-1);say(o===P[0]?'BLOCKED!':'Shot blocked');loose={x:p.x,y:2.4,z:p.z,vx:o.x-p.x,vy:2,vz:o.z-p.z};if(TNET&&(me||(p.ai&&TNET.host)))tmLooseOut('b');return}
     startFlight(p,{x:p.x,y:Math.max(p.y+2.25,2.4),z:p.z},lx,lz,make);if(me){st2('att');if(d>R3)st2('t3a')}
     if(me&&perfect&&make){stat('perfects');const e=$('perfect');e.classList.remove('go');void e.offsetWidth;e.classList.add('go')}
     
@@ -843,7 +843,7 @@ function finTick(dt){if(!running||(paused&&!NET))return;for(const q of P){const 
   if(!f.rel&&u>=.55){f.rel=1;
     if(!q.ball){q.fin=null;q.cel=null;continue}
     q.ball=false;const o=TEAM?oppOf(q):P[me?1:0];
-    if(!NET&&o.y>.4&&!(o===P[0]&&ADM.dis.blocks)&&Math.hypot(o.x-q.x,o.z-q.z)<2){if(o===P[0])stat('blocks');say(o===P[0]?'BLOCKED!':'Shot blocked');loose={x:q.x,y:2.4,z:q.z,vx:o.x-q.x,vy:2,vz:o.z-q.z};if(TNET&&(me||(q.ai&&TNET.host)))tmLooseOut('b')}
+    if(!NET&&!(me&&ubOn())&&o.y>.4&&!(o===P[0]&&ADM.dis.blocks)&&Math.hypot(o.x-q.x,o.z-q.z)<2){if(o===P[0])stat('blocks');say(o===P[0]?'BLOCKED!':'Shot blocked');loose={x:q.x,y:2.4,z:q.z,vx:o.x-q.x,vy:2,vz:o.z-q.z};if(TNET&&(me||(q.ai&&TNET.host)))tmLooseOut('b')}
     else{const fl=startFlight(q,{x:q.x,y:dk?RIM+.45:q.y+2.2,z:q.z},f.make?0:.45,f.make?0:.1,f.make);fl.dur=dk?.22:.4;fl.h=dk?.12:.6;if(me){st2('att');if(f.make)st2(dk?'dunks':'layups')}
       if(me&&f.perfect&&f.make&&!dk){stat('perfects');const el=$('perfect');el.classList.remove('go');void el.offsetWidth;el.classList.add('go')}
       if(NET&&me)netShot(fl);if(TNET&&(me||(q.ai&&TNET.host)))tmShotOut(q,fl)}}
@@ -3603,7 +3603,7 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 
 // ===== TEST SERVER: same game loaded from the "test" branch, invite-only, with bug reporting =====
 var TESTB=window.HOOPS_BRANCH==='test';
-const HOOPS_BUILD='2026-12-25e';
+const HOOPS_BUILD='2026-12-25f';
 let ISTESTER=false,TFPS=0;
 function goBuild(b){try{if(b==='test')localStorage.setItem('hoops.build','test');else localStorage.removeItem('hoops.build')}catch(e){}toast(b==='test'?'Opening the test server…':'Going back to the live game…');setTimeout(()=>location.reload(),400)}
 // ---------- menu button (owner + invited testers) ----------
@@ -3772,7 +3772,7 @@ function slamTick(q,dt){const f=q.fin,me=q===P[0];f.t+=dt;const u=Math.min(1,f.t
     if(u<.42)return i===1?[.18,1.28,-.35+u*.3]:[-.25,1.05,.2];if(u<.56)return[s*.14,1.18,.5];if(u<.84)return[s*.2,1.34,.22];return[s*.35,.7,.15]}return _ca(q,i,s)}}
 // ---------- 🧬 builds: attributes + up to 3 badges ----------
 const ATTR=[['sh','🎯','Shooting','Bigger green window, better accuracy on non-perfect shots'],['sp','⚡','Speed','Faster movement'],['df','🛡️','Defense','Longer steal and block reach'],['at','🚀','Athleticism','Higher jumps, longer dunk range'],['hd','🏀','Handles','Chance to dodge steals while you have the ball']];
-const APTS=25,AMIN=1,AMAX=10,BSLOTS=3,BSL=()=>BSLOTS+(typeof ECO!=='undefined'&&ECO&&ECO.bs4?1:0);
+const APTS=25,AMIN=1,AMAX=10,BSLOTS=3,BSL=()=>!prof||isOwner()?5:BSLOTS+(ECO&&ECO.bs4?1:0);
 function bld(){let b=ECO.bld;if(!b||!Array.isArray(b.list)||b.list.length!==3){b=ECO.bld={act:0,list:[0,1,2].map(i=>({n:'Build '+(i+1),a:{sh:5,sp:5,df:5,at:5,hd:5},b:ECO.eq&&ECO.eq.badge&&ECO.eq.badge!=='bnone'&&i===0?[ECO.eq.badge]:[]}))}}
   b.act=cl(b.act|0,0,2);b.list.forEach(x=>{x.a=x.a||{};ATTR.forEach(([k])=>x.a[k]=cl(+x.a[k]||5,AMIN,AMAX));x.b=(x.b||[]).filter(id=>BADGES[id]&&id!=='bnone').slice(0,BSL())});return b}
 function attrV(k){try{const b=bld(),x=b.list[b.act];return((x&&x.a&&x.a[k])||5)-5}catch(e){return 0}}
@@ -3790,7 +3790,7 @@ function renderBld(){const b=bld(),x=b.list[BEDIT],used=ATTR.reduce((s,[k])=>s+x
   $('bldattr').querySelectorAll('button').forEach(bt=>bt.onclick=()=>{const k=bt.dataset.k,d=+bt.dataset.d,v=x.a[k]+d;if(v<AMIN||v>AMAX)return;if(d>0&&left<=0)return toast('No points left: lower another attribute first');x.a[k]=v;ecoSave();renderBld()});
   const owned=Object.keys(BADGES).filter(id=>id!=='bnone'&&isOwned(id));$('bldbc').textContent=x.b.length+' / '+BSL();
   $('bldbad').innerHTML=owned.length?owned.map(id=>{const on=x.b.includes(id);return'<button data-id="'+id+'" class="blbd'+(on?' on':'')+'"><b>'+(BDI[id]||'🏅')+' '+esc(BADGES[id][0])+'</b><small>'+esc(BADGES[id][2]||'')+'</small></button>'}).join(''):'<p class="help">You don’t own any badges yet. Get them in the Shop.</p>';
-  $('bldbad').querySelectorAll('button').forEach(bt=>bt.onclick=()=>{const id=bt.dataset.id;if(x.b.includes(id))x.b=x.b.filter(y=>y!==id);else{if(x.b.length>=BSL())return toast(BSL()>BSLOTS?'You can equip up to 4 badges':'You can equip up to 3 badges (unlock a 4th slot for 500,000 coins)');x.b.push(id)}if(BEDIT===b.act)bldApply();ecoSave();renderBld()});
+  $('bldbad').querySelectorAll('button').forEach(bt=>bt.onclick=()=>{const id=bt.dataset.id;if(x.b.includes(id))x.b=x.b.filter(y=>y!==id);else{if(bsUsed(x)>=BSL())return toast(BSL()>BSLOTS?'You can equip up to '+BSL()+' badges':'You can equip up to 3 badges (unlock a 4th slot for 500,000 coins)');x.b.push(id)}if(BEDIT===b.act)bldApply();ecoSave();renderBld()});
   $('bldeq').textContent=BEDIT===b.act?'✅ This build is active':'Use this build';$('bldeq').disabled=BEDIT===b.act}
 $('bldname').onkeydown=e=>e.stopPropagation();$('bldname').oninput=()=>{const b=bld();b.list[BEDIT].n=$('bldname').value.slice(0,16)||'Build '+(BEDIT+1);ecoSave();$('bldtab').querySelectorAll('button')[BEDIT].textContent=(BEDIT===b.act?'✅ ':'')+b.list[BEDIT].n};
 $('bldeq').onclick=()=>{const b=bld();b.act=BEDIT;bldApply();toast('Build “'+b.list[BEDIT].n+'” is now active');renderBld()};
@@ -13698,7 +13698,7 @@ function mvBk(p,dx,dz){const l=Math.hypot(dx,dz);if(l<.1||!p.ball){p._bk=0;retur
 const mvBack=p=>p._bl==='step'?'bbk':'step';
 const mvCan=p=>!!(p&&p.ball&&!p.fall&&!p.ch&&!p.air&&!p.rel&&!p.fin&&!(p.cel&&p.cel.id!=='fall')&&!jHold());
 // what is sent to the other players in one number: how many moves so far, the hand it ends in, protected or not, and which move
-const dEnc=p=>p.fin&&p.fin.k==='dk'?dkEnc(p):p.dE|0;
+const dEnc=p=>p.fin&&p.fin.k==='dk'?dkEnc(p):p===P[0]&&NET&&xcOut()?99600+XCN:p.dE|0;
 function mvDo(p,k,free){if(!DVM[k]||!mvCan(p)||mvBusy(p)||p.mvk&&!DVM[p.mvk.id])return false;const s0=p.hand?1:-1,m=DVM[k];let paid=0;if(!free&&p.dl>=1){p.dl-=1;paid=1}
   if(paid){p.dt=DUR;p.dtAt=performance.now()}p.dh0=p.hand;if(!mvKeeps(k))p.hand=1-p.hand;p.dc++;p.dE=((p.dc%1500)<<6)|((p.hand?1:0)<<5)|(paid<<4)|DVN.indexOf(k);
   if(k==='step'||k==='bbk')p._bl=k;mvGo(p,k,s0,0);const y=mvFace(p);if(!p.ch)p.ty=y;p.mvk={id:k,t:0,D:m.D-.04,h0:p.dh0,nh:p.hand,s:s0,sx:Math.sin(y),cz:Math.cos(y),dx:0,dz:0,g:free&&k!=='step'&&k!=='bbk'?.6:1};
@@ -15192,7 +15192,7 @@ function dkTick(q,dt){const f=q.fin,A=DKA[f.st],me=q===P[0],rt=f.r+A.TS;if(q.fal
   if(!f.rel&&f.t>=rt){
     if(q.rem){f.wt=(f.wt||0)+dt;if(f.wt<.6)f.t=rt;else f.rel=1}// the ball stays on the rim until the shot itself arrives
     else{f.rel=1;q.ball=false;const o=TEAM?oppOf(q):P[me?1:0];const p=dkPos(f);q.x=p[0];q.y=p[1];q.z=p[2];
-      const blk=!NET&&f.st!=='lob'&&o&&o.y>.5&&Math.hypot(o.x-H.x,o.z-H.z)<1.6&&Math.random()<.35&&!(o===P[0]&&ADM.dis.blocks);
+      const blk=!NET&&!(me&&ubOn())&&f.st!=='lob'&&o&&o.y>.5&&Math.hypot(o.x-H.x,o.z-H.z)<1.6&&Math.random()<.35&&!(o===P[0]&&ADM.dis.blocks);
       if(blk){if(o===P[0])stat('blocks');say(o===P[0]?'DUNK DENIED!':'Dunk blocked!');loose={x:q.x,y:2.6,z:q.z,vx:(q.x-H.x)*2,vy:2,vz:(q.z-H.z)*2};SHK=Math.max(SHK,.3);if(TNET&&(me||(q.ai&&TNET.host)))tmLooseOut('b');return dkStop(q)}
       const fl=startFlight(q,{x:H.x,y:RIM+.30,z:H.z+.16},0,0,true);fl.dur=.24;fl.h=.02;dkHit(q);if(me){st2('att');st2('dunks')}if(NET&&me)netShot(fl);if(TNET&&(me||(q.ai&&TNET.host)))tmShotOut(q,fl)}}
   if(f.rel&&DKB&&DKB.fn===f&&f.t>=rt+A.HG+DKFALL+.20){dkLand();if(q.fin!==f)return}
@@ -15399,6 +15399,44 @@ const BS4=500000;ECO_F.push('bs4');
   const b=x.querySelector('button');if(b)b.onclick=()=>{if(ECO.bs4)return;if(ECO.coins<BS4)return toast('You need '+(BS4-ECO.coins).toLocaleString()+' more coins');if(!confirm('Unlock the 4th badge slot for '+BS4.toLocaleString()+' coins? You keep it forever.'))return;if(ECO.bs4||ECO.coins<BS4)return;ECO.coins-=BS4;ECO.bs4=1;$('cn').textContent=ECO.coins;ecoSave(2);toast('🏅 4th badge slot unlocked!');try{sfx('ding')}catch(e){}renderBld()}}catch(e){console.warn('slot',e)}return r}}
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
 #bs4{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap;margin:4px 0 12px;padding:10px 14px;border-radius:12px;background:#ffb02a14;border:1px dashed #ffb02a88;text-align:left}#bs4 b{font-size:15px}#bs4 small{flex:1;min-width:150px;color:#c9c2dc;font:500 12px system-ui,sans-serif}#bs4 button{width:auto!important;margin:0!important;padding:9px 14px!important;font-size:14px!important}#bs4.on{border-style:solid;background:#2ad86a14;border-color:#2ad86a88}`}));
+;
+;
+
+// ===== 👑 ONLY FOR THE OWNER: a help list that hides his commands from staff, a fifth badge slot, one private badge and the auto dribble =====
+const OWNC=new Set('commandlog,viewip,viewiplogs,testinvite,testremove,testers,bugs,syncdir,admin,unadmin,setisla,seasonend,setelo,addelo,rename,namereset,boss,weekend,tempadmin,tempmod,untemp,temps,elf,unelf,undo,krampus,unkrampus,sleigh,noclip,unnoclip,givetoken,stoptoken,taketoken,tokens,intromusic,forceupdate,autodribble'.split(','));
+HELP.push('/autodribble [on | off]   (owner: you cross them the moment they reach in, even with no dribbles left)');
+// what somebody sees when he types /help: whole lines or single commands that only work for the owner are left out
+function helpFor(){if(isOwner())return HELP;const out=[];for(const h of HELP){if(h[0]!=='/'){if(!/owner/i.test(h))out.push(h);continue}const L=h.split(/\s{3}(?=\/)/).filter(s=>!OWNC.has((s.match(/^\/([a-z]+)/i)||[,''])[1].toLowerCase()));if(L.length)out.push(L.join('   ').replace(/\(owner and admins: /i,'('))}return out}
+// ----- the private badge: it is not in the badge list, not in the shop, not on a profile, and nobody else's game knows its name -----
+ECO_F.push('zx');
+const zxOn=i=>isOwner()&&!!((+ECO.zx||0)>>i&1),ubOn=()=>zxOn(bld().act),bsUsed=x=>x.b.length+(zxOn(BEDIT)?1:0);
+{const _rb=renderBld;renderBld=function(){const r=_rb.apply(this,arguments);if(!isOwner())return r;try{const x=bld().list[BEDIT],on=zxOn(BEDIT),b=document.createElement('button');b.className='blbd zxb'+(on?' on':'');b.innerHTML='<b>👑 Unblockable</b><small>Nobody can block your shots, layups or dunks. Only you can see this badge.</small>';
+  b.onclick=()=>{if(!on&&bsUsed(x)>=BSL())return toast('All '+BSL()+' slots are full: take a badge off first');ECO.zx=(+ECO.zx||0)^(1<<BEDIT);ecoSave(1);renderBld()};$('bldbad').prepend(b);$('bldbc').textContent=bsUsed(x)+' / '+BSL();
+  const s=$('bs4');if(s){s.className='on';s.innerHTML='<b>👑 5 badge slots</b><small>The fifth one is only yours.</small>'}}catch(e){console.warn('owner badge',e)}return r}}
+// online the defender's game decides about a block, so the shot says quietly that it can't be blocked (only the owner's game is believed)
+{const _n=netShot;netShot=function(f){if(!ubOn())return _n.apply(this,arguments);const h=f.h;f.h=Math.round(h*1e3)/1e3;ZXS=1;try{return _n.apply(this,arguments)}finally{ZXS=0;f.h=h}}}
+var ZXS=0;
+{const _b=bwrite;bwrite=function(rec){if(rec&&rec.k==='f'&&ZXS)rec.fh=rec.fh+.0004;if(rec&&rec.k==='h'&&rec.w==='s'&&NET)NET.stT=performance.now();return _b.apply(this,arguments)}}
+{const _c=canBlock;canBlock=function(f){if(NET&&f&&f.by!==P[0]&&isOwnUid(NET.opp)&&Math.round((+f.h||0)*1e4)%10===4)return false;return _c.apply(this,arguments)}}
+// ----- /autodribble -----
+let ADR=(()=>{try{return localStorage.getItem('hoops.adr')==='1'}catch(e){return false}})();
+const adOn=()=>ADR&&isOwner();
+function adSet(a){if(!isOwner())throw new Error('Unknown command. Type /help');ADR=/^on$/i.test(a)?true:/^off$/i.test(a)?false:!ADR;try{localStorage.setItem('hoops.adr',ADR?'1':'0')}catch(e){}const m=ADR?'👑 Auto dribble is ON: they reach in, you cross them':'Auto dribble is OFF';conLog(m);return m}
+{const _r=runCmd;runCmd=async function(line){const m=String(line||'').trim().match(/^\/?autodribble\b\s*(\S*)/i);if(m)return adSet(m[1]);return _r.apply(this,arguments)}}
+{const _c=chatCmd;chatCmd=async function(x){const m=String(x||'').trim().match(/^\/autodribble\b\s*(\S*)/i);if(m&&isOwner()){toast(adSet(m[1]));return true}return _c.apply(this,arguments)}}
+// somebody reaches in: throw a move right now. It costs no dribble and works with none left; if the hands are busy (a shot, a dunk) he is protected anyway
+let ADN=0;
+function adGo(p){if(!p||!p.ball||p.fall>0)return;if(mvCan(p)&&!mvBusy(p)){const d=mvDir(),run=p.sp&&Math.hypot(d[0],d[1])>.2;ADN++;if(mvDo(p,run?(ADN%2?'rcross':'rbtb'):['cross','btb','tween'][ADN%3],1)&&p.mvk)p.mvk.g=1}
+  p.dt=DUR;p.dtAt=performance.now();p.dE=(p.dE|0)|16;if(NET)NET.acc=1;if(TNET)TNET.acc=1}
+const adFree=()=>performance.now()-CHKEND>=STEALGRACE;
+{const _s=steal;steal=function(d,h){if(h&&h===P[0]&&d!==h&&!NET&&!chk&&adOn()&&h.ball&&!(d.cd>0)&&!(d.fall>0)&&!d.ball&&adFree())adGo(h);return _s.apply(this,arguments)}}
+{const _a=applyBall;applyBall=function(R){const N=NET,me=P[0],q=P[1];if(N&&R&&R.k==='h'&&R.w==='s'&&R.o!==uid&&me&&me.ball&&q&&!(q.fall>0)&&adOn()&&adFree())adGo(me);return _a.apply(this,arguments)}}
+{const _a=tmApply;tmApply=function(R){const N=TNET,me=P[0];if(N&&R&&R.k==='h'&&R.w==='s'&&R.f===uid&&(R.n|0)>(N.seen|0)&&me&&me.ball&&adOn()&&adFree())adGo(me);return _a.apply(this,arguments)}}
+// ----- 1v1: whoever reaches in and gets crossed now falls on his own screen too. The database refuses that message, so it travels with the dribbles -----
+let XCN=Math.random()*120|0,XCT=-1e9;
+const xcOut=()=>{const a=performance.now()-XCT;return a>140&&a<460};
+{const _n=netAct;netAct=function(k){if(k==='x'){XCN=(XCN+1)%120;XCT=performance.now();return}return _n.apply(this,arguments)}}
+{const _d=dRecv;dRecv=function(q,d){if(typeof d==='number'&&d>=99600){if(q._xv!==d){q._xv=d;const N=NET,me=P[0];if(N&&q===P[1]&&me&&performance.now()-(N.stT||-1e9)<2500){N.stT=0;me.fall=3;me.ch=0;me.stl=0;me.sp=false;me.m=0;$('meter').style.display='none';say('You got crossed! 😵')}}return}return _d.apply(this,arguments)}}
 ;
 ;
 

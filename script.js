@@ -12,7 +12,7 @@ const H={x:0,z:-6.2},RIM=3.05,R3=6.75,WIN=11,DUR=.5,SR=1.75;
 let R,S,CAM,P=[],ball,keys={},cy=0,cp=.25,running=false,paused=false,last=0,loose=null,flight=null,score=[0,0],t=0,ready=false,raf=0,togSpr=false,lastUnlock=0,mt;
 let NET=null,JN=null,pairing=false,OPP='BOT';
 let ISMOD=false,PCUR='menu',PRAW={},LASTSC=null,LASTNET=false,PQ=0,FXL=[],PRES={},NAMES={},INTRO=0,curInv=null,lastLog='',FACE=null,FLOORM=null,FT=null,chk=null,SHK=0,CUT=null,BF=null,BANIM=null,CR=null,GRASS=null,TREES=null,CITY=null,SEA=null,ARENA=null,bfT=null;
-const VER=2026122609;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
+const VER=2026122610;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
 let GT=0,ending=false;const ADM={frzUntil:0,fly:false,acc:-1,first:0,dis:{shots:0,jump:0,steals:0,blocks:0,dribble:0}};// admin effects on the local player
 
 // ===== UI added by this script (settings, Esc menu, queue list) =====
@@ -3603,7 +3603,7 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 
 // ===== TEST SERVER: same game loaded from the "test" branch, invite-only, with bug reporting =====
 var TESTB=window.HOOPS_BRANCH==='test';
-const HOOPS_BUILD='2026-12-26i';
+const HOOPS_BUILD='2026-12-26j';
 let ISTESTER=false,TFPS=0;
 function goBuild(b){try{if(b==='test')localStorage.setItem('hoops.build','test');else localStorage.removeItem('hoops.build')}catch(e){}toast(b==='test'?'Opening the test server…':'Going back to the live game…');setTimeout(()=>location.reload(),400)}
 // ---------- menu button (owner + invited testers) ----------
@@ -17893,6 +17893,20 @@ function rfSound(C){const A=C.aud=mkAud();if(!A)return;try{A.m.gain.value*=.92}c
    whsh(t+.20,.30,.16);[.36,.50,.64].forEach((x,i)=>aTone(A,146-8*i,t+x,.16,'triangle',.13/(1+i),150-8*i));aTone(A,620,t+.38,.26,'sine',.05,612)}
   // the net
   air(T.net-.01,.16,.20,.32,3600,5200,.7,'highpass');air(T.net+.13,.16,.28,.01,5200,2600,.8);aNoise(A,T.net+.02,.05,.14,1800,900,'bandpass');C.bn.forEach((t,i)=>{if(t<T.end-.1)floor(t,t<5?.34*Math.pow(.78,i):.40)});for(let i=0;i<9;i++)tick(15.32+.05*i,.07);steel(15.82,.18);aNoise(A,T.hol2,.09,.12,1500,700,'bandpass');aNoise(A,T.hol2+.09,.09,.12,1500,700,'bandpass')}
+// ===== 👑 Royal Flush belongs to the owner now. Whoever bought it gets back exactly what they paid, once =====
+META.flush={owner:1,lock:'Owner only'};EFFS.flush[1]=0;try{NEWIT.eff=NEWIT.eff.filter(x=>x!=='flush')}catch(e){}
+ECO_F.push('flr');
+// (never while a save is being loaded: what is in memory then can be an old copy, and saving it would undo a newer one)
+let RFLD=0;{const _l=ecoLoad;ecoLoad=function(){RFLD++;ECOX.ready=false;try{return _l.apply(this,arguments)}finally{RFLD--}}}
+function rfBack54(){if(!ECO||RFLD||(prof?prof.id===1||prof.pending||!ECOX.ready:uid))return;const v=ECO.pd&&+ECO.pd.flush||0,sold=ECO.sd&&ECO.sd.flush>0,had=ECO.own.includes('flush');if(!had&&!(v>0&&!sold&&!ECO.flr))return;
+  ECO.own=ECO.own.filter(x=>x!=='flush');if(ECO.eq&&ECO.eq.eff==='flush')ECO.eq.eff='none';(ECO.sd=ECO.sd||{}).flush=Date.now();if(ECO.pd)ECO.pd.flush=0;
+  if(v>0&&!sold&&!ECO.flr){ECO.flr=1;ECO.coins+=v;$('cn').textContent=ECO.coins;toast('Royal Flush is owner only now: you got your '+v.toLocaleString()+' coins back')}
+  if(db&&uid&&prof)try{db.doc('inventory/'+uid).update({own:firebase.firestore.FieldValue.arrayRemove('flush')}).catch(()=>{})}catch(e){}ecoSave(2)}
+{const _u=autoUnlock;autoUnlock=function(){try{if(prof&&prof.id===1){if(!ECO.own.includes('flush'))ECO.own.push('flush')}else rfBack54()}catch(e){console.warn('flush',e)}return _u.apply(this,arguments)}}
+// ----- goal effects that only the owner has come first, right under None: in the shop and in the cosmetics switcher -----
+const OWNF=Object.keys(EFFS).filter(id=>META[id]&&META[id].owner).reverse();
+{const L=OWNF,K=Object.keys(EFFS),V=Object.assign({},EFFS),N=[...K.filter(k=>k==='none'),...L,...K.filter(k=>k!=='none'&&!L.includes(k))];K.forEach(k=>delete EFFS[k]);N.forEach(k=>EFFS[k]=V[k])}
+{const _r=renderInv;renderInv=function(){const r=_r.apply(this,arguments);try{if(itab==='eff'&&prof&&prof.id===1){const w=$('items'),by={};[...w.children].forEach(d=>{if(d.dataset&&d.dataset.id)by[d.dataset.id]=d});let a=by.none||null;OWNF.forEach(id=>{const d=by[id];if(!d)return;if(a)a.after(d);else w.prepend(d);a=d})}}catch(e){console.warn('order',e)}return r}}
 ;
 
 // avoid list travels with your queue entry so the other side dodges you too

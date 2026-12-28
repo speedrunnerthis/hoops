@@ -12,7 +12,7 @@ const H={x:0,z:-6.2},RIM=3.05,R3=6.75,WIN=11,DUR=.5,SR=1.75;
 let R,S,CAM,P=[],ball,keys={},cy=0,cp=.25,running=false,paused=false,last=0,loose=null,flight=null,score=[0,0],t=0,ready=false,raf=0,togSpr=false,lastUnlock=0,mt;
 let NET=null,JN=null,pairing=false,OPP='BOT';
 let ISMOD=false,PCUR='menu',PRAW={},LASTSC=null,LASTNET=false,PQ=0,FXL=[],PRES={},NAMES={},INTRO=0,curInv=null,lastLog='',FACE=null,FLOORM=null,FT=null,chk=null,SHK=0,CUT=null,BF=null,BANIM=null,CR=null,GRASS=null,TREES=null,CITY=null,SEA=null,ARENA=null,bfT=null;
-const VER=2026122705;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
+const VER=2026122708;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
 let GT=0,ending=false;const ADM={frzUntil:0,fly:false,acc:-1,first:0,dis:{shots:0,jump:0,steals:0,blocks:0,dribble:0}};// admin effects on the local player
 
 // ===== UI added by this script (settings, Esc menu, queue list) =====
@@ -3639,7 +3639,7 @@ function ipShared(all,u){const me=all[u]||{},out=[];for(const k in all){if(k===u
   return _rc(line)}}
 // owner sees the IP section on profiles
 {const _rp=renderProfile;renderProfile=function(u,d,me,st){_rp(u,d,me,st);let e=$('pfip');if(e)e.remove();if(!isOwner()||!rtdb)return;
-  e=document.createElement('div');e.id='pfip';e.innerHTML='<small>🌐 IP (only you can see this)</small><div>Loading…</div>';const bx=$('pfbtn');bx.parentNode.insertBefore(e,bx);
+  e=document.createElement('div');e.id='pfip';e.innerHTML='<small>🌐 IP &amp; DEVICE (only you can see this)</small><div>Loading…</div>';const bx=$('pfbtn');bx.parentNode.insertBefore(e,bx);
   Promise.all([rtdb.ref('iplog/'+u).once('value'),ipAll(),rtdb.ref('ipx/'+u).once('value').catch(()=>null)]).then(([s,all,xs])=>{const v=s.val(),dv=e.querySelector('div');if(!v){dv.textContent='Not logged yet';return}const sh=ipShared(all,u),xv=(xs&&xs.val())||{};
     const L=[];
     if(xv.vpn&&xv.vpn!=='no')L.push('<b style="color:#ff6a6a">⚠ on a VPN/proxy ('+esc(xv.vpn)+')</b>');
@@ -3651,12 +3651,17 @@ function ipShared(all,u){const me=all[u]||{},out=[];for(const k in all){if(k===u
     if(xv.tz)L.push('timezone: '+esc(xv.tz));
     if(xv.lan)L.push('local IP: <code>'+esc(xv.lan)+'</code>');
     if(xv.fp)L.push('fingerprint: <code>'+esc(xv.fp)+'</code>');
-    const xtra=L.length?'<br><small>'+L.join('<br>')+'</small>':'';dv.innerHTML='<code>'+esc(v.v4||'no IPv4')+'</code> <code>'+esc(v.v6||'no IPv6')+'</code>'+xtra+'<br><small>last seen '+fmtT(v.t)+(sh.length?' · same IP as '+sh.map(x=>esc('#'+x.i+' '+x.n)).join(', '):'')+'</small>'}).catch(x=>{e.querySelector('div').textContent='Could not load: '+(x.code||x.message)})}}
-document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`#pfip{margin:8px 0;padding:10px 12px;border-radius:12px;background:#0b0816;border:1px solid #ffc23a44;text-align:left;font-size:13px}#pfip>small{color:#ffc23a;letter-spacing:1px}#pfip code{background:#ffffff10;padding:2px 6px;border-radius:6px;font-size:12px;word-break:break-all}#pfip div small{color:#99a}`}));
+    const xtra=L.length?'<br><small>'+L.join('<br>')+'</small>':'';dv.innerHTML='<code>'+esc(v.v4||'no IPv4')+'</code> <code>'+esc(v.v6||'no IPv6')+'</code>'+xtra+'<br><small>last seen '+fmtT(v.t)+(sh.length?' · same IP as '+sh.map(x=>esc('#'+x.i+' '+x.n)).join(', '):'')+'</small>';
+    const nm=(d&&d.name)||v.n||'player',pid=(d&&d.id)||v.i||'',tl=['#'+pid+' '+nm,'IPv4: '+(v.v4||'none'),'IPv6: '+(v.v6||'none')];
+    if(xv.vpn&&xv.vpn!=='no')tl.push('VPN/proxy: '+xv.vpn);if(xv.conn)tl.push('flag: '+xv.conn);if(xv.real)tl.push('likely real IP: '+xv.real);if(xv.geo)tl.push('area: '+xv.geo);if(xv.isp)tl.push('ISP: '+xv.isp+(xv.asn?' ('+xv.asn+')':''));if(xv.dev)tl.push('device: '+xv.dev);if(xv.tz)tl.push('timezone: '+xv.tz);if(xv.lan)tl.push('local IP: '+xv.lan);if(xv.fp)tl.push('fingerprint: '+xv.fp);tl.push('last seen: '+fmtT(v.t));if(sh.length)tl.push('same IP as: '+sh.map(x=>'#'+x.i+' '+x.n).join(', '));
+    const ctxt=tl.join('\n'),cb=document.createElement('button');cb.id='pfipcopy';cb.type='button';cb.textContent='📋 Copy info';
+    cb.addEventListener('click',()=>{const done=()=>{cb.textContent='✓ Copied';setTimeout(()=>{cb.textContent='📋 Copy info'},1200)},fb=()=>{try{const ta=document.createElement('textarea');ta.value=ctxt;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.focus();ta.select();document.execCommand('copy');ta.remove();done()}catch(e){cb.textContent='copy failed'}};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(ctxt).then(done,fb);else fb()});
+    e.appendChild(cb);}).catch(x=>{e.querySelector('div').textContent='Could not load: '+(x.code||x.message)})}}
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`#pfip{margin:8px 0;padding:10px 12px;border-radius:12px;background:#0b0816;border:1px solid #ffc23a44;text-align:left;font-size:13px}#pfip>small{color:#ffc23a;letter-spacing:1px}#pfip code{background:#ffffff10;padding:2px 6px;border-radius:6px;font-size:12px;word-break:break-all}#pfip div small{color:#99a}#pfipcopy{display:inline-block;margin-top:9px;font:700 12px system-ui,sans-serif;color:#ffd23a;background:#ffc23a1a;border:1px solid #ffc23a55;border-radius:8px;padding:6px 11px;cursor:pointer}#pfipcopy:active{transform:scale(.96)}`}));
 
 // ===== TEST SERVER: same game loaded from the "test" branch, invite-only, with bug reporting =====
 var TESTB=window.HOOPS_BRANCH==='test';
-const HOOPS_BUILD='2026-12-27e';
+const HOOPS_BUILD='2026-12-27h';
 let ISTESTER=false,TFPS=0;
 function goBuild(b){try{if(b==='test')localStorage.setItem('hoops.build','test');else localStorage.removeItem('hoops.build')}catch(e){}toast(b==='test'?'Opening the test server…':'Going back to the live game…');setTimeout(()=>location.reload(),400)}
 // ---------- menu button (owner + invited testers) ----------
@@ -18129,9 +18134,9 @@ function hdlBreak(p){
   if(TNET){let best=null,bd=9;P.forEach(q=>{if(q!==p&&q.tm!==p.tm&&!(q.fall>0)){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;best=q}}});if(best&&bd<3.1){best.fall=3;best.ch=0;stat('ankles');say('ANKLES BROKEN!');tmAct('x',best)}return}
   const q=P[1];if(!q||q.fall>0)return;if(Math.hypot(q.x-p.x,q.z-p.z)>3.1)return;q.fall=3;q.ch=0;stat('ankles');say('ANKLES BROKEN!');if(NET)netAct('x')}
 // a big burst of distance the way he's heading
-function hdlDash(p){const d=mvDir();let dx=d[0],dz=d[1],l=Math.hypot(dx,dz);if(l<.2){dx=Math.sin(p.yaw||p.ty||0);dz=Math.cos(p.yaw||p.ty||0);l=Math.hypot(dx,dz)||1}dx/=l;dz/=l;p.sauce={t:0,dur:.3,dx,dz,spd:16}}
+function hdlDash(p){const d=mvDir();let dx=d[0],dz=d[1],l=Math.hypot(dx,dz);if(l<.2){dx=Math.sin(p.yaw||p.ty||0);dz=Math.cos(p.yaw||p.ty||0);l=Math.hypot(dx,dz)||1}dx/=l;dz/=l;p.sauce={t:0,dur:.34,dx,dz,spd:18}}
 // a chance each of my dribbles becomes the special one
-{const _d=dribble;dribble=function(p){if(hdlOn()&&p===P[0]&&p.ball&&p.dl>0&&p.dt<=0&&!p.fall&&!p.ch&&!p.air&&mvCan(p)&&!mvBusy(p)&&Math.random()<HDLCH){const k=['cross','btb','tween'][Math.floor(Math.random()*3)];if(mvDo(p,k,1)){hdlDash(p);hdlBreak(p);return}}return _d.apply(this,arguments)}}
+{const _d=dribble;dribble=function(p){if(hdlOn()&&p===P[0]&&p.ball&&p.dl>0&&p.dt<=0&&!p.fall&&!p.ch&&!p.air&&mvCan(p)&&!mvBusy(p)&&Math.random()<HDLCH){p.dl--;p.dt=DUR;p.dtAt=performance.now();p.dh0=p.hand;p.hand=1-p.hand;p.dc++;hdlDash(p);hdlBreak(p);return}return _d.apply(this,arguments)}}
 // apply the dash on top of normal movement each frame
 {const _m=move;move=function(p,dx,dz,dt,sp){const r=_m.apply(this,arguments);const b=p&&p.sauce;if(b){b.t+=dt;if(p.fall>0||p.ch){p.sauce=null;return r}const k=Math.max(0,1-b.t/b.dur),step=b.spd*k*dt;p.x+=b.dx*step;p.z+=b.dz*step;const NW=!NET&&p===P[0]&&typeof ncOn==='function'&&ncOn();p.x=cl(p.x,NW?-7.95:-7.5,NW?7.95:7.5);p.z=cl(p.z,NW?-6.9:-6,NW?8.9:8);if(b.t>=b.dur)p.sauce=null}return r}}
 ;

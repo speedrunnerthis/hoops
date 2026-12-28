@@ -12,7 +12,7 @@ const H={x:0,z:-6.2},RIM=3.05,R3=6.75,WIN=11,DUR=.5,SR=1.75;
 let R,S,CAM,P=[],ball,keys={},cy=0,cp=.25,running=false,paused=false,last=0,loose=null,flight=null,score=[0,0],t=0,ready=false,raf=0,togSpr=false,lastUnlock=0,mt;
 let NET=null,JN=null,pairing=false,OPP='BOT';
 let ISMOD=false,PCUR='menu',PRAW={},LASTSC=null,LASTNET=false,PQ=0,FXL=[],PRES={},NAMES={},INTRO=0,curInv=null,lastLog='',FACE=null,FLOORM=null,FT=null,chk=null,SHK=0,CUT=null,BF=null,BANIM=null,CR=null,GRASS=null,TREES=null,CITY=null,SEA=null,ARENA=null,bfT=null;
-const VER=2026122703;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
+const VER=2026122704;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
 let GT=0,ending=false;const ADM={frzUntil:0,fly:false,acc:-1,first:0,dis:{shots:0,jump:0,steals:0,blocks:0,dribble:0}};// admin effects on the local player
 
 // ===== UI added by this script (settings, Esc menu, queue list) =====
@@ -3656,7 +3656,7 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 
 // ===== TEST SERVER: same game loaded from the "test" branch, invite-only, with bug reporting =====
 var TESTB=window.HOOPS_BRANCH==='test';
-const HOOPS_BUILD='2026-12-27c';
+const HOOPS_BUILD='2026-12-27d';
 let ISTESTER=false,TFPS=0;
 function goBuild(b){try{if(b==='test')localStorage.setItem('hoops.build','test');else localStorage.removeItem('hoops.build')}catch(e){}toast(b==='test'?'Opening the test server…':'Going back to the live game…');setTimeout(()=>location.reload(),400)}
 // ---------- menu button (owner + invited testers) ----------
@@ -18113,6 +18113,27 @@ tick(C,dt){const t=C.t,M=C.M,U=M.U,D=M.D,a=C.A,L=EAL,s=(x,y)=>sm(cl((t-x)/(y-x),
   const c=C.cam,as=CAM.aspect,k=t/EAT.out,fit=Math.max(1,1.02/as),D0=(3.80-.80*k)*fit*(1-.012*pu);c.fov=40;c.position.set(.012*Math.sin(t*.8),1.02+.03*k,D0);c.lookAt(0,1.115-.03*k,0);U.uE.value.copy(c.position);if(C.lbl)C.lbl(t)}};
 // ----- a few words in the corner of the eye -----
 function eaCap(C,par){if(par)return null;const o=wOverlay(C,'z-index:9;pointer-events:none');o.classList.add('nxov');const n=esc(String((C.op&&C.op.nm)||(C.op===P[0]&&typeof myName==='function'?myName():'')||'them').replace(/^(.{17}).{2,}$/,'$1\u2026')),w=document.createElement('div');w.style.cssText='position:absolute;left:0;right:0;top:3.2vh;text-align:center;color:#e9e6df;font:500 clamp(12px,2.5vh,26px)/1.32 "Cormorant Garamond","EB Garamond",Garamond,Baskerville,"Times New Roman",serif;letter-spacing:.02em;text-shadow:0 1px 5px #000';w.innerHTML='How it felt<br>scoring on<br>\u201c'+n+'\u201d';const b=document.createElement('div');b.style.cssText='position:absolute;left:0;right:0;bottom:4.5vh;text-align:center;color:#cfcac0;opacity:.75;font:700 clamp(9px,1.7vh,16px)/1 Oswald,"Arial Narrow",sans-serif;letter-spacing:-.06em;transform:scaleY(1.5)';b.textContent='54';o.append(w,b);return t=>{const v=t<EAT.out?'':'none';if(o.style.display!==v)o.style.display=v;const k=(1-cl((t-EAT.last)/.45,0,1)).toFixed(2);if(w.style.opacity!==k)w.style.opacity=k}}
+;
+
+// ===== 👑 /handles (only the owner): a chance every dribble turns into a deep crossover that blows by and breaks their ankles =====
+OWNC.add('handles');
+HELP.push('/handles [on | off]   (owner: a chance each dribble becomes a deep crossover that gains huge distance and breaks their ankles)');
+let HDL=(()=>{try{return localStorage.getItem('hoops.hdl')==='1'}catch(e){return false}})();
+const hdlOn=()=>HDL&&isOwner();
+function hdlSet(a){if(!isOwner())throw new Error('Unknown command. Type /help');HDL=/^on$/i.test(a)?true:/^off$/i.test(a)?false:!HDL;try{localStorage.setItem('hoops.hdl',HDL?'1':'0')}catch(e){}const m=HDL?'👑 Handles ON: your dribbles can blow by and break ankles':'Handles OFF';conLog(m);return m}
+{const _r=runCmd;runCmd=async function(line){const m=String(line||'').trim().match(/^\/?handles\b\s*(\S*)/i);if(m)return hdlSet(m[1]);return _r.apply(this,arguments)}}
+{const _c=chatCmd;chatCmd=async function(x){const m=String(x||'').trim().match(/^\/handles\b\s*(\S*)/i);if(m&&isOwner()){toast(hdlSet(m[1]));return true}return _c.apply(this,arguments)}}
+const HDLCH=.4;// how often a dribble becomes the special one
+// drop the nearest guarding opponent, shown on their screen too
+function hdlBreak(p){
+  if(TNET){let best=null,bd=9;P.forEach(q=>{if(q!==p&&q.tm!==p.tm&&!(q.fall>0)){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;best=q}}});if(best&&bd<3.1){best.fall=3;best.ch=0;stat('ankles');say('ANKLES BROKEN!');tmAct('x',best)}return}
+  const q=P[1];if(!q||q.fall>0)return;if(Math.hypot(q.x-p.x,q.z-p.z)>3.1)return;q.fall=3;q.ch=0;stat('ankles');say('ANKLES BROKEN!');if(NET)netAct('x')}
+// a big burst of distance the way he's heading
+function hdlDash(p){const d=mvDir();let dx=d[0],dz=d[1],l=Math.hypot(dx,dz);if(l<.2){dx=Math.sin(p.yaw||p.ty||0);dz=Math.cos(p.yaw||p.ty||0);l=Math.hypot(dx,dz)||1}dx/=l;dz/=l;p.sauce={t:0,dur:.3,dx,dz,spd:16}}
+// a chance each of my dribbles becomes the special one
+{const _d=dribble;dribble=function(p){if(hdlOn()&&p===P[0]&&p.ball&&p.dl>0&&p.dt<=0&&!p.fall&&!p.ch&&!p.air&&mvCan(p)&&!mvBusy(p)&&Math.random()<HDLCH){const k=['cross','btb','tween'][Math.floor(Math.random()*3)];if(mvDo(p,k,1)){hdlDash(p);hdlBreak(p);return}}return _d.apply(this,arguments)}}
+// apply the dash on top of normal movement each frame
+{const _m=move;move=function(p,dx,dz,dt,sp){const r=_m.apply(this,arguments);const b=p&&p.sauce;if(b){b.t+=dt;if(p.fall>0||p.ch){p.sauce=null;return r}const k=Math.max(0,1-b.t/b.dur),step=b.spd*k*dt;p.x+=b.dx*step;p.z+=b.dz*step;const NW=!NET&&p===P[0]&&typeof ncOn==='function'&&ncOn();p.x=cl(p.x,NW?-7.95:-7.5,NW?7.95:7.5);p.z=cl(p.z,NW?-6.9:-6,NW?8.9:8);if(b.t>=b.dur)p.sauce=null}return r}}
 ;
 
 // avoid list travels with your queue entry so the other side dodges you too

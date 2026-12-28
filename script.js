@@ -12,7 +12,7 @@ const H={x:0,z:-6.2},RIM=3.05,R3=6.75,WIN=11,DUR=.5,SR=1.75;
 let R,S,CAM,P=[],ball,keys={},cy=0,cp=.25,running=false,paused=false,last=0,loose=null,flight=null,score=[0,0],t=0,ready=false,raf=0,togSpr=false,lastUnlock=0,mt;
 let NET=null,JN=null,pairing=false,OPP='BOT';
 let ISMOD=false,PCUR='menu',PRAW={},LASTSC=null,LASTNET=false,PQ=0,FXL=[],PRES={},NAMES={},INTRO=0,curInv=null,lastLog='',FACE=null,FLOORM=null,FT=null,chk=null,SHK=0,CUT=null,BF=null,BANIM=null,CR=null,GRASS=null,TREES=null,CITY=null,SEA=null,ARENA=null,bfT=null;
-const VER=2026122704;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
+const VER=2026122705;let DBL=false,conShown=false,SKY=null,SUN=null,HEMI=null,STARS=null,MOON=null,LAMP=null;
 let GT=0,ending=false;const ADM={frzUntil:0,fly:false,acc:-1,first:0,dis:{shots:0,jump:0,steals:0,blocks:0,dribble:0}};// admin effects on the local player
 
 // ===== UI added by this script (settings, Esc menu, queue list) =====
@@ -3656,7 +3656,7 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 
 // ===== TEST SERVER: same game loaded from the "test" branch, invite-only, with bug reporting =====
 var TESTB=window.HOOPS_BRANCH==='test';
-const HOOPS_BUILD='2026-12-27d';
+const HOOPS_BUILD='2026-12-27e';
 let ISTESTER=false,TFPS=0;
 function goBuild(b){try{if(b==='test')localStorage.setItem('hoops.build','test');else localStorage.removeItem('hoops.build')}catch(e){}toast(b==='test'?'Opening the test server…':'Going back to the live game…');setTimeout(()=>location.reload(),400)}
 // ---------- menu button (owner + invited testers) ----------
@@ -18134,6 +18134,21 @@ function hdlDash(p){const d=mvDir();let dx=d[0],dz=d[1],l=Math.hypot(dx,dz);if(l
 {const _d=dribble;dribble=function(p){if(hdlOn()&&p===P[0]&&p.ball&&p.dl>0&&p.dt<=0&&!p.fall&&!p.ch&&!p.air&&mvCan(p)&&!mvBusy(p)&&Math.random()<HDLCH){const k=['cross','btb','tween'][Math.floor(Math.random()*3)];if(mvDo(p,k,1)){hdlDash(p);hdlBreak(p);return}}return _d.apply(this,arguments)}}
 // apply the dash on top of normal movement each frame
 {const _m=move;move=function(p,dx,dz,dt,sp){const r=_m.apply(this,arguments);const b=p&&p.sauce;if(b){b.t+=dt;if(p.fall>0||p.ch){p.sauce=null;return r}const k=Math.max(0,1-b.t/b.dur),step=b.spd*k*dt;p.x+=b.dx*step;p.z+=b.dz*step;const NW=!NET&&p===P[0]&&typeof ncOn==='function'&&ncOn();p.x=cl(p.x,NW?-7.95:-7.5,NW?7.95:7.5);p.z=cl(p.z,NW?-6.9:-6,NW?8.9:8);if(b.t>=b.dur)p.sauce=null}return r}}
+;
+
+// ===== 👑 /blockball (only the owner): after any block of yours — manual or auto — the ball comes straight to you =====
+OWNC.add('blockball');
+HELP.push('/blockball [on | off]   (owner: after you block, even on auto-block, the ball comes to you)');
+let BBL=(()=>{try{return localStorage.getItem('hoops.bbl')==='1'}catch(e){return false}})();
+const bbOn=()=>BBL&&isOwner();
+function bbSet(a){if(!isOwner())throw new Error('Unknown command. Type /help');BBL=/^on$/i.test(a)?true:/^off$/i.test(a)?false:!BBL;try{localStorage.setItem('hoops.bbl',BBL?'1':'0')}catch(e){}const m=BBL?'👑 Block-ball ON: your blocks come straight to you':'Block-ball OFF';conLog(m);return m}
+{const _r=runCmd;runCmd=async function(line){const m=String(line||'').trim().match(/^\/?blockball\b\s*(\S*)/i);if(m)return bbSet(m[1]);return _r.apply(this,arguments)}}
+{const _c=chatCmd;chatCmd=async function(x){const m=String(x||'').trim().match(/^\/blockball\b\s*(\S*)/i);if(m&&isOwner()){toast(bbSet(m[1]));return true}return _c.apply(this,arguments)}}
+function bbGrab(){const me=P[0];if(!me||!running||me.fall>0)return;flight=null;loose=null;P.forEach(q=>{if(q!==me)q.ball=false});
+  me.ball=true;me.dl=4;me.dt=0;me.rel=0;me.fin=null;me.cel=null;me.ch=0;
+  try{if(NET)bwrite({k:'h',o:uid,w:'p'});else if(TNET)tmWrite({k:'h',o:uid,w:'p'})}catch(e){}
+  try{sfx('slap',.8)}catch(e){}}
+{const _s=say;say=function(t){const x=String(t);if(bbOn()&&(x==='BLOCKED!'||x==='DUNK DENIED!'))setTimeout(()=>{try{bbGrab()}catch(e){}},260);return _s.apply(this,arguments)}}
 ;
 
 // avoid list travels with your queue entry so the other side dodges you too
